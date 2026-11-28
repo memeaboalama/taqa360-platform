@@ -9,6 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE `educator_profiles` MODIFY COLUMN `gender` ENUM('male', 'female') NULL, MODIFY COLUMN `birth_date` DATE NULL");
+            return;
+        }
+
         Schema::table('educator_profiles', function (Blueprint $table) {
             $table->enum('gender', ['male', 'female'])->nullable()->change();
             $table->date('birth_date')->nullable()->change();

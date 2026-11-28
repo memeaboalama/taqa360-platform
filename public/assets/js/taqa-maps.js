@@ -228,54 +228,74 @@
                 const location = new LatLng(point);
                 placeMarker(location);
                 // Coordinates can be saved even when address lookup is unavailable.
-                options.onChange(location.lat(), location.lng(), resolvedAddress || location.toString());
+                const initialAddr = resolvedAddress || location.toString();
+                if (options.searchInput) options.searchInput.value = initialAddr;
+                options.onChange(location.lat(), location.lng(), initialAddr);
                 if (!resolvedAddress) {
                     const result = await new Geocoder().geocode({ location });
                     if (current === revision && editable && result.results[0]) {
-                        options.onChange(location.lat(), location.lng(), result.results[0].formatted_address);
+                        const resolvedAddr = result.results[0].formatted_address;
+                        if (options.searchInput) options.searchInput.value = resolvedAddr;
+                        options.onChange(location.lat(), location.lng(), resolvedAddr);
                     }
                 }
             };
-            const locateControl = L.control({ position: 'topleft' });
-            let locateButton;
-            locateControl.onAdd = () => {
-                const wrapper = L.DomUtil.create('div', 'leaflet-bar');
+            // Place search + locate button in one flex row above the map
+            let locateButton, locateStatus;
+            {
+                const topBar = document.createElement('div');
+                topBar.style.cssText = 'display:flex;align-items:stretch;gap:8px;margin-bottom:6px;';
+
+                // Search input area (flex-grow)
+                const searchWrap = document.createElement('div');
+                searchWrap.style.cssText = 'flex:1;min-width:0;position:relative;';
+
                 locateButton = document.createElement('button');
                 locateButton.type = 'button';
                 locateButton.textContent = arabic ? 'موقعي الحالي' : 'My location';
                 locateButton.disabled = !editable;
-                locateButton.style.cssText = 'background:white;color:#222;border:0;padding:8px;cursor:pointer';
-                const status = document.createElement('div');
-                status.setAttribute('role', 'status');
-                status.style.cssText = 'background:white;color:#222;max-width:220px';
+                locateButton.style.cssText = 'background:#0d6efd;color:#fff;border:0;padding:5px 14px;cursor:pointer;border-radius:4px;font-size:13px;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap;flex-shrink:0;';
+
+                locateStatus = document.createElement('span');
+                locateStatus.style.cssText = 'color:#856404;background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:2px 7px;font-size:12px;display:none;margin-top:4px;';
+
                 locateButton.onclick = () => {
                     if (!editable) return;
                     if (!navigator.geolocation) {
-                        status.textContent = arabic ? 'تعذر تحديد الموقع، انقر على الخريطة' : 'Location unavailable. Click the map.';
+                        locateStatus.textContent = arabic ? 'تعذر تحديد الموقع، انقر على الخريطة' : 'Location unavailable. Click the map.';
+                        locateStatus.style.display = 'block';
                         return;
                     }
                     const current = ++revision;
                     locateButton.disabled = true;
-                    navigator.geolocation.getCurrentPosition(position => {
+                    navigator.geolocation.getCurrentPosition(pos => {
                         locateButton.disabled = !editable;
                         if (current !== revision || !editable) return;
-                        const point = { lat: position.coords.latitude, lng: position.coords.longitude };
-                        select(point); map.setCenter(point); map.setZoom(16); status.textContent = '';
+                        const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                        select(point); map.setCenter(point); map.setZoom(16);
+                        locateStatus.textContent = ''; locateStatus.style.display = 'none';
                     }, () => {
                         locateButton.disabled = !editable;
-                        status.textContent = arabic ? 'تعذر تحديد الموقع، انقر على الخريطة' : 'Location unavailable. Click the map.';
+                        locateStatus.textContent = arabic ? 'تعذر تحديد الموقع، انقر على الخريطة' : 'Location unavailable. Click the map.';
+                        locateStatus.style.display = 'block';
                     }, { enableHighAccuracy: true, timeout: 10000 });
                 };
-                wrapper.append(locateButton, status);
-                L.DomEvent.disableClickPropagation(wrapper);
-                return wrapper;
-            };
-            locateControl.addTo(map.layer);
+
+                if (options.searchInput) {
+                    searchWrap.appendChild(options.searchInput);
+                }
+                searchWrap.appendChild(locateStatus);
+                topBar.append(searchWrap, locateButton);
+                element.parentNode.insertBefore(topBar, element);
+            }
             map.addListener('click', event => select(event.latLng));
             if (options.point) placeMarker(initial);
             if (options.searchInput) {
                 const search = new SearchBox(options.searchInput);
-                map.controls.TOP_RIGHT.push(options.searchInput);
+                // Dropdown results sit inside searchWrap (position:relative)
+                const resultsEl = search.results;
+                resultsEl.style.cssText += ';position:absolute;top:100%;left:0;right:0;background:white;box-shadow:0 2px 8px rgba(0,0,0,.2);border-radius:4px;z-index:1000;';
+                options.searchInput.parentNode.appendChild(resultsEl);
                 search.setBounds(map.getBounds());
                 map.addListener('bounds_changed', () => search.setBounds(map.getBounds()));
                 search.addListener('places_changed', () => {

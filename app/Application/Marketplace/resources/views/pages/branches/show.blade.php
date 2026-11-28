@@ -113,6 +113,9 @@
         })();
     </script>
     @endpush
+@push('js')
+    @include('shared.maps')
+@endpush
 {{--    @push('js')--}}
 {{--        <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCj1qLmrodsYHebNZUltIb20_FrZn7DVs4&callback=initMap"></script>--}}
 {{--    @endpush--}}

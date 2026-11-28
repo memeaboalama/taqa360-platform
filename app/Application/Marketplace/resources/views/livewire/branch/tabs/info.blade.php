@@ -243,7 +243,6 @@
 </form>
 </div>
 @push('js')
-    @include('shared.maps')
 <script>
     $(document).on('change', '.selectCountry', function() {
         //     $('.selectCity').empty();
@@ -299,25 +298,42 @@
 
 <script>
     (function () {
-        const component = @this;
         const latitude = @json($latitude), longitude = @json($longitude);
         const point = latitude !== '' && longitude !== '' && latitude !== null && longitude !== null
             && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))
             ? { lat: Number(latitude), lng: Number(longitude) } : null;
-        const picker = TaqaMaps.mountPicker(document.getElementById('branch-info-map'), {
-            point,
-            editable: @json($editing),
-            searchInput: document.getElementById('branch-info-search'),
-            onChange: function (latitude, longitude, address) {
-                component.set('latitude', latitude, true);
-                component.set('longitude', longitude, true);
-                component.set('address', address);
+
+        var picker = null;
+
+        window.initBranchInfoMap = function () {
+            if (!window.TaqaMaps) { setTimeout(window.initBranchInfoMap, 50); return; }
+            var mapEl = document.getElementById('branch-info-map');
+            if (!mapEl || picker) return;
+            picker = TaqaMaps.mountPicker(mapEl, {
+                point,
+                editable: @json($editing),
+                searchInput: document.getElementById('branch-info-search'),
+                onChange: function (latitude, longitude, address) {
+                    const component = @this;
+                    component.set('latitude', latitude, true);
+                    component.set('longitude', longitude, true);
+                    component.set('address', address);
+                }
+            });
+            // Pre-fill search input with saved address when editing existing branch
+            var searchEl = document.getElementById('branch-info-search');
+            if (searchEl && !searchEl.value && @json($address ?? '')) {
+                searchEl.value = @json($address ?? '');
             }
-        });
+        };
+
         Livewire.on('branchEditingChanged', function (editing, location) {
-            picker.setEditable(editing);
-            if (!editing) picker.reset(location);
+            if (picker) {
+                picker.setEditable(editing);
+                if (!editing) picker.reset(location);
+            }
         });
     })();
 </script>
+<script>setTimeout(function () { window.initBranchInfoMap(); }, 0);</script>
 @endpush

@@ -15,7 +15,7 @@
                         <div class="row gx-5">
                             <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-6">
                                 <div class="card custom-card shadow-none mb-0">
-                                    <div class="card-body p-0">
+                                    <div class="card-body">
                                         <div class="row gy-3">
 
                                             @foreach(LaravelLocalization::getSupportedLocales() as $localeCode => $properties)
@@ -272,7 +272,6 @@
 </div>
 
 @push('js')
-    @include('shared.maps')
 <script>
     function translateLocalizedField(sourceId, targetId, from, to, force) {
         if (typeof window.__translationInProgress === 'undefined') {
@@ -387,22 +386,38 @@
 </script>
 <script>
     (function () {
-        const component = @this;
-        const latitude = @json($latitude), longitude = @json($longitude);
-        const point = latitude !== '' && longitude !== '' && latitude !== null && longitude !== null
-            && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))
-            ? { lat: Number(latitude), lng: Number(longitude) } : null;
-        const picker = TaqaMaps.mountPicker(document.getElementById('branch-create-map'), {
-            point,
-            editable: true,
-            searchInput: document.getElementById('branch-create-search'),
-            onChange: function (latitude, longitude, address) {
-                component.set('latitude', latitude, true);
-                component.set('longitude', longitude, true);
-                component.set('address', address);
-            }
-        });
+        var picker = null;
 
+        window.initBranchCreateMap = function () {
+            if (!window.TaqaMaps) { setTimeout(window.initBranchCreateMap, 50); return; }
+            var createModal = document.getElementById('createBranch');
+            if (!createModal) { setTimeout(window.initBranchCreateMap, 50); return; }
+            if (createModal._branchMapReady) return;
+            createModal._branchMapReady = true;
+
+            createModal.addEventListener('shown.bs.modal', function () {
+                if (picker) return;
+                var mapEl = document.getElementById('branch-create-map');
+                var searchEl = document.getElementById('branch-create-search');
+                if (!mapEl) return;
+                const latitude = @json($latitude), longitude = @json($longitude);
+                const point = latitude !== '' && longitude !== '' && latitude !== null && longitude !== null
+                    && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))
+                    ? { lat: Number(latitude), lng: Number(longitude) } : null;
+                picker = TaqaMaps.mountPicker(mapEl, {
+                    point,
+                    editable: true,
+                    searchInput: searchEl,
+                    onChange: function (latitude, longitude, address) {
+                        const component = @this;
+                        component.set('latitude', latitude, true);
+                        component.set('longitude', longitude, true);
+                        component.set('address', address);
+                    }
+                });
+            });
+        };
     })();
 </script>
+<script>setTimeout(function () { window.initBranchCreateMap(); }, 0);</script>
 @endpush
