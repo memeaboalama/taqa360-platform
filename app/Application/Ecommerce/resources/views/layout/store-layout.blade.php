@@ -25,6 +25,9 @@
             --line: #e9ebef;
             --yellow: {{ $platformBrand['primary_color'] }};
             --yellow-deep: {{ $platformBrand['primary_hover_color'] }};
+            --brand-primary-rgb: {{ $platformBrand['primary_rgb'] }};
+            --platform-primary-color: {{ $platformBrand['primary_color'] }};
+            --platform-primary-hover-color: {{ $platformBrand['primary_hover_color'] }};
             --soft: #f7f8f9;
             --shadow: 0 5px 18px rgba(29, 37, 48, .055)
         }
@@ -62,8 +65,7 @@
             cursor: pointer;
             border: 0
         }
-
-        .container {
+.container {
             width: min(1260px, calc(100% - 40px));
             margin: auto
         }
@@ -814,12 +816,129 @@
         #changePasswordModal .password-modal-form-error {
             margin-bottom: 16px
         }
+        .btn-primary,
+        .btn-outline-primary,
+        .btn-solid,
+        .primary-btn,
+        .submit,
+        .register-button,
+        .checkout-button,
+        .btn-header,
+        .btn-deposit-sm,
+        .password-modal-submit,
+        .theme_btn,
+        button[type="submit"]:not(.btn-danger),
+        input[type="submit"] {
+            background-color: var(--yellow) !important;
+            border-color: var(--yellow) !important;
+            color: #fff !important;
+            transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .btn-outline-primary {
+            background: transparent !important;
+            color: var(--yellow-deep) !important;
+            border-color: var(--yellow) !important;
+        }
+
+        .action:hover,
+        .action:focus-visible {
+            color: var(--yellow-deep);
+        }
+
+        .btn-primary:hover,
+        .btn-solid:hover,
+        .primary-btn:hover,
+        .submit:hover,
+        .register-button:hover,
+        .checkout-button:hover,
+        .btn-header:hover,
+        .btn-deposit-sm:hover,
+        .password-modal-submit:hover,
+        .theme_btn:hover,
+        button[type="submit"]:not(.btn-danger):hover,
+        input[type="submit"]:hover,
+        .btn-outline-primary:hover {
+            background-color: var(--yellow-deep) !important;
+            border-color: var(--yellow-deep) !important;
+            color: #fff !important;
+        }
+
+        .btn-primary:focus-visible,
+        .btn-solid:focus-visible,
+        .primary-btn:focus-visible,
+        .submit:focus-visible,
+        .register-button:focus-visible,
+        .checkout-button:focus-visible,
+        .btn-header:focus-visible,
+        .btn-deposit-sm:focus-visible,
+        .password-modal-submit:focus-visible,
+        .theme_btn:focus-visible,
+        button[type="submit"]:not(.btn-danger):focus-visible,
+        input[type="submit"]:focus-visible {
+            outline: 0;
+            box-shadow: 0 0 0 .22rem rgba(var(--brand-primary-rgb), .28) !important;
+        }
+
+        .btn:focus-visible,
+        button:focus-visible,
+        input[type="submit"]:focus-visible {
+            outline: 2px solid var(--yellow-deep);
+            outline-offset: 2px;
+        }
+
+        @if (config('app.brand') !== 'taqa360')
+        .btn-primary,
+        .btn-outline-primary,
+        .btn-solid,
+        .primary-btn,
+        .submit,
+        .register-button,
+        .checkout-button,
+        .btn-header,
+        .btn-deposit-sm,
+        .password-modal-submit,
+        .theme_btn,
+        button[type="submit"]:not(.btn-danger),
+        input[type="submit"] {
+            border-radius: 10px !important;
+        }
+        @endif
+    </style>
+    <style>
+        #site-page-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 20000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+        }
+
+        body.site-page-loading #site-page-loader { display: flex }
+
+        .site-page-loader-spinner {
+            width: 38px;
+            height: 38px;
+            border: 3px solid rgba(var(--brand-primary-rgb), .2);
+            border-top-color: var(--platform-primary-color);
+            border-radius: 50%;
+            animation: site-page-loader-spin .75s linear infinite
+        }
+
+        @keyframes site-page-loader-spin { to { transform: rotate(360deg) } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .site-page-loader-spinner { animation-duration: 1.5s }
+        }
     </style>
     @yield('page-styles')
     @include('ecommerce::partials.direction-utils')
 </head>
 
-<body class="{{ $isMerchantDetailPage ? 'merchant-detail-shell' : '' }}">
+<body class="{{ $isMerchantDetailPage ? 'merchant-detail-shell' : '' }} site-page-loading">
+    <div id="site-page-loader" role="status" aria-live="polite" aria-label="{{ __('ecommerce::ecommerce.loading') }}"><span class="site-page-loader-spinner" aria-hidden="true"></span></div>
     @include('ecommerce::partials.store-header')
     @php $storeActiveNav = trim($__env->yieldContent('active-nav', '')) ?: ($activeNav ?? ''); @endphp
     @include('ecommerce::partials.store-nav', ['activeNav' => $storeActiveNav])
@@ -1029,6 +1148,32 @@
                     }
                 });
             })();
+    </script>
+    <script>
+        (function () {
+            var body = document.body;
+            function showPageLoader() { body.classList.add('site-page-loading'); }
+            function hidePageLoader() { body.classList.remove('site-page-loading'); }
+
+            window.addEventListener('load', hidePageLoader, { once: true });
+            window.addEventListener('pageshow', hidePageLoader);
+            document.addEventListener('click', function (event) {
+                if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                var link = event.target.closest('a[href]');
+                if (!link || link.target === '_blank' || link.hasAttribute('download') || link.getAttribute('href').startsWith('#')) return;
+                try {
+                    var destination = new URL(link.href, window.location.href);
+                    if (destination.origin === window.location.origin && destination.href !== window.location.href) showPageLoader();
+                } catch (error) { }
+            });
+
+            if (window.up && typeof window.up.on === 'function') {
+                window.up.on('up:link:follow', showPageLoader);
+                window.up.on('up:fragment:inserted', hidePageLoader);
+                window.up.on('up:request:aborted', hidePageLoader);
+                window.up.on('up:fragment:failed', hidePageLoader);
+            }
+        })();
     </script>
     @yield('scripts')
 </body>

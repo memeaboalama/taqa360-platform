@@ -153,6 +153,33 @@ class ProjectRepository extends EloquentMainRepository
 
             ProjectTab::COMPLETED->value => $query->where('status', ProjectStatus::COMPLETED->value),
             ProjectTab::CANCELED->value => $query->where('status', ProjectStatus::CANCELED->value),
+            ProjectTab::OVERDUE->value => $query
+                ->whereNotIn('status', [
+                    ProjectStatus::COMPLETED->value,
+                    ProjectStatus::CANCELED->value,
+                ])
+                ->where(function ($overdueProjects) {
+                    $today = now()->toDateString();
+                    $overdueProjects
+                        ->where(function ($projectDeadline) use ($today) {
+                            $projectDeadline
+                                ->whereNotNull('deadline')
+                                ->where('deadline', '>', '1900-01-01')
+                                ->where('deadline', '<', $today);
+                        })
+                        ->orWhereHas('tasks', function ($tasks) use ($today) {
+                            $tasks
+                                ->whereNotIn('status', [
+                                    TaskStatus::COMPLETED->value,
+                                    TaskStatus::CANCELLED->value,
+                                    'COMPLETED',
+                                    'CANCELLED',
+                                ])
+                                ->whereNotNull('deadline')
+                                ->where('deadline', '>', '1900-01-01')
+                                ->where('deadline', '<', $today);
+                        });
+                }),
             default => $query,
         };
     }

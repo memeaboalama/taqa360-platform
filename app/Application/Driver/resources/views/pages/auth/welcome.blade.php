@@ -50,9 +50,9 @@
                     <div class="p-5">
                         <p class="h3 fw-bolder mb-4">@lang('driver::home.Driver Register New')</p>
                         <p class="h5 fw-normal mb-2">@lang('driver::home.Driver Welcome')</p>
-                        <!-- <a href="{{ route('driver:login') }}" class="btn btn-primary btn-lg mt-3">
+                        <a href="{{ route('driver:login') }}" class="btn btn-primary btn-lg mt-3">
                             <i class="ri-login-box-line me-2"></i>@lang('driver::home.login')
-                        </a> -->
+                        </a>
 
 
                     </div>

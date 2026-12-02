@@ -80,6 +80,10 @@ use Application\Driver\Controllers\Finance\Reports\Orders\OrderReportController;
             Route::group(['middleware' => ['driver:driver']], function () {
                 Route::get('/home', [DriverController::class, 'getHomePage'])
                     ->name('home');
+                Route::get('/profile', [DriverController::class, 'profile'])
+                    ->name('profile');
+                Route::post('/profile', [DriverController::class, 'updateProfile'])
+                    ->name('profile.update');
                 Route::get('/my-custody', [DriverController::class, 'myCustody'])
                     ->name('my-custody');
                 Route::get('/my-settlements', [DriverController::class, 'mySettlements'])

@@ -8,14 +8,23 @@
     .login-page .btn-solid,
     .login-page .btn-solid:hover,
     .login-page .btn-solid:focus {
-        background-color: #306FAA !important;
-        border-color: #306FAA !important;
+        background-color: {{ $platformBrand['primary_color'] }} !important;
+        border-color: {{ $platformBrand['primary_color'] }} !important;
         color: #ffffff !important;
     }
     .login-page .btn-solid:hover {
-        background-color: #245C8E !important;
-        border-color: #245C8E !important;
+        background-color: {{ $platformBrand['primary_hover_color'] }} !important;
+        border-color: {{ $platformBrand['primary_hover_color'] }} !important;
         color: #ffffff !important;
+    }
+    @if (config('app.brand') !== 'taqa360')
+    .login-page .btn-solid {
+        border-radius: 10px;
+    }
+    @endif
+    .login-page .btn-solid:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 .22rem rgba({{ $platformBrand['primary_rgb'] }}, .28);
     }
     .login-page .form-check {
         align-items: center;
@@ -30,11 +39,11 @@
     }
     .login-page .form-check-input:checked,
     .login-page .form-check-input:checked:focus {
-        background-color: #306FAA !important;
-        border-color: #306FAA !important;
+        background-color: {{ $platformBrand['primary_color'] }} !important;
+        border-color: {{ $platformBrand['primary_color'] }} !important;
     }
     .login-page .form-check-input:focus {
-        box-shadow: 0 0 0 0.25rem rgba(48, 111, 170, 0.25);
+        box-shadow: 0 0 0 0.25rem rgba({{ $platformBrand['primary_rgb'] }}, 0.25);
     }
     .login-page .theme-form .form-group {
         margin-bottom: 30px;

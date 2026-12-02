@@ -1,75 +1,56 @@
 @extends('driver::layout.layout')
-@section('title',__('driver::home.Driver |Profile'))
+@section('title', __('driver::home.Driver |Profile'))
 
 @section('content')
     <div class="col-xxl-12 col-xl-12">
-        <div class="row">
-            <div class="col-xl-12">
-                <div class="card custom-card">
-                    <div class="card-body p-0">
-                        <div class="p-3 border-bottom border-block-end-dashed d-flex align-items-center justify-content-between">
-                            <div>
-                                <ul class="nav nav-tabs mb-0 tab-style-6 justify-content-start" id="myTab" role="tablist" wire:ignore>
-                                    @DriverHasRole(['show basic info_profile'])
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link active" id="basicInfo-tab" data-bs-toggle="tab"
-                                                data-bs-target="#basicInfo-tab-pane" type="button" role="tab"
-                                                aria-controls="basicInfo-tab-pane" aria-selected="true"><i
-                                                class="ri-bill-line me-1 align-middle d-inline-block"></i>{{ __('driver::home.Basic Info') }}</button>
-                                    </li>
-                                    @endDriverHasRole
+        <div class="card custom-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">{{ __('driver::home.profile') }}</h5>
+                <a href="{{ route('driver:file') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="ri-file-upload-line me-1"></i>استكمال / رفع مستندات التوثيق
+                </a>
+            </div>
+            <div class="card-body">
+                @if(session('success'))
+                    <div class="alert alert-success">{{ session('success') }}</div>
+                @endif
 
-                                    @DriverHasRole(['show files_profile'])
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link " id="files-tab" data-bs-toggle="tab"
-                                                data-bs-target="#files-tab-pane" type="button" role="tab"
-                                                aria-controls="files-tab-pane" aria-selected="false"><i
-                                                class="ri-file-3-fill me-1 align-middle d-inline-block"></i>{{ __('driver::home.Files') }}</button>
-                                    </li>
-                                    @endDriverHasRole
+                @if($errors->any())
+                    <div class="alert alert-danger">
+                        <ul class="mb-0">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
 
-                                    @DriverHasRole(['show iban info_profile'])
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="iban-tab" data-bs-toggle="tab"
-                                                data-bs-target="#iban-tab-pane" type="button" role="tab"
-                                                aria-controls="iban-tab-pane" aria-selected="false"><i
-                                                class="ri-bank-card-line me-1 align-middle d-inline-block"></i>{{ __('driver::home.iban info') }}</button>
-                                    </li>
-                                    @endDriverHasRole
-
-                                    @DriverHasRole(['show packages_profile'])
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="packages-tab" data-bs-toggle="tab"
-                                                data-bs-target="#packages-tab-pane" type="button" role="tab"
-                                                aria-controls="packages-tab-pane" aria-selected="false"><i
-                                                class="bx bxs-badge-dollar me-1 align-middle d-inline-block"></i>{{ __('driver::home.Packages') }}</button>
-                                    </li>
-                                    @endDriverHasRole
-                                </ul>
-                            </div>
+                <form method="POST" action="{{ route('driver:profile.update') }}">
+                    @csrf
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">{{ __('driver::home.Name') }}</label>
+                            <input type="text" name="name" class="form-control" value="{{ old('name', $driver->name) }}" required>
                         </div>
-                        <div class="p-3">
-                            <div class="tab-content" id="myTabContent">
-                                @DriverHasRole(['show basic info_profile'])
-                                <livewire:driver::profile.tabs.basic />
-                                @endDriverHasRole
-
-                                @DriverHasRole(['show files_profile'])
-                                <livewire:driver::profile.tabs.files />
-                                @endDriverHasRole
-
-                                @DriverHasRole(['show iban info_profile'])
-                                <livewire:driver::profile.tabs.iban />
-                                @endDriverHasRole
-
-                                @DriverHasRole(['show packages_profile'])
-                                <livewire:driver::profile.tabs.packages />
-                                <livewire:driver::profile.tabs.package.select />
-                                @endDriverHasRole
-                            </div>
+                        <div class="col-md-6">
+                            <label class="form-label">{{ __('driver::home.Phone') }}</label>
+                            <input type="text" name="phone" class="form-control" value="{{ old('phone', $driver->phone) }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">{{ __('driver::home.Email') }}</label>
+                            <input type="email" class="form-control" value="{{ $driver->email }}" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">حالة التوثيق</label>
+                            <input type="text" class="form-control" value="{{ $driver->status ?? 'pending' }}" disabled>
                         </div>
                     </div>
-                </div>
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="ri-save-line me-1"></i>حفظ التعديلات
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

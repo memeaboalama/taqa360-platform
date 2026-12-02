@@ -149,6 +149,17 @@ class ProjectController extends Controller
     {
         try {
             $project->update(['is_published' => true]);
+            $project->tasks()
+                ->whereNotIn('status', [
+                    \App\Application\Project\Enums\TaskStatus::COMPLETED->value,
+                    \App\Application\Project\Enums\TaskStatus::CANCELLED->value,
+                    'COMPLETED',
+                    'CANCELLED',
+                ])
+                ->update([
+                    'is_public' => true,
+                    'bidding_status' => 'OPEN',
+                ]);
             $logActivity->forProject($project, LogProjectActivityAction::PROJECT_PUBLISHED, ['title' => $project->title]);
             return $this->responseData(
                 data: ['project' => new ProjectResource($this->loadProjectDetails($project))],

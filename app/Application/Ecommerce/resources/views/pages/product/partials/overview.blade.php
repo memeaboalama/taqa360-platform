@@ -81,7 +81,7 @@
         <button type="button" role="tab" id="pp-tab-{{ $tab }}" data-product-tab="{{ $tab }}" aria-controls="pp-panel-{{ $tab }}" aria-selected="{{ $tab === 'specifications' ? 'true' : 'false' }}" tabindex="{{ $tab === 'specifications' ? '0' : '-1' }}" class="{{ $tab === 'specifications' ? 'active' : '' }}">{{ __('ecommerce::product_page.' . $tab) }}</button>
     @endforeach
 </nav>
-<div class="pp-spec-layout">
+<div class="pp-spec-layout {{ $presentation['documents']->isNotEmpty() ? 'has-documents' : '' }}">
     <div class="pp-panels">
         <section id="pp-panel-about" role="tabpanel" aria-labelledby="pp-tab-about" hidden>
             <h2>@lang('ecommerce::product_page.about')</h2>
@@ -121,5 +121,7 @@
             @include('ecommerce::pages.product.partials.documents')
         </section>
     </div>
-    <aside class="pp-documents-aside" aria-label="{{ __('ecommerce::product_page.documents') }}">@include('ecommerce::pages.product.partials.documents')</aside>
+    @if($presentation['documents']->isNotEmpty())
+        <aside class="pp-documents-aside" aria-label="{{ __('ecommerce::product_page.documents') }}">@include('ecommerce::pages.product.partials.documents')</aside>
+    @endif
 </div>

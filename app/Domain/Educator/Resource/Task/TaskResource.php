@@ -29,6 +29,7 @@ class TaskResource extends JsonResource
             'title' => $this->title,
             'description' => $this->description,
             'status' => $statusValue,
+            'completionReviewStatus' => $this->completion_review_status ?? 'not_requested',
             'budget' => $this->budget !== null ? (float) $this->budget : null,
             'deadline' => $deadline,
             'createdAt' => $this->created_at?->format('Y-m-d H:i:s'),

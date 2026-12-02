@@ -717,7 +717,7 @@
                         </button>
                     <button type="submit" id="sr_submit_btn" class="btn btn-danger btn-lg px-5 font-weight-bold"
                         hidden
-                        style="background: #306FAA;border-color: #306FAA;color: #ffffff;; border-radius: 10px; font-size: 0.95rem;">
+                        style="background: var(--yellow);border-color: var(--yellow);color: #ffffff;border-radius: 10px; font-size: 0.95rem;">
                         <span id="sr_submit_spinner" class="spinner-border spinner-border-sm me-2 d-none"
                             role="status" aria-hidden="true"></span>
                         <i class="fa fa-paper-plane me-1"></i> @lang('ecommerce::ecommerce.sr_submit')

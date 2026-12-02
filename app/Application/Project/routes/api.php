@@ -76,6 +76,7 @@ Route::group(['prefix' => 'v1/admin', 'middleware' => 'auth:admin-api'],function
             Route::put('/{task}','update');
             Route::delete('/{task}','destroy');
             Route::post('/{task}/change-status','changeStatus');
+              Route::post('/{task}/completion-review/reject','rejectCompletion');
             Route::post('/{task}/notes', 'storeTaskNote');
             Route::post('/{task}/assignments','assignEducators');
             Route::post('/{task}/assign','assignEducators');

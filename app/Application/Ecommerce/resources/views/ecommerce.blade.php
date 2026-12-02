@@ -416,7 +416,7 @@
 
         .products {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 16px
         }
 
@@ -501,11 +501,15 @@
         }
 
         .price {
+            display: inline-flex;
+            flex-direction: row;
+            align-items: baseline;
+            gap: 4px;
             font-weight: 700;
             font-size: 14px;
-            direction: ltr;
             unicode-bidi: isolate;
             text-align: start;
+            white-space: nowrap;
             margin-top: 1px
         }
 
@@ -1715,7 +1719,9 @@
                                 <h3><a href="{{ route('product.static', $product->id) }}"
                                         style="color:inherit;text-decoration:none">{{ $card['title'] }}</a></h3>
                                 @include('ecommerce::partials.product.rating', ['product' => $product])
-                                <div class="price">{{ \App\Domain\AppBase\Models\Setting\Currency::format($card['price']) }}
+                                <div class="price" dir="{{ $isRTL ? 'rtl' : 'ltr' }}">
+                                    <span class="price-amount">{{ number_format((float) $card['price'], 2) }}</span>
+                                    <span class="price-currency">{{ \App\Domain\AppBase\Models\Setting\Currency::symbol() }}</span>
                                 </div>
                                 <form class="add-cart-form" action="{{ route('cart.add') }}" method="POST">@csrf<input
                                         type="hidden" name="item_id" value="{{ $product->id }}"><input type="hidden"

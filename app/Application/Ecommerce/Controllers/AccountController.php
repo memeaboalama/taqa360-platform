@@ -42,11 +42,8 @@ class AccountController extends Controller
             $data['section'] = 'profile';
         }
 
-        if ($section !== 'profile') {
-            return view('ecommerce::pages.account.account-section-page', $data);
-        }
+        return view('ecommerce::pages.account.account-section-page', $data);
 
-        return view('ecommerce::pages.account.account', $data);
     }
 
     public function profile()

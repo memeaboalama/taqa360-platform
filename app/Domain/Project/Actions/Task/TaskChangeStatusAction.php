@@ -15,7 +15,7 @@ class TaskChangeStatusAction
         $currentStatus = $task->status instanceof ProjectStatus
             ? $task->status
             : ProjectStatus::tryFrom((string) $task->status);
-        $nextStatus = ProjectStatus::tryFrom((string) ($taskData['status'] ?? ''));
+        $nextStatus = ProjectStatus::tryFrom(strtolower(trim((string) ($taskData['status'] ?? ''))));
         $allowedStatuses = match ($currentStatus) {
             ProjectStatus::PENDING => [ProjectStatus::IN_PROGRESS],
             ProjectStatus::IN_PROGRESS => [ProjectStatus::COMPLETED],

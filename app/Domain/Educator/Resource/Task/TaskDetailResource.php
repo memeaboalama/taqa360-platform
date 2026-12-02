@@ -20,6 +20,12 @@ class TaskDetailResource extends JsonResource
             'title' => $this->title,
             'description' => $this->description,
             'status' => $this->status,
+            'completionReviewStatus' => $this->completion_review_status ?? 'not_requested',
+            'completionRequestedAt' => $this->completion_requested_at?->format('Y-m-d H:i:s'),
+            'completionRejectionReason' => $this->completion_review_status === 'rejected' ? $this->completion_rejection_reason : null,
+            'canStart' => false,
+            'canSubmitCompletion' => $this->status === \App\Application\Project\Enums\ProjectStatus::IN_PROGRESS
+                && ($this->completion_review_status ?? 'not_requested') !== 'pending',
             'budget' => $this->budget ? (float) $this->budget : null,
             'deadline' => $this->deadline?->isValid() && $this->deadline->year > 0 ? $this->deadline->toDateString() : null,
             'progress' => $progress,
@@ -54,6 +60,13 @@ class TaskDetailResource extends JsonResource
             }, []),
             'activityLog' => $this->whenLoaded('activityLog', function () {
                 return $this->activityLog
+                    ->filter(fn($log) => in_array($log->message_key, [
+                        'task.completion_submitted',
+                        'task.completion_reviewed',
+                    ], true) || (
+                        $log->message_key === 'task.status_changed'
+                        && ($log->message_payload['to'] ?? null) === 'in_progress'
+                    ))
                     ->sortByDesc('timestamp')
                     ->map(fn($log) => [
                         'id' => (string) $log->uuid,

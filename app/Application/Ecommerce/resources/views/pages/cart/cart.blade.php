@@ -22,8 +22,8 @@
         .nav{height:51px;background:#fff;border-bottom:1px solid #f3f3f3;box-shadow:0 3px 12px #00000008}
         .nav ul{height:100%;display:flex;align-items:center;justify-content:center;gap:40px;list-style:none;margin:0;padding:0}
         .nav a{font-size:12px}.nav a.active,.nav a:hover{color:var(--yellow);font-weight:700}
-        .cart-hero{padding:32px 0 42px;color:#fff;background:linear-gradient(110deg,#102d49 0%,#173f65 52%,#245c8e 100%)}
-        .cart-hero h1{margin:0 0 7px;color:#fff;font-size:28px}.cart-hero p{margin:0;font-size:13px}
+        .cart-hero{padding:32px 0 42px;color:@if (config('app.brand') === 'taqa360') #fff @else #fff @endif;background:@if (config('app.brand') === 'taqa360') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif}
+        .cart-hero h1{margin:0 0 7px;color:@if (config('app.brand') === 'taqa360') #fff @else #fff @endif;font-size:28px}.cart-hero p{margin:0;font-size:13px}
         .cart-main{padding:28px 0 70px}
         .cart-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;direction:{{ $isRTL ? 'rtl' : 'ltr' }}}
         .cart-table-wrap,.summary{background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}

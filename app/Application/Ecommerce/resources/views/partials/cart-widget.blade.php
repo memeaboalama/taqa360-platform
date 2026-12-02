@@ -115,8 +115,8 @@
     .hululi-cart-footer{display:flex;gap:8px;padding:11px 12px;border-top:1px solid #f0f1f3;background:#fafbfc}
     .hululi-cart-btn{flex:1;height:36px;display:grid;place-items:center;border:1px solid #e2e6e9;border-radius:6px;color:#5b6570;font-size:11px;font-weight:700;text-decoration:none}
     .hululi-cart-btn-primary{background:var(--yellow,#306FAA);border-color:var(--yellow,#306FAA);color:#ffffff}
-    .hululi-cart-btn:hover{text-decoration:none;border-color:#EA993E;color:#245C8E}
-    .hululi-cart-btn-primary:hover{border-color:#245C8E;color:#ffffff}
+    .hululi-cart-btn:hover{text-decoration:none;border-color:var(--yellow);color:var(--yellow-deep)}
+    .hululi-cart-btn-primary:hover{border-color:var(--yellow-deep);color:#ffffff}
     .hululi-cart-toast{position:fixed;top:24px;z-index:99999;padding:11px 18px;border-radius:8px;color:#fff;font:600 13px Cairo,Tahoma,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;transform:translateY(-12px);transition:all .3s ease;pointer-events:none}
     .hululi-cart-toast.show{opacity:1;transform:translateY(0)}
     .hululi-cart-toast.success{background:#1db863}
@@ -261,9 +261,9 @@ if (!window.__hululiCartWidgetInit) {
                         '.hululi-conflict-actions{display:flex;justify-content:flex-start;gap:8px;margin-top:20px}' +
                         '.hululi-conflict-actions button{height:36px;padding:0 15px;border-radius:4px;font:600 11px Cairo,Tahoma,sans-serif}' +
                         '.hululi-conflict-cancel{border:1px solid #e0e4e8;background:#fff;color:#6d767e}' +
-                        '.hululi-conflict-cancel:hover{border-color:#EA993E}' +
-                        '.hululi-conflict-confirm{background:#306FAA;color:#ffffff;font-weight:700}' +
-                        '.hululi-conflict-confirm:hover{background:#245C8E}';
+                        '.hululi-conflict-cancel:hover{border-color:var(--yellow)}' +
+                        '.hululi-conflict-confirm{background:var(--yellow,#306FAA);color:#ffffff;font-weight:700}' +
+                        '.hululi-conflict-confirm:hover{background:var(--yellow-deep,#245C8E)}';
                     document.head.appendChild(st);
                 }
                 var overlay = document.createElement('div');

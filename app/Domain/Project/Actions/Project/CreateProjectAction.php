@@ -13,7 +13,7 @@ class CreateProjectAction
 
     public function handle(array $projectData): Project
     {
-        $projectData['created_by'] = 1;
+        $projectData['created_by'] = auth('admin-api')->id() ?? auth()->id() ?? Admin::value('id') ?? 1;
 
         $educationalRequest = isset($projectData['educational_request_id']) && $projectData['educational_request_id']
             ? EducationalRequest::where('uuid',$projectData['educational_request_id'])->firstOrFail()

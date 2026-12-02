@@ -29,6 +29,11 @@ class Task extends Model
         'tags',
         'created_by',
         'completed_at',
+        'completion_review_status',
+        'completion_requested_at',
+        'completion_reviewed_at',
+        'completion_reviewed_by',
+        'completion_rejection_reason',
         'modified_at',
     ];
 
@@ -39,6 +44,8 @@ class Task extends Model
         'deadline' => 'date:Y-m-d',
         'tags' => 'array',
         'completed_at' => 'datetime',
+        'completion_requested_at' => 'datetime',
+        'completion_reviewed_at' => 'datetime',
         'modified_at' => 'datetime:Y-m-d H:i:s',
         'created_at' => 'datetime:Y-m-d H:i:s',
         'updated_at' => 'datetime:Y-m-d H:i:s',
@@ -98,6 +105,11 @@ class Task extends Model
     public function activityLog()
     {
         return $this->hasMany(TaskActivityLog::class);
+    }
+
+    public function completionReviewer()
+    {
+        return $this->belongsTo(Admin::class, 'completion_reviewed_by');
     }
 
     public function bids()

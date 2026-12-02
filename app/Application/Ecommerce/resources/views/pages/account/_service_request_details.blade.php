@@ -387,7 +387,7 @@
     <div class="service-requests-container">
 
         <div class="content-header mb-4 d-flex justify-content-between align-items-center">
-            <h2 class="fw-bold mb-0" style="font-size: 24px; color: #245c8e;">@lang('ecommerce::ecommerce.service_request_details')</h2>
+            <h2 class="fw-bold mb-0" style="font-size: 24px; color: var(--platform-primary-color) !important;">@lang('ecommerce::ecommerce.service_request_details')</h2>
             <a href="{{ route('account.service_requests') }}" class="btn-back">
                 <i class="ti-arrow-left arrow-start me-1"></i> @lang('ecommerce::ecommerce.back_to_service_requests')
             </a>

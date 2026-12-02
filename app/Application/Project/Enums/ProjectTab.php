@@ -12,6 +12,7 @@ enum ProjectTab: string
     case IN_PROGRESS = 'in_progress';
     case COMPLETED = 'completed';
     case CANCELED = 'canceled';
+    case OVERDUE = 'overdue';
 
     public static function values(): array
     {

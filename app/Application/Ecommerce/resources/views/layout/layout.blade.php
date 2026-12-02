@@ -147,7 +147,7 @@
             width: 48px;
             height: 48px;
             border: 5px solid #FFF;
-            border-bottom-color: #306FAA;
+            border-bottom-color: {{ $platformBrand['primary_color'] }};
             border-radius: 50%;
             display: inline-block;
             box-sizing: border-box;

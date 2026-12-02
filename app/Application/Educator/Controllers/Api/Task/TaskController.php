@@ -12,6 +12,9 @@ use App\Domain\Educator\Resource\Task\TaskDetailResource;
 use App\Domain\Educator\Resource\Task\TaskFileResource;
 use App\Domain\Educator\Resource\Task\TaskResource;
 use App\Domain\Project\Actions\Task\CreateTaskNoteAction;
+use Domain\Project\Actions\Project\LogProjectActivityAction;
+use Domain\Admin\Models\Admin;
+use App\Domain\Project\Notifications\TaskCompletionSubmittedNotification;
 use App\Http\Controllers\Controller;
 
 use App\Http\Requests\Api\V1\Educator\Project\Task\UpdateSubTaskRequest;
@@ -81,7 +84,7 @@ class TaskController extends Controller
         );
     }
 
-    public function complete(Request $request, Task $task): JsonResponse
+    public function complete(Request $request, Task $task, LogProjectActivityAction $logActivity): JsonResponse
     {
         if (! $this->assertEducatorOwnsTask($request, $task)) {
             return $this->responseError([], 403, 'Unauthorized');
@@ -91,11 +94,25 @@ class TaskController extends Controller
             return $this->responseError([], 409, 'Task must be in progress before it can be completed.');
         }
 
-        $task->update(['status' => ProjectStatus::COMPLETED, 'completed_at' => now()]);
+        if (($task->completion_review_status ?? 'not_requested') === 'pending') {
+            return $this->responseError([], 409, 'Completion is already waiting for supervisor review.');
+        }
 
-        // the message was passed as the 2nd positional argument, which is $code
-        // (an int), so completing a task always ended in a 500 TypeError
-        return $this->responseData(['task' => $task->fresh(['assignments','subTasks','attachments','notes'])], 200, 'Task completed');
+        $task->update([
+            'completion_review_status' => 'pending',
+            'completion_requested_at' => now(),
+            'completion_reviewed_at' => null,
+            'completion_reviewed_by' => null,
+            'completion_rejection_reason' => null,
+        ]);
+
+        $logActivity->forTask($task, LogProjectActivityAction::TASK_COMPLETION_SUBMITTED, [
+            'title' => $task->title,
+            'educator' => $request->user()->name,
+        ]);
+        Admin::query()->each(fn (Admin $admin) => $admin->notify(new TaskCompletionSubmittedNotification($task, $request->user())));
+
+        return $this->responseData(['task' => $task->fresh(['assignments','subTasks','attachments','notes'])], 200, 'Completion submitted for supervisor review.');
     }
 
     public function start(Request $request, Task $task): JsonResponse
@@ -104,13 +121,7 @@ class TaskController extends Controller
             return $this->responseError([], 403, 'Unauthorized');
         }
 
-        if ($task->status !== ProjectStatus::PENDING) {
-            return $this->responseError([], 409, 'Only pending tasks can be started.');
-        }
-
-        $task->update(['status' => ProjectStatus::IN_PROGRESS]);
-
-        return $this->responseData(['task' => $task->fresh(['assignments','subTasks','attachments','notes'])], 200, 'Task started');
+        return $this->responseError([], 403, 'Only the supervisor can start a task.');
     }
 
     public function uploadAttachment(UploadAttachmentRequest $request, Task $task, StoreAttachmentAction $storeAttachmentAction): JsonResponse

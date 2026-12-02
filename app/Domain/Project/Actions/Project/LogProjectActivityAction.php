@@ -71,6 +71,8 @@ class LogProjectActivityAction
     public const TASK_BIDDING_CLOSED = 'task.bidding_closed';
     public const TASK_ATTACHMENT_ADDED = 'task.attachment_added';
     public const TASK_NOTE_ADDED = 'task.note_added';
+    public const TASK_COMPLETION_SUBMITTED = 'task.completion_submitted';
+    public const TASK_COMPLETION_REVIEWED = 'task.completion_reviewed';
 
     public const EDUCATOR_ASSIGNED = 'task.educator_assigned';
     public const ASSIGNMENT_ACCEPTED = 'task.assignment_accepted';

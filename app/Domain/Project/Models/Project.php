@@ -81,7 +81,7 @@ class Project extends Model
         return $this->belongsToMany(Educator::class, 'assignments', 'task_id', 'assigned_to')
             ->join('tasks','assignments.task_id','=','tasks.id')
             ->where('tasks.project_id',$this->id)
-            ->where('assignments.status','accepted')
+            ->whereIn('assignments.status', ['accepted', 'in_progress', 'completed'])
             ->distinct();
     }
 

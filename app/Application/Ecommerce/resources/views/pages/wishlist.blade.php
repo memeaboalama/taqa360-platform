@@ -8,13 +8,13 @@
     <style>
         .wishlist-hero {
             padding: 32px 0 42px;
-            color: #fff;
-            background: linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%)
+            color: @if (config('app.brand') === 'taqa360') #fff @else #fff @endif;
+            background: @if (config('app.brand') === 'taqa360') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif
         }
 
         .wishlist-hero h1 {
             margin: 0 0 7px;
-            color: #fff;
+            color: @if (config('app.brand') === 'taqa360') #fff @else #fff @endif;
             font-size: 28px
         }
 

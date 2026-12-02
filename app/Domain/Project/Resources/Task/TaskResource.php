@@ -26,6 +26,8 @@ class TaskResource extends JsonResource
             // 'description' => $this->description ? (substr($this->description, 0, 150) . (strlen($this->description) > 150 ? '...' : '')) : null,
             'description' => $this->description ,
             'status' => $this->status,
+            'completionReviewStatus' => $this->completion_review_status ?? 'not_requested',
+            'completionRequestedAt' => $this->completion_requested_at?->format('Y-m-d H:i:s'),
             'budget' => $this->budget ? (float) $this->budget : null,
             'deadline' => $this->deadline?->isValid() ? $this->deadline->toDateString() : null,
             'isPublic' => $this->is_public,

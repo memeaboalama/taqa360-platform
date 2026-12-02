@@ -1,4 +1,10 @@
 <style>
+    .service-request-cta:hover,
+    .service-request-cta:focus-visible {
+        background: {{ $platformBrand['primary_hover_color'] }} !important;
+        box-shadow: 0 0 0 .22rem rgba({{ $platformBrand['primary_rgb'] }}, .28);
+        outline: 0;
+    }
     .lang-direction-btn {
         position: fixed;
         bottom: 30px;
@@ -21,7 +27,7 @@
     }
 
     .lang-dir-switch:hover {
-        background: #e63e2d;
+        background: {{ $platformBrand['primary_hover_color'] }};
         color: white;
         transform: translateY(-2px);
         box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
@@ -285,7 +291,7 @@
                         <a href="{{ route('wishlist.index') }}" up-target=".main-body" up-transition="cross-fade" class="position-relative">
                             <i class="ti-heart" style="font-size: 1.2rem;"></i>
                             @auth
-                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" id="wishlist-count" style="background-color: #306FAA; color: #ffffff; font-size: 0.6rem; padding: 0.25em 0.4em;">
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" id="wishlist-count" style="background-color: {{ $platformBrand['primary_color'] }}; color: #ffffff; font-size: 0.6rem; padding: 0.25em 0.4em;">
                                 {{ \App\Domain\MarketPlace\Models\Favorite::where('user_id', auth()->id())->count() }}
                             </span>
                             @endauth
@@ -475,8 +481,8 @@
                             }
                         </style>
                         <a
-                            class="btn text-white me-2 ms-2 font-weight-bold"
-                            style="background: #306FAA; color: #fff !important; border: none; border-radius: 6px; padding: 10px 18px; font-size: 0.95rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(48, 111, 170, 0.25);"
+                            class="btn text-white me-2 ms-2 font-weight-bold service-request-cta"
+                            style="background: {{ $platformBrand['primary_color'] }}; color: #fff !important; border: none; border-radius: {{ config('app.brand') === 'taqa360' ? '6px' : '10px' }}; padding: 10px 18px; font-size: 0.95rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba({{ $platformBrand['primary_rgb'] }}, 0.25);"
                             href="{{ auth()->check() ? route('service-requests.create') : route('auth.login', ['redirect' => route('service-requests.create')]) }}"
                             up-follow="false">
                             <i class="fa fa-plus-circle"></i> @lang('ecommerce::ecommerce.request_service')

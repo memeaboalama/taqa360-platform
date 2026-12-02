@@ -39,6 +39,35 @@ class DriverController extends Controller
         return view('driver::pages.home.index', compact('driver', 'stats'));
     }
 
+    public function profile()
+    {
+        $driver = Auth::guard('driver')->user();
+        if (!$driver) {
+            return redirect(RouteServiceProvider::DRIVER_LOGIN);
+        }
+
+        return view('driver::pages.profile.index', compact('driver'));
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $driver = Auth::guard('driver')->user();
+        if (!$driver) {
+            return redirect(RouteServiceProvider::DRIVER_LOGIN);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+        ]);
+
+        $driver->update($validated);
+
+        return redirect()
+            ->route('driver:profile')
+            ->with('success', 'تم تحديث بيانات الملف الشخصي بنجاح.');
+    }
+
     public function myCustody()
     {
         $driver = Auth::guard('driver')->user();

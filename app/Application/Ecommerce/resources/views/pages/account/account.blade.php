@@ -452,7 +452,7 @@
 
         .account-hero {
             color: #fff;
-            background: linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%)
+            background: @if (config('app.brand') === 'taqa360') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif
         }
 
         .account-hero h1 {
@@ -462,6 +462,13 @@
         .account-hero p {
             color: #fff
         }
+        @if (config('app.brand') !== 'taqa360')
+        .account-hero,
+        .account-hero h1,
+        .account-hero p {
+            color: #fff !important;
+        }
+        @endif
 
         .account-actions {
             display: flex;

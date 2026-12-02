@@ -175,12 +175,6 @@
                 <!-- End::slide -->
                 @endDriverHasRole
 
-                @DriverHasRole([
-                    'show basic info_profile',
-                    'show files_profile',
-                    'show iban info_profile',
-                    'show packages_profile',
-                ])
                 <!-- Start::slide -->
                 <li class="slide">
                     <a href="{{ route('driver:profile') }}"
@@ -190,7 +184,6 @@
                     </a>
                 </li>
                 <!-- End::slide -->
-                @endDriverHasRole
 
             </ul>
             <div class="slide-right" id="slide-right">

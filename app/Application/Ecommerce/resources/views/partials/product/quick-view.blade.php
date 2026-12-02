@@ -27,7 +27,7 @@
     }
 
     .quick-view-close:hover {
-        background-color: #306FAA;
+        background-color: var(--platform-primary-color, #306FAA);
         color: #ffffff;
         opacity: 1;
         -webkit-transform: rotate(90deg);
@@ -88,17 +88,17 @@
     .theme_btn.in-favorites,
     .theme_btn.in-favorites:hover {
         color: #ffffff;
-        border-color: #306FAA;
+        border-color: var(--platform-primary-color, #306FAA);
     }
 
     .theme_btn.in-favorites .theme_btn_eff {
-        border: 0 solid #306FAA;
-        background-color: #306FAA;
+        border: 0 solid var(--platform-primary-color, #306FAA);
+        background-color: var(--platform-primary-color, #306FAA);
     }
 
     .theme_btn.in-favorites:hover .theme_btn_eff {
-        background-color: #306FAA;
-        border: 0 solid #306FAA;
+        background-color: var(--platform-primary-color, #306FAA);
+        border: 0 solid var(--platform-primary-color, #306FAA);
     }
 </style>
 

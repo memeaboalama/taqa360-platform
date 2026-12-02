@@ -3,6 +3,7 @@
 namespace Application\Project\Controllers\Api;
 
 use App\Application\Project\Enums\AssignmentStatus;
+use App\Application\Project\Enums\ProjectStatus;
 use App\Application\Project\Requests\Project\ChangeProjectStatusRequest;
 use App\Application\Project\Requests\Task\AssignmentRequest;
 use App\Application\Project\Requests\Task\StoreTaskNoteRequest;
@@ -92,8 +93,54 @@ class TaskController extends Controller
     public function changeStatus(ChangeProjectStatusRequest $request, Task $task, TaskChangeStatusAction $taskChangeStatusAction, LogProjectActivityAction $logActivity): JsonResponse
     {
         try {
+            $requestedStatus = $request->validated()['status'] ?? null;
+            if ($requestedStatus === \App\Application\Project\Enums\ProjectStatus::COMPLETED->value
+                && ($task->completion_review_status ?? 'not_requested') !== 'pending') {
+                return $this->responseError(msg: 'The specialist must submit the task for review before it can be completed.', code: 409);
+            }
+
             $previous = $task->status instanceof \BackedEnum ? $task->status->value : $task->status;
             $updatedTask = $taskChangeStatusAction->handle($task, $request->validated());
+            $project = $task->project;
+            if ($project && $requestedStatus === ProjectStatus::IN_PROGRESS->value && $project->status === ProjectStatus::PENDING) {
+                $project->update(['status' => ProjectStatus::IN_PROGRESS]);
+                $logActivity->forProject($project, LogProjectActivityAction::PROJECT_STATUS_CHANGED, [
+                    'from' => ProjectStatus::PENDING->value,
+                    'to' => ProjectStatus::IN_PROGRESS->value,
+                    'reason' => 'A project task was started by the supervisor.',
+                ]);
+            }
+            if ($requestedStatus === \App\Application\Project\Enums\ProjectStatus::COMPLETED->value) {
+                $task->update([
+                    'completion_review_status' => 'approved',
+                    'completion_reviewed_at' => now(),
+                    'completion_reviewed_by' => auth('admin-api')->id(),
+                    'completion_rejection_reason' => null,
+                ]);
+                $updatedTask->refresh();
+                $task->assignments()
+                    ->whereIn('status', [AssignmentStatus::ACCEPTED->value, AssignmentStatus::IN_PROGRESS->value])
+                    ->update(['status' => AssignmentStatus::COMPLETED->value, 'completed_at' => now()]);
+                $logActivity->forTask($task, LogProjectActivityAction::TASK_COMPLETION_REVIEWED, [
+                    'decision' => 'approved',
+                    'title' => $task->title,
+                ]);
+
+                if ($project
+                    && $project->status !== ProjectStatus::CANCELED
+                    && $project->tasks()->exists()
+                    && ! $project->tasks()->where('status', '!=', ProjectStatus::COMPLETED->value)->exists()) {
+                    $previousProjectStatus = $project->status;
+                    if ($previousProjectStatus !== ProjectStatus::COMPLETED) {
+                        $project->update(['status' => ProjectStatus::COMPLETED]);
+                        $logActivity->forProject($project, LogProjectActivityAction::PROJECT_STATUS_CHANGED, [
+                            'from' => $previousProjectStatus instanceof \BackedEnum ? $previousProjectStatus->value : (string) $previousProjectStatus,
+                            'to' => ProjectStatus::COMPLETED->value,
+                            'reason' => 'All project tasks were approved as completed.',
+                        ]);
+                    }
+                }
+            }
             $logActivity->forTask($task, LogProjectActivityAction::TASK_STATUS_CHANGED, [
                 'from' => (string) $previous,
                 'to' => (string) ($updatedTask->status instanceof \BackedEnum ? $updatedTask->status->value : $updatedTask->status),
@@ -107,6 +154,31 @@ class TaskController extends Controller
         } catch (\Exception $e) {
             return $this->responseError(msg: $e->getMessage(), code: 400);
         }
+    }
+
+    public function rejectCompletion(Request $request, Task $task, LogProjectActivityAction $logActivity): JsonResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+
+        if ($task->status !== \App\Application\Project\Enums\ProjectStatus::IN_PROGRESS
+            || ($task->completion_review_status ?? 'not_requested') !== 'pending') {
+            return $this->responseError(msg: 'There is no completion request waiting for review.', code: 409);
+        }
+
+        $task->update([
+            'completion_review_status' => 'rejected',
+            'completion_reviewed_at' => now(),
+            'completion_reviewed_by' => auth('admin-api')->id(),
+            'completion_rejection_reason' => $data['reason'],
+        ]);
+
+        $logActivity->forTask($task, LogProjectActivityAction::TASK_COMPLETION_REVIEWED, [
+            'decision' => 'rejected',
+            'reason' => $data['reason'],
+            'title' => $task->title,
+        ]);
+
+        return $this->responseData(data: ['task' => new TaskDetailResource($task->load(['assignments.educator']))], msg: 'Completion rejected and returned to the specialist.');
     }
 
     public function openBidding(Request $request, Task $task, OpenBaddingTaskAction $openBaddingTaskAction, LogProjectActivityAction $logActivity): JsonResponse

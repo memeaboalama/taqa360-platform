@@ -59,7 +59,7 @@
         .account-hero {
             padding: 32px 0 42px;
             color: #fff;
-            background: linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%)
+            background: @if (config('app.brand') === 'taqa360') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif
         }
 
         .account-hero h1 {
@@ -71,6 +71,13 @@
         .account-hero p {
             margin: 0
         }
+        @if (config('app.brand') !== 'taqa360')
+        .account-hero,
+        .account-hero h1,
+        .account-hero p {
+            color: #fff !important;
+        }
+        @endif
 
         .account-main {
             padding: 28px 0 70px
@@ -81,15 +88,15 @@
         .account-content {
             background: #fff;
             border: 1px solid var(--line);
-            border-radius: 8px;
-            box-shadow: 0 8px 24px rgba(36, 43, 53, .07)
+            border-radius: 14px;
+            box-shadow: 0 10px 28px rgba(29, 37, 48, .06)
         }
 
         .account-summary {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 22px 28px
+            padding: 22px 26px
         }
 
         .user-info {
@@ -99,14 +106,14 @@
         }
 
         .avatar {
-            width: 54px;
-            height: 54px;
+            width: 56px;
+            height: 56px;
             display: grid;
             place-items: center;
             border-radius: 50%;
-            background: #eef4fa;
-            color: #306FAA;
-            font-size: 22px
+            background: rgba(var(--brand-primary-rgb), .12);
+            color: var(--platform-primary-color);
+            font-size: 21px
         }
 
         .user-info h2 {
@@ -123,7 +130,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            color: #306FAA;
+            color: var(--platform-primary-color);
             font-size: 22px
         }
 
@@ -138,38 +145,47 @@
 
         .account-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1fr);
+            grid-template-columns: 248px minmax(0, 1fr);
+            align-items: start;
             gap: 22px;
             margin-top: 22px
         }
 
         .account-tabs {
+            position: sticky;
+            top: 18px;
             display: flex;
-            align-items: center;
-            gap: 8px;
-            overflow-x: auto;
-            flex-wrap: nowrap;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
             max-width: 100%;
-            padding: 10px;
+            padding: 12px;
             height: max-content
         }
 
         .account-tab {
             display: flex;
-            flex-shrink: 0;
-            white-space: nowrap;
             align-items: center;
-            gap: 9px;
-            padding: 12px;
-            border-radius: 5px;
+            gap: 12px;
+            min-height: 48px;
+            padding: 11px 14px;
+            border-radius: 9px;
             color: var(--muted);
             font-size: 14px;
-            text-decoration: none !important
+            font-weight: 600;
+            text-decoration: none !important;
+            transition: background-color .18s ease, color .18s ease, border-color .18s ease
+        }
+
+        .account-tab i {
+            width: 20px;
+            color: var(--platform-primary-color);
+            font-size: 16px;
+            text-align: center
         }
 
         .account-tab:link,
         .account-tab:visited,
-        .account-tab:hover,
         .account-tab:focus,
         .account-tab:active {
             text-decoration: none !important
@@ -177,9 +193,23 @@
 
         .account-tab.active,
         .account-tab:hover {
-            background: #eef4fa;
-            color: #245C8E;
+            background: rgba(var(--brand-primary-rgb), .10);
+            color: var(--platform-primary-color) !important;
             font-weight: 700
+        }
+
+        .account-tabs a.account-tab.active,
+        .account-tabs a.account-tab.active span,
+        .account-tabs a.account-tab.active i,
+        .account-tabs a.account-tab:hover,
+        .account-tabs a.account-tab:hover span,
+        .account-tabs a.account-tab:hover i {
+            color: var(--platform-primary-color) !important
+        }
+
+        .account-tab:focus-visible {
+            outline: 2px solid var(--platform-primary-color);
+            outline-offset: 2px
         }
 
         .account-content {
@@ -187,6 +217,32 @@
             min-height: 300px
         }
 
+        .profile-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px 24px
+        }
+
+        .profile-field {
+            min-width: 0;
+            padding: 0 0 13px;
+            border-bottom: 1px dashed var(--line)
+        }
+
+        .profile-field span {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-size: 12px
+        }
+
+        .profile-field strong {
+            display: block;
+            color: var(--ink);
+            font-size: 14px;
+            font-weight: 600;
+            overflow-wrap: anywhere
+        }
         .content-heading {
             border-bottom: 1px solid var(--line);
             margin-bottom: 18px
@@ -230,29 +286,33 @@
             align-items: center;
             justify-content: center;
             gap: 7px;
-            padding: 9px 14px;
-            border: 1px solid #306FAA;
-            border-radius: 5px;
+            min-height: 40px;
+            padding: 9px 15px;
+            border: 1px solid var(--platform-primary-color);
+            border-radius: 8px;
             background: #fff;
-            color: #306FAA;
+            color: var(--platform-primary-color);
             font-size: 12px;
             font-weight: 700;
             text-decoration: none !important;
-            cursor: pointer
+            cursor: pointer;
+            transition: background-color .18s ease, color .18s ease, border-color .18s ease
         }
 
         .account-button:hover {
-            background: #eef4fa;
-            color: #245C8E
+            background: rgba(var(--brand-primary-rgb), .10);
+            color: var(--platform-primary-hover-color)
         }
 
         .account-button.primary {
-            background: #306FAA;
+            border-color: var(--platform-primary-color);
+            background: var(--platform-primary-color);
             color: #fff
         }
 
         .account-button.primary:hover {
-            background: #245C8E;
+            border-color: var(--platform-primary-hover-color);
+            background: var(--platform-primary-hover-color);
             color: #fff
         }
 
@@ -416,10 +476,10 @@
             align-items: center;
             justify-content: center;
             padding: 7px 16px;
-            border: 1px solid #306FAA;
+            border: 1px solid var(--platform-primary-color);
             border-radius: 6px;
             background: #fff;
-            color: #306FAA;
+            color: var(--platform-primary-color);
             font-size: 13px;
             font-weight: 700;
             white-space: nowrap;
@@ -429,9 +489,9 @@
         }
 
         .order-details-link:hover {
-            background: #306FAA;
+            background: var(--platform-primary-color);
             color: #fff;
-            border-color: #306FAA;
+            border-color: var(--platform-primary-color);
         }
 
         .order-detail-heading {
@@ -577,10 +637,10 @@
             align-items: center;
             gap: 8px;
             padding: 8px 16px;
-            border: 1px solid #306FAA;
+            border: 1px solid var(--platform-primary-color);
             border-radius: 6px;
             background: #fff;
-            color: #306FAA;
+            color: var(--platform-primary-color);
             font-size: 13px;
             font-weight: 700;
             text-decoration: none !important;
@@ -589,9 +649,9 @@
         }
 
         .order-detail-back:hover {
-            background: #306FAA;
+            background: var(--platform-primary-color);
             color: #fff;
-            border-color: #306FAA;
+            border-color: var(--platform-primary-color);
         }
 
         .order-detail-date {
@@ -719,15 +779,21 @@
 
         @media(max-width:800px) {
             .account-layout {
-                grid-template-columns: 1fr
+                grid-template-columns: minmax(0, 1fr);
+                gap: 14px
             }
 
             .account-tabs {
-                display: flex;
-                overflow: auto
+                position: static;
+                flex-direction: row;
+                align-items: stretch;
+                overflow-x: auto;
+                padding: 8px
             }
 
             .account-tab {
+                flex: 0 0 auto;
+                min-height: 44px;
                 white-space: nowrap
             }
 
@@ -742,6 +808,11 @@
         }
 
         @media(max-width:520px) {
+            .profile-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 14px
+            }
+
             .order-detail-topline {
                 align-items: flex-start;
                 flex-direction: column
@@ -1119,9 +1190,9 @@
                 </nav>
                 <section class="account-content">
                     @if(!in_array($section, ['service_requests', 'service_request_details'], true))
-                        <div class="content-heading {{ $section === 'edit_profile' ? 'profile-heading' : '' }} {{ in_array($section, ['orders', 'addresses'], true) ? 'orders-heading' : '' }} {{ $section === 'addresses' ? 'address-heading' : '' }}">
+                        <div class="content-heading {{ in_array($section, ['profile', 'edit_profile'], true) ? 'profile-heading' : '' }} {{ in_array($section, ['orders', 'addresses'], true) ? 'orders-heading' : '' }} {{ $section === 'addresses' ? 'address-heading' : '' }}">
                             <h2>
-                                @if($section === 'edit_profile')
+                                @if(in_array($section, ['profile', 'edit_profile'], true))
                                     @lang('ecommerce::ecommerce.personal_info')
                                 @elseif($section === 'create_address')
                                     @lang('ecommerce::ecommerce.add_new_address')
@@ -1143,7 +1214,9 @@
                                     @lang('ecommerce::ecommerce.addresses')
                                 @endif
                             </h2>
-                            @if($section === 'edit_profile')
+                            @if($section === 'profile')
+                                <a class="account-button" href="{{ route('account.edit-profile') }}"><i class="ti-pencil"></i> @lang('ecommerce::ecommerce.edit_profile')</a>
+                            @elseif($section === 'edit_profile')
                                 <button type="button" class="password-change-trigger" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
                                     <i class="ti-key"></i> @lang('ecommerce::ecommerce.change_password')
                                 </button>
@@ -1159,7 +1232,14 @@
                         </div>
                     @endif
 
-                    @if($section === 'edit_profile')
+                    @if($section === 'profile')
+                        <div class="profile-grid">
+                            <div class="profile-field"><span>@lang('ecommerce::ecommerce.name')</span><strong>{{ $user->name }}</strong></div>
+                            <div class="profile-field"><span>@lang('ecommerce::ecommerce.email')</span><strong class="ltr">{{ $user->email }}</strong></div>
+                            <div class="profile-field"><span>@lang('ecommerce::ecommerce.phone')</span><strong class="num">{{ $user->phone ?? '-' }}</strong></div>
+                            <div class="profile-field"><span>@lang('ecommerce::ecommerce.date_of_birth')</span><strong>{{ $user->date_of_birth ? $user->date_of_birth->format('d M Y') : '-' }}</strong></div>
+                        </div>
+                    @elseif($section === 'edit_profile')
                         <form action="{{ route('account.update-profile') }}" method="POST">
                             @csrf
                             <div class="row">

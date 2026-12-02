@@ -26,7 +26,7 @@
         }
 
         .login-card .terms-label a:hover {
-            color: #245c8e;
+            color: {{ $platformBrand['primary_hover_color'] }};
         }
     </style>
 @endsection

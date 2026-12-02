@@ -12,7 +12,7 @@ class CreateTaskAction
 
     public function handle(array $taskData): Task
     {
-        $taskData['created_by'] = 1;
+        $taskData['created_by'] = auth('admin-api')->id() ?? auth()->id() ?? \Domain\Admin\Models\Admin::value('id') ?? 1;
         $project = Project::where('uuid', $taskData['project_id'])->firstOrFail();
 
         $task = $this->taskRepository->createTaskForProject($project, $taskData);
