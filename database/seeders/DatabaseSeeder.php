@@ -26,6 +26,7 @@ use Database\Seeders\Educator\AcademicMajorSeeder;
 use Database\Seeders\Educator\ServiceSeeder;
 use Database\Seeders\Educator\SkillSeeder;
 use Database\Seeders\Educator\TaqaEnergyServiceSeeder;
+use Database\Seeders\Educator\TaqaServiceDetailsSeeder;
 use Database\Seeders\Location\CitySeeder;
 use Database\Seeders\Location\CountrySeeder;
 use Database\Seeders\Location\DistractSeeder;
@@ -221,6 +222,7 @@ class DatabaseSeeder extends Seeder
             // Edcutore
             AcademicMajorSeeder::class,
             config('app.brand') === 'taqa360' ? TaqaEnergyServiceSeeder::class : ServiceSeeder::class,
+            ...(app()->environment('local') && config('app.brand') === 'taqa360' ? [TaqaServiceDetailsSeeder::class] : []),
             SkillSeeder::class,
 
             // Ecommerce

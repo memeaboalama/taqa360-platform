@@ -29,6 +29,11 @@ class CategoryController extends Controller
 
     public function index(Request $request)
     {
+        $request->validate([
+            'min_price' => ['nullable', 'numeric', 'min:0'],
+            'max_price' => ['nullable', 'numeric', 'min:0', 'gte:min_price'],
+        ]);
+
         $filters = $this->resolveFilters($request);
         $metaData = $this->getCategoryMetaData($filters);
         $products = $this->getFilteredProducts($request, $filters);
@@ -149,7 +154,15 @@ class CategoryController extends Controller
             }
         }
 
-        return compact('currentCategory', 'subCategories', 'childCategories');
+        $priceBoundsQuery = Item::query()
+            ->where('status', 'active')
+            ->availableForStorefront();
+        if ($activeMainId) $priceBoundsQuery->where('main_category_id', $activeMainId);
+        if ($activeSubId) $priceBoundsQuery->where('sub_category_id', $activeSubId);
+        if ($activeChildId) $priceBoundsQuery->where('child_category_id', $activeChildId);
+        $priceBounds = $priceBoundsQuery->selectRaw('MIN(default_price) as min, MAX(default_price) as max')->first();
+
+        return compact('currentCategory', 'subCategories', 'childCategories', 'priceBounds');
     }
 
     private function getFilteredProducts(Request $request, $filters)
@@ -164,6 +177,8 @@ class CategoryController extends Controller
         if ($filters['activeChildId']) $query->where('child_category_id', $filters['activeChildId']);
 
         if ($request->has('brands')) $query->whereIn('brand_id', (array)$request->brands);
+        if (is_numeric($request->input('min_price'))) $query->where('default_price', '>=', (float) $request->input('min_price'));
+        if (is_numeric($request->input('max_price'))) $query->where('default_price', '<=', (float) $request->input('max_price'));
         if ($request->has('price_ranges')) $this->applyPriceScope($query, (array)$request->price_ranges);
 
         if ($request->filled('q') && $request->q != 'null') {

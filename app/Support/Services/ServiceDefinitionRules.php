@@ -13,7 +13,7 @@ class ServiceDefinitionRules
             'duration.ar' => ['nullable', 'string', 'max:500'],
             'duration.en' => ['nullable', 'string', 'max:500'],
         ];
-        foreach (['deliverables', 'exclusions', 'requirements'] as $field) {
+        foreach (['deliverables', 'exclusions', 'requirements', 'benefits', 'suitable_for', 'process_steps'] as $field) {
             $rules[$field] = ['sometimes', 'nullable', 'array:ar,en'];
             foreach (['ar', 'en'] as $locale) {
                 $rules["$field.$locale"] = ['sometimes', 'array', 'max:20'];

@@ -302,7 +302,7 @@
     }
 
     foreach ($serviceRequest->activityLog ?? [] as $activity) {
-        if (!$activity->created_at) {
+        if (!$activity->created_at || !in_array($activity->activity_type, ['request', 'payment', 'fulfillment'], true)) {
             continue;
         }
 
@@ -321,63 +321,7 @@
                 'field' => $activityField,
                 'status' => $activityStatus,
             ]),
-            'actor' => $activity->actor_name,
         ]);
-    }
-
-    $activityTitles = [
-        'project.updated' => 'activity_project_updated',
-        'project.status_changed' => 'activity_project_status_changed',
-        'project.published' => 'activity_project_published',
-        'project.unpublished' => 'activity_project_unpublished',
-        'task.created' => 'activity_task_created',
-        'task.updated' => 'activity_task_updated',
-        'task.status_changed' => 'activity_task_status_changed',
-        'task.educator_assigned' => 'activity_provider_assigned',
-        'task.assignment_rejected' => 'activity_assignment_rejected',
-        'task.assignment_cancelled' => 'activity_assignment_cancelled',
-    ];
-
-    $project = $serviceRequest->project;
-    if ($project) {
-        if ($project->created_at) {
-            $timelineEvents->push([
-                'at' => $project->created_at,
-                'title' => __('ecommerce::ecommerce.project_created'),
-            ]);
-        }
-
-        foreach ($project->activityLog as $log) {
-            if (isset($activityTitles[$log->message_key]) && $log->timestamp) {
-                $timelineEvents->push([
-                    'at' => $log->timestamp,
-                    'title' => __('ecommerce::ecommerce.' . $activityTitles[$log->message_key]),
-                    'actor' => $log->actor,
-                ]);
-            }
-        }
-
-        foreach ($project->tasks as $task) {
-            foreach ($task->activityLog as $log) {
-                if (isset($activityTitles[$log->message_key]) && $log->timestamp) {
-                    $timelineEvents->push([
-                        'at' => $log->timestamp,
-                        'title' => __('ecommerce::ecommerce.' . $activityTitles[$log->message_key]),
-                        'actor' => $log->actor_name,
-                    ]);
-                }
-            }
-
-            foreach ($task->acceptedAssignments as $assignment) {
-                if ($assignment->accepted_at) {
-                    $timelineEvents->push([
-                        'at' => $assignment->accepted_at,
-                        'title' => __('ecommerce::ecommerce.assignment_accepted'),
-                        'actor' => $assignment->educator?->name,
-                    ]);
-                }
-            }
-        }
     }
 
     $timelineEvents = $timelineEvents->filter(fn ($event) => $event['at'])->sortByDesc('at');

@@ -37,6 +37,7 @@ class ProductPagePresentation
         return [
             'images' => $images,
             'groups' => $groups,
+            'has_specifications' => $groups->isNotEmpty() || filled($product->specifications),
             'documents' => $documents->unique('url')->values(),
             'highlights' => $specifications->filter(function ($field) {
                 // Product copies keep their values; summary visibility follows the current template.

@@ -409,6 +409,7 @@
             requestLink.className = 'is-primary';
             requestLink.textContent = messages.request;
             const requestUrl = new URL(formUrl, window.location.origin);
+            requestUrl.searchParams.set('form', '1');
             requestUrl.searchParams.set('service', service.id);
             requestLink.href = requestUrl.href;
             requestLink.setAttribute('up-follow', 'false');

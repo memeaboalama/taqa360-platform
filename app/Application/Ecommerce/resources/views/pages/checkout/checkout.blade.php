@@ -156,13 +156,13 @@
 
         .checkout-hero {
             padding: 32px 0 42px;
-            color: @if ((['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;
-            background: @if ((['primary_color'] ?? '') === '#306FAA') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif
+            color: @if (($platformBrand['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;
+            background: @if (($platformBrand['primary_color'] ?? '') === '#306FAA') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif
         }
 
         .checkout-hero h1 {
             margin: 0 0 7px;
-            color: @if ((['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;
+            color: @if (($platformBrand['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;
             font-size: 28px
         }
 
@@ -183,7 +183,7 @@
         }
 
         .checkout-back-link:hover {
-            color: var(--platform-primary-hover-color, #173f65);
+            color: var(--yellow-deep);
             background: #fff
         }
 
@@ -564,7 +564,7 @@
             border: 1px solid #dce8f3;
             border-radius: 8px;
             background: #f4f8fc;
-            color: var(--platform-primary-hover-color, #245c8e);
+            color: var(--yellow-deep);
             font-size: 12px;
             line-height: 1.6
         }
@@ -590,7 +590,7 @@
 
         .location-coordinates-label {
             font-weight: 700;
-            color: var(--platform-primary-hover-color, #245c8e)
+            color: var(--yellow-deep)
         }
 
         .location-coordinates-value {
@@ -620,7 +620,7 @@
             border: 1px solid #d6e0ea;
             border-radius: 8px;
             background: #fff;
-            color: var(--platform-primary-hover-color, #245c8e);
+            color: var(--yellow-deep);
             font-weight: 700
         }
 
@@ -654,7 +654,7 @@
         .wallet-balance-error a {
             display: inline-block;
             margin-top: 4px;
-            color: var(--platform-primary-hover-color, #245c8e);
+            color: var(--yellow-deep);
             font-weight: 700;
             text-decoration: underline
         }

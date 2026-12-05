@@ -36,7 +36,7 @@
     }
     .submit,
     .register-button {
-        border-radius: {{ (['primary_color'] ?? '') === '#306FAA' ? '3px' : '10px' }};
+        border-radius: {{ ($platformBrand['primary_color'] ?? '') === '#306FAA' ? '3px' : '10px' }};
         box-shadow: 0 3px 8px rgba({{ $platformBrand['primary_rgb'] }}, 0.18);
         transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease;
     }
@@ -51,8 +51,8 @@
     .login-hero {
         min-height: 138px;
         padding: 0 0 22px;
-        color: @if ((['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;
-        background: @if ((['primary_color'] ?? '') === '#306FAA') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif;
+        color: @if (($platformBrand['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;
+        background: @if (($platformBrand['primary_color'] ?? '') === '#306FAA') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif;
         display: flex;
         align-items: flex-end;
     }
@@ -64,7 +64,7 @@
     }
     .login-hero-title {
         margin: 0;
-        color: @if ((['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;
+        color: @if (($platformBrand['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;
         font-size: 31px;
         font-weight: 700;
         line-height: 1.2;

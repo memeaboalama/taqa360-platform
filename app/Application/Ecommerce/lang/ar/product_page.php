@@ -3,8 +3,8 @@
 return [
     'service_prices' => 'أسعار أنواع الخدمات',
     'about' => 'عن المنتج',
-    'specifications' => 'المواصفات الفنية',
-    'documents' => 'الوثائق',
+    'specifications' => 'مواصفات المنتج',
+    'documents' => 'الملفات المرفقة',
     'general_specifications' => 'مواصفات عامة',
     'specification_document' => 'ورقة المواصفات الفنية',
     'view_document' => 'عرض المستند',

@@ -14,10 +14,10 @@
             <button type="button" aria-label="@lang('ecommerce::ecommerce.close')" data-mobile-menu-close>&times;</button>
         </li>
         <li><a class="{{ $storeActiveNav === 'home' ? 'active' : '' }}" href="{{ route('ecommerce.static') }}">@lang('ecommerce::ecommerce.home')</a></li>
-        {{-- @if (config('app.brand') === 'taqa360')
+        @if (config('app.brand') === 'taqa360')
             <li><a class="{{ $storeActiveNav === 'services' ? 'active' : '' }}"
-                href="{{ route('service-requests.catalog') }}">@lang('ecommerce::ecommerce.sr_workspace_services')</a></li>
-        @endif --}}
+                href="{{ route('service-requests.create') }}">@lang('ecommerce::ecommerce.sr_workspace_services')</a></li>
+        @endif
         <li><a class="{{ $storeActiveNav === 'categories' ? 'active' : '' }}" href="{{ route('categories.index') }}">@lang('ecommerce::ecommerce.categories.categories')</a></li>
         <li><a class="{{ $storeActiveNav === 'merchants' ? 'active' : '' }}" href="{{ route('merchants.index') }}">@lang('ecommerce::ecommerce.merchants_list')</a></li>
         {{-- [TEMP DISABLED] تبويب العروض الخاصة معلق مؤقتاً
@@ -27,7 +27,7 @@
             <li><a class="active" href="{{ route('auth.login') }}">@lang('ecommerce::ecommerce.auth.login')</a></li>
         @endif
         <li class="mobile-service-item">
-            <a class="service" href="{{ auth()->check() ? route('service-requests.create') : route('auth.login', ['redirect' => route('service-requests.create')]) }}"
+            <a class="service" href="{{ auth()->check() ? route('service-requests.create', ['form' => 1]) : route('auth.login', ['redirect' => route('service-requests.create', ['form' => 1])]) }}"
                 up-follow="false">
                 <i class="fa fa-plus-circle" aria-hidden="true"></i>
                 @lang('ecommerce::ecommerce.request_service')

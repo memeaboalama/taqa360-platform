@@ -12,11 +12,7 @@ class EducationalRequestResource extends JsonResource
         $serviceType = $this->type instanceof \BackedEnum ? $this->type->value : $this->type;
 
         $brandFields = config('app.brand') === 'huloolcom'
-            ? [
-                'subject' => $this->academicMajor?->name ?? '',
-                'academicMajor' => $this->academicMajor?->name,
-                'educationLevel' => $this->education_level,
-            ]
+            ? []
             : [
                 'projectSiteType' => $this->project_site_type,
                 'solarSystemType' => $this->solar_system_type,
@@ -41,6 +37,9 @@ class EducationalRequestResource extends JsonResource
             'code' => '#'. $this->id,
             'title' => $this->title,
             'description' => $this->description,
+            'subject' => $this->academicMajor?->name ?? '',
+            'academicMajor' => $this->academicMajor?->name,
+            'educationLevel' => $this->education_level,
 
             'requester' => $this->whenLoaded('requester', function () {
                 return [

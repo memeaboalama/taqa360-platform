@@ -189,15 +189,41 @@
     }
 
     .taqa-request-service-summary {
+        position: relative;
         display: flex;
         align-items: center;
         gap: 12px;
         margin: 12px 0 18px;
         padding: 13px;
+        padding-inline-end: 44px;
         border: 0;
         border-radius: 9px;
         background: #edf4fa;
     }
+
+    .taqa-request-summary-toggle {
+        position: absolute;
+        inset-inline-end: 10px;
+        top: 10px;
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: #e5f0f8;
+        color: #306faa;
+        cursor: pointer;
+    }
+
+    .taqa-request-summary-toggle:hover,
+    .taqa-request-summary-toggle:focus-visible {
+        background: #d8e9f5;
+        outline: 2px solid rgba(48, 111, 170, .25);
+    }
+
+    [data-taqa-service-summary-content][hidden] { display: none !important; }
 
     .taqa-request-service-icon {
         display: grid;
@@ -841,20 +867,27 @@
                                 <span class="taqa-request-service-icon" aria-hidden="true"><i class="fa fa-sun-o"></i></span>
                                 <div>
                                     <strong data-taqa-service-name></strong>
-                                    <div class="taqa-request-summary-section" data-taqa-service-description-wrap hidden>
-                                        <p data-taqa-service-description></p>
-                                    </div>
-                                    <div class="taqa-request-summary-section" data-taqa-service-scope-wrap hidden>
-                                        <h3>@lang('ecommerce::ecommerce.sr_form_service_scope')</h3>
-                                        <p data-taqa-service-scope></p>
-                                    </div>
-                                    @foreach(['deliverables' => 'sr_service_deliverables', 'exclusions' => 'sr_service_exclusions', 'requirements' => 'sr_service_requirements'] as $field => $label)
-                                        <div class="taqa-request-summary-section" data-taqa-service-list-wrap="{{ $field }}" hidden>
-                                            <h3>@lang('ecommerce::ecommerce.' . $label)</h3>
-                                            <ul data-taqa-service-list="{{ $field }}"></ul>
+                                    <div id="taqa-service-summary-content" data-taqa-service-summary-content>
+                                        <div class="taqa-request-summary-section" data-taqa-service-description-wrap hidden>
+                                            <p data-taqa-service-description></p>
                                         </div>
-                                    @endforeach
+                                        <div class="taqa-request-summary-section" data-taqa-service-scope-wrap hidden>
+                                            <h3>@lang('ecommerce::ecommerce.sr_form_service_scope')</h3>
+                                            <p data-taqa-service-scope></p>
+                                        </div>
+                                        @foreach(['deliverables' => 'sr_service_deliverables', 'exclusions' => 'sr_service_exclusions', 'requirements' => 'sr_service_requirements'] as $field => $label)
+                                            <div class="taqa-request-summary-section" data-taqa-service-list-wrap="{{ $field }}" hidden>
+                                                <h3>@lang('ecommerce::ecommerce.' . $label)</h3>
+                                                <ul data-taqa-service-list="{{ $field }}"></ul>
+                                            </div>
+                                        @endforeach
+                                    </div>
                                 </div>
+                                <button type="button" class="taqa-request-summary-toggle" data-taqa-summary-toggle
+                                    aria-expanded="true" aria-controls="taqa-service-summary-content"
+                                    aria-label="{{ app()->getLocale() === 'ar' ? 'طي تفاصيل الخدمة' : 'Collapse service details' }}">
+                                    <i class="fa fa-chevron-up" aria-hidden="true"></i>
+                                </button>
                             </div>
 
                             <div class="taqa-request-field" data-taqa-field="description">
@@ -1164,7 +1197,7 @@
                     <span>@lang('ecommerce::ecommerce.sr_page_summary_budget')</span>
                     <strong data-taqa-summary="budget">—</strong>
                 </div>
-                <div class="taqa-request-aside-row">
+                <div class="taqa-request-aside-row" data-taqa-service-urgency hidden>
                     <span>@lang('ecommerce::ecommerce.sr_page_summary_urgency')</span>
                     <strong data-taqa-summary="urgency">@lang('ecommerce::ecommerce.urgency_normal')</strong>
                 </div>
@@ -1192,6 +1225,8 @@
         if (!form) return;
 
         const serviceSelect = form.querySelector('[name="service_id"]');
+        const serviceSummaryContent = form.querySelector('[data-taqa-service-summary-content]');
+        const serviceSummaryToggle = form.querySelector('[data-taqa-summary-toggle]');
         const modeSelect = form.querySelector('[name="delivery_mode"]');
         const onsiteFields = form.querySelector('[data-taqa-onsite-fields]');
         const citySelect = form.querySelector('[name="site_city"]');
@@ -1230,6 +1265,8 @@
         let storageWarning = false;
 
         const messages = {
+            collapseServiceDetails: @json(app()->getLocale() === 'ar' ? 'طي تفاصيل الخدمة' : 'Collapse service details'),
+            expandServiceDetails: @json(app()->getLocale() === 'ar' ? 'عرض تفاصيل الخدمة' : 'Show service details'),
             loading: @json(__('ecommerce::ecommerce.loading')),
             selectService: @json(__('ecommerce::ecommerce.sr_select_service')),
             noServices: @json(__('ecommerce::ecommerce.sr_no_services')),
@@ -1352,6 +1389,7 @@
         function updateServiceSummary() {
             const service = selectedService();
             const summary = form.querySelector('[data-taqa-service-summary]');
+            document.querySelector('[data-taqa-service-urgency]').hidden = serviceConfig(service).show_urgency !== true;
             summary.hidden = !service;
             form.querySelector('[data-taqa-service-name]').textContent = service ? localized(service.name) : '';
             const description = service ? localized(service.description) : '';
@@ -1382,7 +1420,9 @@
             setText('[data-taqa-summary="duration"]', duration);
             document.querySelector('[data-taqa-service-pricing]').hidden = !pricing;
             document.querySelector('[data-taqa-service-duration]').hidden = !duration;
-            document.querySelector('[data-taqa-service-pricing-note]').hidden = !pricing;
+            const hasNumericPrice = service && service.price !== null && service.price !== '' &&
+                service.price !== undefined && Number.isFinite(Number(service.price)) && Number(service.price) >= 0;
+            document.querySelector('[data-taqa-service-pricing-note]').hidden = !hasNumericPrice;
             setText('[data-taqa-summary="service"]', service ? localized(service.name) : messages.selectService);
         }
 
@@ -1968,6 +2008,14 @@
         window.addEventListener('pagehide', function () {
             previewDialog.close();
             clearFilePreview();
+        });
+
+        serviceSummaryToggle.addEventListener('click', function () {
+            const expanded = serviceSummaryToggle.getAttribute('aria-expanded') === 'true';
+            serviceSummaryToggle.setAttribute('aria-expanded', String(!expanded));
+            serviceSummaryContent.hidden = expanded;
+            serviceSummaryToggle.querySelector('i').className = 'fa ' + (expanded ? 'fa-chevron-down' : 'fa-chevron-up');
+            serviceSummaryToggle.setAttribute('aria-label', expanded ? messages.expandServiceDetails : messages.collapseServiceDetails);
         });
 
         serviceSelect.addEventListener('change', function () {

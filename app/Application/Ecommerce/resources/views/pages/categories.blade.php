@@ -3,8 +3,24 @@
 @php
     $title = static fn($value) => is_array($value) ? ($value[app()->getLocale()] ?? $value['en'] ?? reset($value)) : ($value ?: '');
     $image = static fn($value) => $value ?: asset('assets/images/pro/1.jpg');
-    $currencySymbol = \App\Domain\AppBase\Models\Setting\Currency::symbol();
-    $priceRanges = ['hundred' => '10 - 100 ' . $currencySymbol, 'twohundred' => '100 - 200 ' . $currencySymbol, 'threehundred' => '200 - 300 ' . $currencySymbol, 'fourhundred' => '300 - 400 ' . $currencySymbol, 'fourhundredabove' => '400+ ' . $currencySymbol];
+    $categoryVisual = static function ($category) use ($title) {
+        if (filled($category->image)) return ['image' => $category->image, 'icon' => null];
+        $name = mb_strtolower((string) $title($category->title));
+        foreach ([
+            '/(book|books|\\x{0643}\\x{062A}\\x{0627}\\x{0628}|\\x{0642}\\x{0635}\\x{0635})/u' => 'fa-book',
+            '/(stationery|\\x{0642}\\x{0631}\\x{0637}\\x{0627}\\x{0633}\\x{064A}\\x{0629}|\\x{0642}\\x{0644}\\x{0645})/u' => 'fa-pencil',
+            '/(computer|\\x{062D}\\x{0627}\\x{0633}\\x{0648}\\x{0628}|\\x{062A}\\x{0642}\\x{0646}\\x{064A}\\x{0629}|\\x{0644}\\x{0627}\\x{0628}\\x{062A}\\x{0648}\\x{0628})/u' => 'fa-laptop',
+            '/(science|\\x{0639}\\x{0644}\\x{0648}\\x{0645}|\\x{0645}\\x{062E}\\x{062A}\\x{0628}\\x{0631})/u' => 'fa-flask',
+            '/(art|craft|\\x{0641}\\x{0646}\\x{0648}\\x{0646}|\\x{0631}\\x{0633}\\x{0645})/u' => 'fa-paint-brush',
+            '/(school|\\x{062A}\\x{0639}\\x{0644}\\x{064A}\\x{0645}|\\x{0645}\\x{062F}\\x{0631}\\x{0633})/u' => 'fa-graduation-cap',
+            '/(office|\\x{0645}\\x{0643}\\x{062A}\\x{0628}|\\x{0623}\\x{062B}\\x{0627}\\x{062B})/u' => 'fa-briefcase',
+            '/(sport|\\x{0631}\\x{064A}\\x{0627}\\x{0636}\\x{0629}|\\x{0643}\\x{0631}\\x{0629})/u' => 'fa-futbol-o',
+        ] as $pattern => $icon) {
+            if (preg_match($pattern, $name)) return ['image' => null, 'icon' => $icon];
+        }
+        $fallbacks = ['fa-book-open', 'fa-calculator', 'fa-ruler', 'fa-lightbulb-o', 'fa-cubes', 'fa-pencil-square-o'];
+        return ['image' => null, 'icon' => $fallbacks[((int) $category->id) % count($fallbacks)]];
+    };
 @endphp
 
 @section('title', $currentCategory->title ?? __('ecommerce::ecommerce.categories.categories'))
@@ -95,14 +111,52 @@
             color: #6b62cc
         }
 
-        .category-card:nth-child(2n) .category-icon {
-            background: #e8f7ef;
-            color: #42a579
+        .category-card .category-icon {
+            flex: 0 0 34px;
+            font-size: 15px;
         }
 
-        .category-card:nth-child(3n) .category-icon {
-            background: #fff0ef;
-            color: #ee766d
+        .category-icon-image {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .subcategory-heading {
+            margin: 10px 4px 5px;
+            color: #8b929a;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .price-bounds {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .price-bounds label {
+            display: grid;
+            gap: 4px;
+            color: #737b83;
+            font-size: 9px;
+        }
+
+        .price-bounds input {
+            width: 100%;
+            min-width: 0;
+            padding: 7px 6px;
+            border: 1px solid var(--line);
+            border-radius: 5px;
+            color: #3c4650;
+        }
+
+        .price-available-range {
+            margin: 5px 0 9px;
+            color: #9199a1;
+            font-size: 9px;
         }
 
         .category-card span {
@@ -232,6 +286,8 @@
 
         .product {
             min-height: 265px;
+            display: flex;
+            flex-direction: column;
             border: 1px solid var(--line);
             border-radius: 8px;
             padding: 10px 11px;
@@ -257,18 +313,35 @@
             z-index: 10;
         }
 
+        .product-img-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 150px;
+            margin-bottom: 9px;
+            overflow: hidden;
+            border-radius: 6px;
+            background: #f8fafc;
+        }
+
         .product-image {
             display: block;
             width: 100%;
-            height: 130px;
-            object-fit: contain
+            height: 100%;
+            object-fit: contain;
+            object-position: center;
         }
 
         .product h3 {
+            display: -webkit-box;
+            min-height: 38px;
+            margin: 0 0 3px;
+            overflow: hidden;
             font-size: 11px;
             line-height: 1.7;
-            margin: 0 0 3px;
-            min-height: 38px
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
         }
 
         .rating {
@@ -417,8 +490,8 @@
         }
 
         @media(max-width:560px) {
-            .product-image {
-                height: 100px
+            .product-img-wrap {
+                height: 125px;
             }
         }
 
@@ -459,13 +532,23 @@
         <div class="page-title">
             <h1>{{ $currentCategory->title ?? __('ecommerce::ecommerce.categories.categories') }}</h1>
         </div>
-        <section class="category-strip"><a
-                class="category-card {{ !$activeMainId && !$activeSubId && !$activeChildId ? 'active' : '' }}"
-                href="{{ route('categories.index') }}"><i class="category-icon fa fa-th"></i><span>@lang('ecommerce::ecommerce.categories.all_categories')
-                    </span></a>@foreach(collect($subCategories ?? []) as $category)<a
-                        class="category-card {{ $activeSubId == $category->id ? 'active' : '' }}"
-                        href="{{ route('categories.index', ['sub_category' => $category->id, 'main_category' => $activeMainId ?? 'all']) }}"><i
-                    class="category-icon fa {{ $loop->odd ? 'fa-graduation-cap' : 'fa-pencil' }}"></i><span>{{ $title($category->title) }}</span></a>@endforeach
+        <section class="category-strip">
+            <a class="category-card {{ !$activeMainId && !$activeSubId && !$activeChildId ? 'active' : '' }}" href="{{ route('categories.index') }}">
+                <i class="category-icon fa fa-th" aria-hidden="true"></i>
+                <span>@lang('ecommerce::ecommerce.categories.all_categories')</span>
+            </a>
+            @foreach(collect($subCategories ?? []) as $category)
+                @php($visual = $categoryVisual($category))
+                <a class="category-card {{ $activeSubId == $category->id ? 'active' : '' }}"
+                    href="{{ route('categories.index', ['sub_category' => $category->id, 'main_category' => $category->category_id]) }}">
+                    @if($visual['image'])
+                        <img class="category-icon-image" src="{{ $visual['image'] }}" alt="" loading="lazy">
+                    @else
+                        <i class="category-icon fa {{ $visual['icon'] }}" aria-hidden="true"></i>
+                    @endif
+                    <span>{{ $title($category->title) }}</span>
+                </a>
+            @endforeach
         </section>
         <div class="layout">
             <aside class="sidebar">
@@ -477,19 +560,27 @@
                         <div class="box-title"><span>@lang('ecommerce::ecommerce.categories.categories')</span><i class="fa fa-angle-up"></i></div>
                         <ul class="subcats">
                             <li class="{{ !$activeChildId ? 'active' : '' }}"><a
-                                    href="{{ request()->fullUrlWithQuery(['child_category' => 'all']) }}">@lang('ecommerce::ecommerce.categories.all_products')
-                                    </a><span class="count">{{ $products->total() }}</span></li>
+                                    href="{{ request()->fullUrlWithQuery(['child_category' => 'all']) }}">@lang('ecommerce::ecommerce.categories.all_products')</a><span class="count">{{ $products->total() }}</span></li>
                             @foreach(collect($childCategories ?? []) as $child)
                                 <li class="{{ $activeChildId == $child->id ? 'active' : '' }}"><a
-                                        href="{{ request()->fullUrlWithQuery(['child_category' => $child->id]) }}">{{ $title($child->title) }}</a><span
-                            class="count">{{ $child->items_count }}</span></li>@endforeach
+                                        href="{{ request()->fullUrlWithQuery(['child_category' => $child->id]) }}">{{ $title($child->title) }}</a><span class="count">{{ $child->items_count }}</span></li>
+                            @endforeach
                         </ul>
                     </div>
                     <div class="box">
                         <div class="box-title"><span>@lang('ecommerce::ecommerce.categories.price')</span><i class="fa fa-filter"></i></div>
-                        @foreach($priceRanges as $key => $label)<label class="filter-row"><span>{{ $label }}</span><input
-                        type="checkbox" name="price_ranges[]" value="{{ $key }}" {{ in_array($key, (array) request('price_ranges', []), true) ? 'checked' : '' }}></label>@endforeach<button
-                            class="add-cart" type="submit">@lang('ecommerce::ecommerce.apply_filter')</button>
+                        <div class="price-bounds">
+                            <label>@lang('ecommerce::ecommerce.categories.minimum_price')
+                                <input type="number" name="min_price" min="0" step="0.01" value="{{ request('min_price') }}" placeholder="{{ $priceBounds?->min !== null ? number_format((float) $priceBounds->min, 2, '.', '') : '0' }}">
+                            </label>
+                            <label>@lang('ecommerce::ecommerce.categories.maximum_price')
+                                <input type="number" name="max_price" min="0" step="0.01" value="{{ request('max_price') }}" placeholder="{{ $priceBounds?->max !== null ? number_format((float) $priceBounds->max, 2, '.', '') : '' }}">
+                            </label>
+                        </div>
+                        @if($priceBounds?->min !== null && $priceBounds?->max !== null)
+                            <p class="price-available-range">{{ __('ecommerce::ecommerce.categories.available_price_range', ['min' => \App\Domain\AppBase\Models\Setting\Currency::format((float) $priceBounds->min), 'max' => \App\Domain\AppBase\Models\Setting\Currency::format((float) $priceBounds->max)]) }}</p>
+                        @endif
+                        <button class="add-cart" type="submit">@lang('ecommerce::ecommerce.apply_filter')</button>
                     </div>
                 </form>
             </aside>
@@ -520,7 +611,7 @@
                         <div class="price">
                             {{ \App\Domain\AppBase\Models\Setting\Currency::format((float) ($product->price ?? $product->default_price ?? 0)) }}
                         </div>
-                        <form action="{{ route('cart.add') }}" method="POST" class="add-cart-form" style="margin-top:8px;">
+                        <form action="{{ route('cart.add') }}" method="POST" class="add-cart-form" style="margin-top:auto;padding-top:8px;">
                             @csrf<input type="hidden" name="item_id" value="{{ $product->id }}"><input type="hidden"
                                 name="qty" value="1">@if(!$product->isInStock())<button type="button" class="add-cart"
                                     disabled

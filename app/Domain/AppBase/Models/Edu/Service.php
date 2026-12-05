@@ -23,6 +23,9 @@ class Service extends Model
         'deliverables',
         'exclusions',
         'requirements',
+        'benefits',
+        'suitable_for',
+        'process_steps',
         'duration',
         'pricing_mode',
         'price',
@@ -36,6 +39,9 @@ class Service extends Model
         'deliverables' => 'array',
         'exclusions' => 'array',
         'requirements' => 'array',
+        'benefits' => 'array',
+        'suitable_for' => 'array',
+        'process_steps' => 'array',
         'price' => 'decimal:2',
     ];
 

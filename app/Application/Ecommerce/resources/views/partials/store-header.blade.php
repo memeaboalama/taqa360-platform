@@ -16,7 +16,25 @@
                     aria-label="{{ __('ecommerce::ecommerce.search') }}">⌕</button><input name="q" type="search"
                     placeholder="{{ $storeSearchPlaceholder }}" aria-label="{{ __('ecommerce::ecommerce.search') }}"></form>
             <div class="top-actions">
-                <a class="service" href="{{ auth()->check() ? route('service-requests.create') : route('auth.login', ['redirect' => route('service-requests.create')]) }}"
+                @auth
+                    <form action="{{ route('logout') }}" method="POST" style="margin: 0;">
+                        @csrf
+                        <button type="submit" class="service account-entry">
+                            <i class="fa fa-sign-out" aria-hidden="true"></i>
+                            @lang('ecommerce::ecommerce.logout')
+                        </button>
+                    </form>
+                @else
+                    <a class="service account-entry" href="{{ route('auth.login') }}" up-follow="false">
+                        <i class="fa fa-sign-in" aria-hidden="true"></i>
+                        @lang('ecommerce::ecommerce.auth.login')
+                    </a>
+                    <a class="service account-register" href="{{ route('auth.register') }}" up-follow="false">
+                        <i class="fa fa-user-plus" aria-hidden="true"></i>
+                        @lang('ecommerce::ecommerce.auth.create_account')
+                    </a>
+                @endauth
+                <a class="service" href="{{ auth()->check() ? route('service-requests.create', ['form' => 1]) : route('auth.login', ['redirect' => route('service-requests.create', ['form' => 1])]) }}"
                     up-follow="false">
                     <i class="fa fa-plus-circle"></i>
                     @lang('ecommerce::ecommerce.request_service')

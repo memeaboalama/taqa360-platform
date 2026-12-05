@@ -73,11 +73,20 @@ Route::group(
         Route::get('/checkout', [\App\Application\Ecommerce\Controllers\StaticPageController::class, 'checkoutPage'])->name('checkout');
         Route::post('/login', [\App\Application\Ecommerce\Controllers\StaticPageController::class, 'login'])->name('auth.login.post');
 
+        Route::get('/service-requests/create', function (\Illuminate\Http\Request $request) {
+            if (config('app.brand') === 'taqa360' && ! $request->boolean('form')) {
+                return view('ecommerce::pages.service-request');
+            }
+
+            if (! auth()->guard('web')->check()) {
+                return redirect()->route('auth.login', ['redirect' => $request->fullUrl()]);
+            }
+
+            return view('ecommerce::pages.service-request');
+        })->name('service-requests.create');
 
         Route::middleware(['auth:web'])->group(function() {
-             Route::get('/service-requests/create', function () {
-                 return view('ecommerce::pages.service-request');
-             })->name('service-requests.create');
+
              Route::get('/service-requests/success/{requestId?}', [\App\Application\Educational\Controllers\ServiceRequestWebController::class, 'success'])
                  ->whereNumber('requestId')
                  ->name('service-requests.success');

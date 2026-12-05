@@ -25,7 +25,13 @@ class ServiceCatalogController extends Controller
     {
         abort_unless(config('app.brand') === 'taqa360', 404);
 
-        return view('ecommerce::pages.service-details', compact('serviceUuid'));
+        $service = Service::query()
+            ->where('uuid', $serviceUuid)
+            ->where('status', StatusEnum::ACTIVE->value)
+            ->firstOrFail();
+        $serviceData = ServiceResource::make($service)->toArray(request());
+
+        return view('ecommerce::pages.service-details', compact('serviceUuid', 'serviceData'));
     }
 
     public function showData(string $serviceUuid): JsonResponse

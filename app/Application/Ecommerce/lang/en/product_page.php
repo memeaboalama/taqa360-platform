@@ -3,8 +3,8 @@
 return [
     'service_prices' => 'Service prices',
     'about' => 'About the product',
-    'specifications' => 'Technical specifications',
-    'documents' => 'Documents',
+    'specifications' => 'Product specifications',
+    'documents' => 'Attached files',
     'general_specifications' => 'General specifications',
     'specification_document' => 'Technical datasheet',
     'view_document' => 'View document',

@@ -1,5 +1,7 @@
 @php
     $presentation = \App\Application\Ecommerce\Support\ProductPagePresentation::make($product);
+    $defaultProductTab = $presentation['has_specifications'] ? 'specifications' : 'about';
+    $showServicePricesTab = false;
     $onSale = $product->isOnActiveSale();
     $currentPrice = $product->effective_price;
 @endphp
@@ -77,13 +79,15 @@
 
 <nav class="pp-tabs" role="tablist" aria-label="{{ __('ecommerce::ecommerce.product_details') }}">
     @foreach(['about', 'specifications', 'service_prices', 'documents'] as $tab)
-        @continue($tab === 'service_prices' && $product->activeItemPrices->isEmpty())
-        <button type="button" role="tab" id="pp-tab-{{ $tab }}" data-product-tab="{{ $tab }}" aria-controls="pp-panel-{{ $tab }}" aria-selected="{{ $tab === 'specifications' ? 'true' : 'false' }}" tabindex="{{ $tab === 'specifications' ? '0' : '-1' }}" class="{{ $tab === 'specifications' ? 'active' : '' }}">{{ __('ecommerce::product_page.' . $tab) }}</button>
+        @continue($tab === 'specifications' && !$presentation['has_specifications'])
+        @continue($tab === 'documents' && $presentation['documents']->isEmpty())
+        @continue($tab === 'service_prices' && (!$showServicePricesTab || $product->activeItemPrices->isEmpty()))
+        <button type="button" role="tab" id="pp-tab-{{ $tab }}" data-product-tab="{{ $tab }}" aria-controls="pp-panel-{{ $tab }}" aria-selected="{{ $tab === $defaultProductTab ? 'true' : 'false' }}" tabindex="{{ $tab === $defaultProductTab ? '0' : '-1' }}" class="{{ $tab === $defaultProductTab ? 'active' : '' }}">{{ __('ecommerce::product_page.' . $tab) }}</button>
     @endforeach
 </nav>
 <div class="pp-spec-layout {{ $presentation['documents']->isNotEmpty() ? 'has-documents' : '' }}">
     <div class="pp-panels">
-        <section id="pp-panel-about" role="tabpanel" aria-labelledby="pp-tab-about" hidden>
+        <section id="pp-panel-about" role="tabpanel" aria-labelledby="pp-tab-about" @if($defaultProductTab !== 'about') hidden @endif>
             <h2>@lang('ecommerce::product_page.about')</h2>
             <p class="pp-description">{{ $product->description ?: __('ecommerce::ecommerce.no_detailed_description') }}</p>
             @if($product->features)
@@ -92,12 +96,16 @@
             @endif
             @if($product->benefits)<h3>@lang('ecommerce::ecommerce.benefits')</h3><p class="pp-description">{{ $product->benefits }}</p>@endif
         </section>
-        <section id="pp-panel-specifications" role="tabpanel" aria-labelledby="pp-tab-specifications">
+        @if($presentation['has_specifications'])
+        <section id="pp-panel-specifications" role="tabpanel" aria-labelledby="pp-tab-specifications" @if($defaultProductTab !== 'specifications') hidden @endif>
             <div class="pp-spec-heading">
                 <h2>@lang('ecommerce::product_page.specifications')</h2>
                 <label class="pp-spec-search"><i class="fa fa-search" aria-hidden="true"></i><input type="search" data-spec-search placeholder="{{ __('ecommerce::product_page.search_specifications') }}" aria-label="{{ __('ecommerce::product_page.search_specifications') }}"></label>
             </div>
-            @forelse($presentation['groups'] as $group => $fields)
+            @if(filled($product->specifications))
+                <div class="pp-legacy-specifications">{!! $product->specifications !!}</div>
+            @endif
+            @foreach($presentation['groups'] as $group => $fields)
                 <section class="pp-spec-group" data-spec-group>
                     <h3>{{ $group ?: __('ecommerce::product_page.general_specifications') }}</h3>
                     <table><tbody>
@@ -106,20 +114,21 @@
                         @endforeach
                     </tbody></table>
                 </section>
-            @empty
-                <p class="pp-empty">@lang('ecommerce::product_page.no_specifications')</p>
-            @endforelse
+            @endforeach
             <p class="pp-empty" data-spec-no-matches role="status" hidden>@lang('ecommerce::product_page.no_matches')</p>
         </section>
-        @if($product->activeItemPrices->isNotEmpty())
+        @endif
+        @if($showServicePricesTab && $product->activeItemPrices->isNotEmpty())
             <section id="pp-panel-service_prices" role="tabpanel" aria-labelledby="pp-tab-service_prices" hidden>
                 @include('ecommerce::pages.product.partials.service-prices')
             </section>
         @endif
+        @if($presentation['documents']->isNotEmpty())
         <section id="pp-panel-documents" role="tabpanel" aria-labelledby="pp-tab-documents" hidden>
             <h2>@lang('ecommerce::product_page.documents')</h2>
             @include('ecommerce::pages.product.partials.documents')
         </section>
+        @endif
     </div>
     @if($presentation['documents']->isNotEmpty())
         <aside class="pp-documents-aside" aria-label="{{ __('ecommerce::product_page.documents') }}">@include('ecommerce::pages.product.partials.documents')</aside>

@@ -177,17 +177,9 @@ class TaqaServiceRequestConfiguration
             return $config;
         }
 
+        // Question fields come only from saved service configuration, never code defaults.
+        $serviceDefaults['fields'] = [];
         $config = array_merge($serviceDefaults, $config);
-        $fields = is_array($config['fields'] ?? null) ? $config['fields'] : [];
-        $fieldKeys = array_column($fields, 'key');
-
-        foreach ($serviceDefaults['fields'] as $field) {
-            if (! in_array($field['key'], $fieldKeys, true)) {
-                $fields[] = $field;
-            }
-        }
-
-        $config['fields'] = $fields;
 
         return $config;
     }

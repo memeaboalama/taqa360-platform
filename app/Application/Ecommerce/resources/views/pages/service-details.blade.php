@@ -8,7 +8,6 @@
     <div class="sr-detail-page"
         dir="{{ in_array(app()->getLocale(), ['ar', 'he', 'fa', 'ur'], true) ? 'rtl' : 'ltr' }}"
         data-sr-service-details
-        data-service-url="{{ route('service-requests.service-data', ['serviceUuid' => $serviceUuid], false) }}"
         data-request-url="{{ route('service-requests.create', [], false) }}">
         <div class="container">
             <nav class="sr-detail-breadcrumbs" aria-label="@lang('ecommerce::ecommerce.sr_detail_breadcrumbs')">
@@ -46,6 +45,14 @@
                         </div>
                     </section>
 
+                    <section class="sr-detail-panel" data-detail-section="description" hidden>
+                        <div class="sr-detail-panel-title">
+                            <span class="sr-detail-section-icon" aria-hidden="true"><i class="fa fa-info-circle"></i></span>
+                            <h2>@lang('ecommerce::ecommerce.sr_detail_description')</h2>
+                        </div>
+                        <p class="sr-detail-note" data-service-description-card></p>
+                    </section>
+
                     <section class="sr-detail-panel" data-detail-section="scope" hidden>
                         <div class="sr-detail-panel-title">
                             <span class="sr-detail-section-icon" aria-hidden="true"><i class="fa fa-clipboard"></i></span>
@@ -54,6 +61,63 @@
                         <ul class="sr-detail-list" data-detail-list="scope"></ul>
                     </section>
 
+                    <section class="sr-detail-panel" data-detail-section="deliverables" hidden>
+                        <div class="sr-detail-panel-title">
+                            <span class="sr-detail-section-icon" aria-hidden="true"><i class="fa fa-check-square-o"></i></span>
+                            <h2>@lang('ecommerce::ecommerce.sr_detail_deliverables')</h2>
+                        </div>
+                        <ul class="sr-detail-list" data-detail-list="deliverables"></ul>
+                    </section>
+
+                    <section class="sr-detail-panel" data-detail-section="requirements" hidden>
+                        <div class="sr-detail-panel-title">
+                            <span class="sr-detail-section-icon" aria-hidden="true"><i class="fa fa-list-alt"></i></span>
+                            <h2>@lang('ecommerce::ecommerce.sr_detail_requirements')</h2>
+                        </div>
+                        <ul class="sr-detail-list" data-detail-list="requirements"></ul>
+                        <p class="sr-detail-note">@lang('ecommerce::ecommerce.sr_detail_requirements_note')</p>
+                    </section>
+
+                    <section class="sr-detail-panel" data-detail-section="exclusions" hidden>
+                        <div class="sr-detail-panel-title">
+                            <span class="sr-detail-section-icon" aria-hidden="true"><i class="fa fa-info-circle"></i></span>
+                            <h2>@lang('ecommerce::ecommerce.sr_detail_exclusions')</h2>
+                        </div>
+                        <ul class="sr-detail-list is-muted" data-detail-list="exclusions"></ul>
+                    </section>
+
+                    <section class="sr-detail-panel" data-detail-section="benefits" hidden>
+                        <div class="sr-detail-panel-title">
+                            <span class="sr-detail-section-icon" aria-hidden="true"><i class="fa fa-star"></i></span>
+                            <h2>@lang('ecommerce::ecommerce.sr_detail_benefits')</h2>
+                        </div>
+                        <ul class="sr-detail-list" data-detail-list="benefits"></ul>
+                    </section>
+
+                    <section class="sr-detail-panel" data-detail-section="suitable_for" hidden>
+                        <div class="sr-detail-panel-title">
+                            <span class="sr-detail-section-icon" aria-hidden="true"><i class="fa fa-users"></i></span>
+                            <h2>@lang('ecommerce::ecommerce.sr_detail_suitable_for')</h2>
+                        </div>
+                        <ul class="sr-detail-list" data-detail-list="suitable_for"></ul>
+                    </section>
+
+                    <section class="sr-detail-panel" data-detail-section="process_steps" hidden>
+                        <div class="sr-detail-panel-title">
+                            <span class="sr-detail-section-icon" aria-hidden="true"><i class="fa fa-list-ol"></i></span>
+                            <h2>@lang('ecommerce::ecommerce.sr_detail_process_steps')</h2>
+                        </div>
+                        <ul class="sr-detail-list" data-detail-list="process_steps"></ul>
+                    </section>
+
+                    <section class="sr-detail-panel" data-detail-section="questions" hidden>
+                        <div class="sr-detail-panel-title">
+                            <span class="sr-detail-section-icon" aria-hidden="true"><i class="fa fa-question-circle"></i></span>
+                            <h2>@lang('ecommerce::ecommerce.sr_detail_request_info')</h2>
+                        </div>
+                        <p class="sr-detail-note sr-detail-questions-intro">@lang('ecommerce::ecommerce.sr_detail_request_info_help')</p>
+                        <div class="sr-detail-questions" data-detail-questions></div>
+                    </section>
                 </div>
 
                 <aside class="sr-detail-aside">
@@ -61,12 +125,23 @@
                         <span>@lang('ecommerce::ecommerce.sr_detail_delivery_mode')</span>
                         <strong data-detail-value="mode"></strong>
                     </div>
+                    <div class="sr-detail-fact" data-detail-fact="price" hidden>
+                        <span>@lang('ecommerce::ecommerce.sr_detail_pricing')</span>
+                        <strong data-detail-value="price"></strong>
+                    </div>
+                    <div class="sr-detail-fact" data-detail-fact="duration" hidden>
+                        <span>@lang('ecommerce::ecommerce.sr_detail_duration')</span>
+                        <strong data-detail-value="duration"></strong>
+                    </div>
+                    <h2>@lang('ecommerce::ecommerce.sr_detail_cta_title')</h2>
+                    <p>@lang('ecommerce::ecommerce.sr_detail_cta_help')</p>
                     <a class="sr-detail-request-button"
                         href="{{ route('service-requests.create') }}"
                         up-follow="false">
                         <i class="fa fa-plus-circle" aria-hidden="true"></i>
                         @lang('ecommerce::ecommerce.sr_catalog_request')
                     </a>
+                    <p class="sr-detail-disclaimer">@lang('ecommerce::ecommerce.sr_detail_disclaimer')</p>
                 </aside>
             </div>
         </div>
@@ -78,10 +153,17 @@
             if (!page) return;
 
             const locale = @json(app()->getLocale());
+            const initialService = @json($serviceData);
             const modeLabels = {
                 onsite: @json(__('ecommerce::ecommerce.sr_form_onsite')),
                 remote: @json(__('ecommerce::ecommerce.sr_form_remote')),
                 both: @json(__('ecommerce::ecommerce.sr_detail_mode_both'))
+            };
+            const pricingMessages = {
+                quote: @json(__('ecommerce::ecommerce.sr_service_price_quote')),
+                fixed: @json(__('ecommerce::ecommerce.sr_service_price_fixed')),
+                from: @json(__('ecommerce::ecommerce.sr_service_price_from')),
+                currency: @json(__('ecommerce::ecommerce.currency_symbol'))
             };
             const loading = page.querySelector('[data-detail-loading]');
             const error = page.querySelector('[data-detail-error]');
@@ -105,6 +187,7 @@
             function fillList(key, values) {
                 const section = page.querySelector('[data-detail-section="' + key + '"]');
                 const list = page.querySelector('[data-detail-list="' + key + '"]');
+                if (!section || !list) return;
                 const localizedItems = values && typeof values === 'object' && !Array.isArray(values)
                     ? values[locale] || values.ar || values.en || []
                     : values;
@@ -120,7 +203,71 @@
                 section.hidden = items.length === 0;
             }
 
+            function localizedList(value) {
+                let selected = value;
+                if (value && typeof value === 'object' && !Array.isArray(value)) {
+                    const candidates = [value[locale], value.ar, value.en];
+                    selected = candidates.find((candidate) => Array.isArray(candidate) && candidate.length) ||
+                        candidates.find((candidate) => candidate !== undefined && candidate !== null && candidate !== '') || [];
+                }
+                if (Array.isArray(selected)) return selected.map(localized).filter(Boolean);
+                return localized(selected).split(/\r\n|\r|\n/).map((item) => item.trim()).filter(Boolean);
+            }
+
+            function fillQuestions(fields) {
+                const section = page.querySelector('[data-detail-section="questions"]');
+                const container = page.querySelector('[data-detail-questions]');
+                if (!section || !container) return;
+                container.replaceChildren();
+                (Array.isArray(fields) ? fields : []).forEach((field) => {
+                    const label = localized(field && field.label);
+                    if (!label) return;
+
+                    const card = document.createElement('div');
+                    card.className = 'sr-detail-question';
+                    const heading = document.createElement('div');
+                    heading.className = 'sr-detail-question-heading';
+                    const title = document.createElement('strong');
+                    title.textContent = label;
+                    const badge = document.createElement('span');
+                    badge.textContent = field.required ? @json(__('ecommerce::ecommerce.sr_detail_required')) : @json(__('ecommerce::ecommerce.sr_form_optional'));
+                    heading.append(title, badge);
+                    card.appendChild(heading);
+
+                    const helpText = localized(field.help);
+                    if (helpText) {
+                        const help = document.createElement('p');
+                        help.textContent = helpText;
+                        card.appendChild(help);
+                    }
+
+                    const options = localizedList(field.options);
+                    if (options.length) {
+                        const list = document.createElement('ul');
+                        options.forEach((option) => {
+                            const item = document.createElement('li');
+                            item.textContent = option;
+                            list.appendChild(item);
+                        });
+                        card.appendChild(list);
+                    }
+                    container.appendChild(card);
+                });
+                section.hidden = container.children.length === 0;
+            }
+
+            function priceLabel(service) {
+                const mode = service.pricing_mode || 'quote';
+                if (mode === 'quote') return pricingMessages.quote;
+                if (service.price === null || service.price === '' || service.price === undefined ||
+                    !Number.isFinite(Number(service.price)) || Number(service.price) < 0) return '';
+                const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Number(service.price));
+                const prefix = mode === 'from' ? pricingMessages.from : pricingMessages.fixed;
+                return prefix + ' ' + amount + ' ' + pricingMessages.currency;
+            }
+
             function renderService(service) {
+                content.hidden = false;
                 const config = service.request_config && typeof service.request_config === 'object'
                     ? service.request_config
                     : {};
@@ -129,12 +276,28 @@
                     element.textContent = localized(service.name);
                 });
                 text('[data-service-description]', localized(service.description));
+                text('[data-service-description-card]', localized(service.description));
                 text('[data-service-mode]', modeLabel);
+                fillList('benefits', service.benefits);
+                fillList('suitable_for', service.suitable_for);
+                fillList('process_steps', service.process_steps);
                 fillList('scope', service.scope_of_work);
+                fillList('deliverables', service.deliverables);
+                fillList('requirements', service.requirements);
+                fillList('exclusions', service.exclusions);
+                fillQuestions(config.fields);
                 text('[data-detail-value="mode"]', modeLabel);
                 page.querySelector('[data-detail-fact="mode"]').hidden = !modeLabel;
 
+                const price = priceLabel(service);
+                text('[data-detail-value="price"]', price);
+                page.querySelector('[data-detail-fact="price"]').hidden = !price;
+                const duration = localized(service.duration_translations) || localized(service.duration);
+                text('[data-detail-value="duration"]', duration);
+                page.querySelector('[data-detail-fact="duration"]').hidden = !duration;
+
                 const requestUrl = new URL(page.dataset.requestUrl, window.location.origin);
+                requestUrl.searchParams.set('form', '1');
                 requestUrl.searchParams.set('service', service.id);
                 requestLink.href = requestUrl.toString();
                 document.title = (localized(service.name) || document.title) + ' - ' + @json(__('ecommerce::ecommerce.site_name'));
@@ -146,17 +309,9 @@
                 error.hidden = true;
                 content.hidden = true;
                 try {
-                    const response = await fetch(page.dataset.serviceUrl, {
-                        headers: { Accept: 'application/json' },
-                        credentials: 'same-origin'
-                    });
-                    if (!response.ok) throw new Error('Service details request failed');
+                    if (!initialService || !initialService.id) throw new Error('Service details were missing');
 
-                    const payload = await response.json();
-                    const service = payload && payload.data && payload.data.service;
-                    if (!service) throw new Error('Service details were missing');
-
-                    renderService(service);
+                    renderService(initialService);
                     loading.hidden = true;
                 } catch (requestError) {
                     loading.hidden = true;
@@ -368,6 +523,63 @@
 
         .sr-detail-note {
             margin: 12px 0 0;
+        }
+
+        .sr-detail-questions-intro {
+            margin: 12px 0 0;
+        }
+
+        .sr-detail-questions {
+            display: grid;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .sr-detail-question {
+            padding: 13px 15px;
+            border: 1px solid #edf1f4;
+            border-radius: 10px;
+            background: #fafcfd;
+        }
+
+        .sr-detail-question-heading {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            color: #344e62;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .sr-detail-question-heading > span {
+            flex: 0 0 auto;
+            color: #7b8b99;
+            font-size: 10px;
+        }
+
+        .sr-detail-question p {
+            margin: 6px 0 0;
+            color: #7b8b99;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .sr-detail-question ul {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 9px 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .sr-detail-question li {
+            padding: 4px 8px;
+            border-radius: 16px;
+            background: #edf4f9;
+            color: #587084;
+            font-size: 10px;
         }
 
         .sr-detail-flow {
