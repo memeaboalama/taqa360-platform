@@ -1,3 +1,6 @@
+@php
+    $project = $serviceRequest->project ?? null;
+@endphp
 @if(request()->hasHeader('X-Up-Target'))
 <div class="dashboard-content">
 @endif
