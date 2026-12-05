@@ -8,7 +8,7 @@
 
 @section('page-styles')
 <style>
-        :root{--ink:#20252d;--muted:#747b84;--line:#e9edf1;--yellow:#306FAA;--gold:#EA993E;--soft:#f6f7f9;--shadow:0 8px 24px rgba(36,43,53,.07)}
+        :root{--ink:#20252d;--muted:#747b84;--line:#e9edf1;--yellow:var(--platform-primary-color, #306FAA);--yellow-deep:var(--platform-primary-hover-color, #245C8E);--gold:#EA993E;--soft:#f6f7f9;--shadow:0 8px 24px rgba(36,43,53,.07)}
         *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--soft);font:13px 'Cairo',Tahoma,sans-serif}
         a{text-decoration:none;color:inherit}button,input{font:inherit}button{border:0;cursor:pointer}
         .container{width:min(1260px,calc(100% - 40px));margin:auto}
@@ -22,8 +22,8 @@
         .nav{height:51px;background:#fff;border-bottom:1px solid #f3f3f3;box-shadow:0 3px 12px #00000008}
         .nav ul{height:100%;display:flex;align-items:center;justify-content:center;gap:40px;list-style:none;margin:0;padding:0}
         .nav a{font-size:12px}.nav a.active,.nav a:hover{color:var(--yellow);font-weight:700}
-        .cart-hero{padding:32px 0 42px;color:@if (config('app.brand') === 'taqa360') #fff @else #fff @endif;background:@if (config('app.brand') === 'taqa360') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif}
-        .cart-hero h1{margin:0 0 7px;color:@if (config('app.brand') === 'taqa360') #fff @else #fff @endif;font-size:28px}.cart-hero p{margin:0;font-size:13px}
+        .cart-hero{padding:32px 0 42px;color:@if ((['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;background:@if ((['primary_color'] ?? '') === '#306FAA') linear-gradient(110deg, #102d49 0%, #173f65 52%, #245c8e 100%) @else linear-gradient(110deg, #E0B01E 0%, #F8C421 52%, #FFDA59 100%) @endif}
+        .cart-hero h1{margin:0 0 7px;color:@if ((['primary_color'] ?? '') === '#306FAA') #fff @else #fff @endif;font-size:28px}.cart-hero p{margin:0;font-size:13px}
         .cart-main{padding:28px 0 70px}
         .cart-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;direction:{{ $isRTL ? 'rtl' : 'ltr' }}}
         .cart-table-wrap,.summary{background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
@@ -49,13 +49,13 @@
         .summary-row{display:flex;justify-content:space-between;gap:14px;margin:13px 0;color:var(--muted)}
         .summary-row strong{color:var(--ink);direction:ltr}
         .summary-total{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding-top:17px;margin-top:17px;font-size:17px;font-weight:800}
-        .summary-total span:last-child{color:#306FAA;direction:ltr}
+        .summary-total span:last-child{color:var(--platform-primary-color, #306FAA);direction:ltr}
         .checkout-button,.continue-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;margin-top:18px;border-radius:5px;font-size:12px;font-weight:700}
-        .checkout-button{background:var(--yellow);color:#fff}.checkout-button:hover{background:#245C8E;color:#fff}
+        .checkout-button{background:var(--yellow);color:#fff}.checkout-button:hover{background:var(--yellow-deep);color:#fff}
         .continue-button{border:1px solid #e2e6e9;color:#69737b}.continue-button:hover{border-color:var(--yellow);color:var(--yellow)}
         .clear-button{width:100%;margin-top:12px;padding:8px;background:transparent;color:#b85b5b;font-size:11px}
         .empty-cart{padding:75px 25px;text-align:center;background:linear-gradient(145deg,#fff,#eef4fa)}
-        .empty-cart-icon{width:88px;height:88px;display:grid;place-items:center;margin:0 auto 18px;border-radius:50%;background:#eef4fa;color:#306FAA;font-size:35px}
+        .empty-cart-icon{width:88px;height:88px;display:grid;place-items:center;margin:0 auto 18px;border-radius:50%;background:rgba(var(--brand-primary-rgb, 48,111,170),.10);color:var(--platform-primary-color, #306FAA);font-size:35px}
         .empty-cart h2{margin:0 0 7px;font-size:21px}.empty-cart p{margin:0 0 20px;color:var(--muted)}
         .cart-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);z-index:9999;padding:12px 22px;border-radius:8px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.18);transition:transform .3s ease,opacity .3s ease;opacity:0;pointer-events:none}
         .cart-toast.show{transform:translateX(-50%) translateY(0);opacity:1}
