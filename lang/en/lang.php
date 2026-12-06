@@ -2,6 +2,7 @@
 return [
     'order_status' => [
         'draft' => 'Draft',
+        'waiting_review' => 'Awaiting review',
         'pending' => 'Pending',
         'current' => 'Current',
         'confirmed' => 'Confirmed',

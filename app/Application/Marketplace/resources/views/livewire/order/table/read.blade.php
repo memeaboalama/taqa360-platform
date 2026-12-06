@@ -3,7 +3,7 @@
         ? $order->status
         : \App\Application\Marketplace\Enums\MerchantOrderStatuses::tryFrom((string) $order->status);
     $statusVal = $statusEnum?->value ?? (string) $order->status;
-    $statusLabel = $statusEnum?->trans() ?? str_replace('-', ' ', $statusVal);
+    $statusLabel = $statusEnum?->trans() ?? __('lang.order_status.' . $statusVal);
     $statusBadge = match ($statusVal) {
         'completed', 'confirmed' => 'od-badge-green',
         'ready', 'on-way' => 'od-badge-blue',

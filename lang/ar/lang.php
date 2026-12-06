@@ -4,6 +4,7 @@ return [
     'order_status' => [
         // 'draft' => 'لم يتم تحضيره',
         'draft' => 'مسودة',
+        'waiting_review' => 'قيد المراجعة',
         'pending' => 'قيد الانتظار',
         'current' => 'جاري التجهيز',
         'confirmed' => 'مؤكد',
