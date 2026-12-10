@@ -1554,7 +1554,7 @@
     <div id="home" class="container home-page">
         @php
             $heroSlides = collect($mainSlider ?? [])
-                ->map(function ($slide) {
+                ->map(function ($slide) use ($platformBrand) {
                     if (is_array($slide)) {
                         $slide = (object) $slide;
                     }
