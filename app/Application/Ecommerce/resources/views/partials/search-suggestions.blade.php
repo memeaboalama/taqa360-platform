@@ -10,9 +10,9 @@
        up-history="true"
        up-dismiss=".search-suggestions-wrapper">
         <div class="suggestion-image">
-            <img src="{{ $suggestion['image'] ?? asset('assets/images/pro/1.jpg') }}"
+            <img src="{{ !empty($suggestion['image']) ? $suggestion['image'] : asset($platformBrand['logo']) }}"
                  alt="{{ $suggestion['title'] }}"
-                 onerror="this.src='{{ asset('assets/images/pro/1.jpg') }}'">
+                 onerror="this.src='{{ asset($platformBrand['logo']) }}'">
         </div>
         <div class="suggestion-details">
             <div class="suggestion-title">{{ Str::limit($suggestion['title'], 40) }}</div>

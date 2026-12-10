@@ -23,9 +23,12 @@ use Tests\TestCase;
 
 class ServiceRequestServicesTest extends TestCase
 {
+    private string $originalBrand;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->originalBrand = config('app.brand');
         config(['database.default' => 'service_options_test', 'database.connections.service_options_test' => [
             'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true,
         ]]);
@@ -37,6 +40,12 @@ class ServiceRequestServicesTest extends TestCase
         (require app_path('Domain/AppBase/Migrations/2026_11_23_000001_remove_display_details_from_services_table.php'))->up();
         (require app_path('Domain/AppBase/Migrations/2026_11_23_000002_add_service_definition_fields_to_services_table.php'))->up();
         Route::post('/_test/service-request', [ServiceRequestWebController::class, 'store']);
+    }
+
+    protected function tearDown(): void
+    {
+        config(['app.brand' => $this->originalBrand]);
+        parent::tearDown();
     }
 
     private function service(string $status = 'active'): Service
@@ -331,6 +340,66 @@ class ServiceRequestServicesTest extends TestCase
         ])->assertOk()->assertJsonPath('success', true);
     }
 
+    public function test_hulool_request_accepts_and_persists_an_other_academic_major(): void
+    {
+        config(['app.brand' => 'huloolcom']);
+        $service = $this->service();
+        $this->mock(CreateEducationalRequestAction::class, function ($mock) {
+            $mock->shouldReceive('handle')->once()->withArgs(fn ($data) =>
+                $data['academic_major_id'] === 'other'
+                && $data['academic_major_other'] === 'الذكاء الاصطناعي'
+            )->andReturn(new EducationalRequest());
+        });
+
+        $this->postJson('/_test/service-request', [
+            'title' => 'طلب تعليمي',
+            'description' => 'أحتاج إلى مساعدة تعليمية متخصصة.',
+            'service_id' => $service->uuid,
+            'academic_major_id' => 'other',
+        ])->assertUnprocessable()
+            ->assertJsonPath('data.academic_major_other.0', 'اكتب التخصص الآخر.');
+
+        $this->postJson('/_test/service-request', [
+            'title' => 'طلب تعليمي',
+            'description' => 'أحتاج إلى مساعدة تعليمية متخصصة.',
+            'service_id' => $service->uuid,
+            'academic_major_id' => 'other',
+            'academic_major_other' => 'الذكاء الاصطناعي',
+        ])->assertOk()->assertJsonPath('success', true);
+    }
+
+    public function test_fixed_budget_requires_amount_and_quote_mode_discards_amount(): void
+    {
+        $service = $this->service();
+        $this->mock(CreateEducationalRequestAction::class, function ($mock) {
+            $mock->shouldReceive('handle')->twice()->withArgs(fn ($data) =>
+                ($data['budget_mode'] === 'fixed' && $data['budget'] === '1500')
+                || ($data['budget_mode'] === 'quote' && $data['budget'] === null)
+            )->andReturn(new EducationalRequest());
+        });
+
+        $baseData = [
+            'title' => 'Test request',
+            'description' => 'Request description',
+            'service_id' => $service->uuid,
+        ];
+
+        $this->postJson('/_test/service-request', array_merge($baseData, [
+            'budget_mode' => 'fixed',
+        ]))->assertUnprocessable()
+            ->assertJsonPath('data.budget.0', 'أدخل الميزانية المتوقعة.');
+
+        $this->postJson('/_test/service-request', array_merge($baseData, [
+            'budget_mode' => 'fixed',
+            'budget' => '1500',
+        ]))->assertOk()->assertJsonPath('success', true);
+
+        $this->postJson('/_test/service-request', array_merge($baseData, [
+            'budget_mode' => 'quote',
+            'budget' => '1500',
+        ]))->assertOk()->assertJsonPath('success', true);
+    }
+
     public function test_submission_rejects_inactive_deleted_and_unknown_services(): void
     {
         $inactive = $this->service('inactive');
@@ -360,6 +429,27 @@ class ServiceRequestServicesTest extends TestCase
         $this->assertSame($service->name, $request->service_type_label);
         $request->setRelation('service', null);
         $this->assertSame(EducationalRequestType::GENERAL->trans(), $request->service_type_label);
+    }
+
+    public function test_creation_stores_a_hulool_custom_academic_major(): void
+    {
+        config(['app.brand' => 'huloolcom']);
+        $repository = Mockery::mock(EducationalRequestRepository::class);
+        $repository->shouldReceive('store')->once()->withArgs(fn ($data) =>
+            $data['academic_major_id'] === null
+            && $data['academic_major_other'] === 'الذكاء الاصطناعي'
+            && $data['budget_mode'] === 'quote'
+        )->andReturn(new EducationalRequest());
+
+        $action = new CreateEducationalRequestAction($repository, Mockery::mock(ImageService::class));
+        $action->handle([
+            'title' => 'طلب تعليمي',
+            'description' => 'طلب مساعدة تعليمية',
+            'user_id' => 1,
+            'academic_major_id' => 'other',
+            'academic_major_other' => 'الذكاء الاصطناعي',
+            'budget_mode' => 'quote',
+        ]);
     }
 
     public function test_service_answers_are_persisted_as_json_on_the_request(): void
@@ -480,5 +570,18 @@ class ServiceRequestServicesTest extends TestCase
         $service = $this->service();
         DB::table('educational_requests')->where('id', 1)->update(['service_id' => $service->id]);
         $this->assertSame($service->id, DB::table('educational_requests')->where('id', 1)->value('service_id'));
+    }
+
+    public function test_custom_academic_major_migration_adds_its_storage_column(): void
+    {
+        Schema::create('educational_requests', fn (Blueprint $table) => $table->id());
+        $migration = require app_path(
+            'Domain/EducationalRequest/Migrations/2026_12_10_000001_add_budget_mode_and_academic_major_other_to_educational_requests_table.php'
+        );
+
+        $migration->up();
+
+        $this->assertTrue(Schema::hasColumn('educational_requests', 'academic_major_other'));
+        $this->assertTrue(Schema::hasColumn('educational_requests', 'budget_mode'));
     }
 }

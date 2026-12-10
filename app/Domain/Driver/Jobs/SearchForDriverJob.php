@@ -60,9 +60,9 @@ class SearchForDriverJob implements ShouldQueue
 
             $nearest_driver = Driver::where('network_status', true)
                 ->where('status', '=', StatusEnum::ACTIVE)
-                ->withDistance('location', $location)
-                ->orderByDistance('location', $location)
-                ->whereDistance('location', $location, '<=', $kilo * 1000)
+                ->withDistanceSphere('location', $location)
+                ->orderByDistanceSphere('location', $location)
+                ->whereDistanceSphere('location', $location, '<=', $kilo * 1000)
                 ->limit(10)
                 ->get();
 

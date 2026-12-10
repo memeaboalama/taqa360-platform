@@ -82,6 +82,8 @@ return [
     "YoucanonlyorderfromonerestaurantWithOneService." => "Sorry! You can only order from one restaurant and same service type.",
     "theorderislessthantheminimumprice" => "الطلب أقل من الحد الأدنى للسعر",
     "The distance between you and the store is greater than the permitted distance, which is:" => "المسافة بينك وبين المتجر أكبر من المسافة المسموح بها وهي:",
+    "delivery_location_required" => "يرجى تحديد موقع التوصيل على الخريطة لإكمال الطلب.",
+    "delivery_fee_settings_missing" => "تعذر احتساب رسوم التوصيل حاليًا. يرجى المحاولة لاحقًا أو التواصل مع الدعم.",
     "customers" => "العملاء",
     "Terms & Conditions" => "الشروط و الأحكام",
     "Terms & Conditions in English" => "الشروط و الأحكام (English)",

@@ -93,9 +93,18 @@ class ServiceRequestWebController extends Controller
             }
         }
 
-        $brandFields = config('app.brand') === 'huloolcom'
+        $isHuloolForm = config('app.brand') === 'huloolcom';
+        $isOtherMajor = $request->input('academic_major_id') === 'other';
+        if ($request->input('budget_mode') === 'quote') {
+            $request->merge(['budget' => null]);
+        }
+
+        $brandFields = $isHuloolForm
             ? [
-                'academic_major_id' => ['nullable', 'exists:academic_majors,id'],
+                'academic_major_id' => $isOtherMajor
+                    ? ['required', Rule::in(['other'])]
+                    : ['nullable', 'exists:academic_majors,id'],
+                'academic_major_other' => [$isOtherMajor ? 'required' : 'nullable', 'string', 'max:255'],
                 'education_level' => ['nullable', 'string', 'max:100'],
             ]
             : [
@@ -117,7 +126,12 @@ class ServiceRequestWebController extends Controller
                     $fail('الخدمة المحددة غير متاحة للطلب الجديد');
                 }
             }],
-            'budget' => ['nullable', 'numeric', 'min:0'],
+            'budget_mode' => ['nullable', Rule::in(['quote', 'fixed'])],
+            'budget' => [
+                $request->input('budget_mode') === 'fixed' ? 'required' : 'nullable',
+                'numeric',
+                'min:0',
+            ],
             'urgency_level' => ['nullable', 'in:normal,urgent,very_urgent'],
             'additional_notes' => ['nullable', 'string'],
             'attachments' => array_merge(['nullable', 'array'], $isTaqaForm ? ['max:5'] : []),
@@ -130,6 +144,8 @@ class ServiceRequestWebController extends Controller
             'service_id.exists' => 'الخدمة المحددة غير متاحة للطلب الجديد',
             'budget.numeric' => 'الميزانية يجب أن تكون رقماً',
             'budget.min' => 'الميزانية يجب أن تكون أكبر من أو تساوي 0',
+            'budget.required' => 'أدخل الميزانية المتوقعة.',
+            'academic_major_other.required' => 'اكتب التخصص الآخر.',
             'attachments.*.max' => 'حجم كل ملف يجب ألا يتجاوز 10 ميجابايت',
             'attachments.*.uploaded' => 'تعذر استلام الملف من الخادم. تحقق من حجم الملف وحدود الرفع في الخادم، ثم أعد المحاولة.',
             'delivery_mode.required' => 'اختر طريقة تقديم الخدمة.',

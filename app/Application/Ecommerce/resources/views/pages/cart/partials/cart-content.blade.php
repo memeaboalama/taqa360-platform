@@ -50,10 +50,10 @@ input[type=number]:focus {
                     <tr>
                         <td>
                             <a href="{{ route('product.show', $item->item_id) }}" up-target=".main-body" up-preload>
-                                <img src="{{ $item->item->image_path ?? asset('assets/images/pro/c1.jpg') }}"
+                                <img src="{{ $item->item->image_path ?: asset($platformBrand['logo']) }}"
                                      alt="{{ $item->item->title ?? 'Product' }}"
                                      style="width: 80px; height: 80px; object-fit: cover;"
-                                     onerror="this.src='{{ asset('assets/images/pro/c1.jpg') }}'">
+                                     onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                             </a>
                         </td>
                         <td>

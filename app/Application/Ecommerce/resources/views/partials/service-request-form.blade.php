@@ -416,6 +416,156 @@
                         background: #f8f9fa;
                     }
 
+                    .sr-budget-choices {
+                        display: grid;
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                        gap: 12px;
+                    }
+
+                    .sr-budget-choice {
+                        display: flex;
+                        align-items: flex-start;
+                        gap: 10px;
+                        min-height: 74px;
+                        padding: 14px;
+                        border: 1px solid #dce4ed;
+                        border-radius: 10px;
+                        background: #fff;
+                        cursor: pointer;
+                        transition: border-color .15s ease, background-color .15s ease;
+                    }
+
+                    .sr-budget-choice:has(input:checked) {
+                        border-color: var(--yellow, #f8bd18);
+                        background: #fffaf0;
+                        box-shadow: 0 0 0 1px var(--yellow, #f8bd18);
+                    }
+
+                    .sr-budget-choice input {
+                        flex: 0 0 auto;
+                        margin-top: 4px;
+                        accent-color: var(--yellow, #f8bd18);
+                    }
+
+                    .sr-budget-choice strong,
+                    .sr-budget-choice small {
+                        display: block;
+                    }
+
+                    .sr-budget-choice strong {
+                        color: #23384b;
+                        font-size: .9rem;
+                    }
+
+                    .sr-budget-choice small {
+                        margin-top: 3px;
+                        color: #718096;
+                        font-size: .78rem;
+                        line-height: 1.5;
+                    }
+
+                    .sr-budget-amount {
+                        margin-top: 14px;
+                    }
+
+                    .sr-budget-amount[hidden] {
+                        display: none !important;
+                    }
+
+                    .sr-major-other-toggle {
+                        margin-top: 7px;
+                        padding: 0;
+                        color: #306faa;
+                        font-size: .85rem;
+                        font-weight: 700;
+                        text-decoration: none;
+                    }
+
+                    #sr_academic_major_id[hidden],
+                    [data-major-other-field][hidden] {
+                        display: none !important;
+                    }
+
+                    .sr-upload-dropzone {
+                        position: relative;
+                        display: flex;
+                        align-items: center;
+                        gap: 14px;
+                        min-height: 94px;
+                        padding: 18px;
+                        border: 1px dashed #b8c8d8;
+                        border-radius: 12px;
+                        background: #f8fafc;
+                        color: #35526e;
+                        cursor: pointer;
+                        transition: border-color .15s ease, background-color .15s ease;
+                    }
+
+                    .sr-upload-dropzone:hover,
+                    .sr-upload-dropzone:focus-within {
+                        border-color: #306faa;
+                        background: #f1f7fc;
+                    }
+
+                    .sr-upload-dropzone-icon {
+                        display: grid;
+                        flex: 0 0 42px;
+                        width: 42px;
+                        height: 42px;
+                        place-items: center;
+                        border-radius: 10px;
+                        background: #e8f1f8;
+                        color: #306faa;
+                        font-size: 19px;
+                    }
+
+                    .sr-upload-dropzone strong,
+                    .sr-upload-dropzone small {
+                        display: block;
+                    }
+
+                    .sr-upload-dropzone small {
+                        margin-top: 4px;
+                        color: #718096;
+                        font-size: .8rem;
+                    }
+
+                    .sr-upload-input {
+                        position: absolute;
+                        width: 1px;
+                        height: 1px;
+                        overflow: hidden;
+                        clip: rect(0, 0, 0, 0);
+                        white-space: nowrap;
+                        clip-path: inset(50%);
+                    }
+
+                    .sr-upload-files {
+                        display: grid;
+                        gap: 7px;
+                        margin: 10px 0 0;
+                        padding: 0;
+                        list-style: none;
+                    }
+
+                    .sr-upload-files[hidden] {
+                        display: none !important;
+                    }
+
+                    .sr-upload-files li {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        min-width: 0;
+                        padding: 9px 11px;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 8px;
+                        background: #fff;
+                        color: #35526e;
+                        font-size: .82rem;
+                        overflow-wrap: anywhere;
+                    }
+
                     /* URGENCY RADIO BUTTONS */
                     .urgency-options {
                         display: flex;
@@ -524,6 +674,22 @@
                                         <option value="{{ $major->id }}">{{ $major->name }}</option>
                                     @endforeach
                                 </select>
+                                <button type="button" class="btn btn-link sr-major-other-toggle" data-major-other-open>
+                                    + @lang('ecommerce::ecommerce.sr_major_other')
+                                </button>
+                                <input type="hidden" name="academic_major_id" value="other" data-major-other-value disabled>
+                                <div class="mt-2" data-major-other-field hidden>
+                                    <label for="sr_academic_major_other" class="form-label font-weight-bold text-dark mb-1">
+                                        @lang('ecommerce::ecommerce.sr_major_other_label')
+                                    </label>
+                                    <input class="form-control form-control-lg border-2" type="text"
+                                        id="sr_academic_major_other" name="academic_major_other" maxlength="255"
+                                        placeholder="@lang('ecommerce::ecommerce.sr_major_other_placeholder')" disabled
+                                        style="border-radius: 10px; font-size: 0.95rem;">
+                                    <button type="button" class="btn btn-link sr-major-other-toggle" data-major-select-open>
+                                        @lang('ecommerce::ecommerce.sr_major_select_from_list')
+                                    </button>
+                                </div>
                             </div>
                         @else
                             <!-- Project Site Type -->
@@ -620,17 +786,38 @@
                         </div>
                     <div class="row g-3">
                         <!-- Budget -->
-                        <div class="col-md-6">
-                            <label for="sr_budget" class="form-label font-weight-bold text-dark mb-1">
+                        <div class="col-12">
+                            <label class="form-label font-weight-bold text-dark mb-2">
                                 @lang('ecommerce::ecommerce.sr_budget_label')
                             </label>
-                            <div class="input-group sr-budget-input-group"
-                                dir="{{ in_array(app()->getLocale(), ['ar', 'he', 'fa', 'ur'], true) ? 'rtl' : 'ltr' }}">
-                                <input type="number" dir="ltr" step="0.01" min="0"
-                                    class="form-control form-control-lg" id="sr_budget" name="budget"
-                                    placeholder="@lang('ecommerce::ecommerce.sr_budget_placeholder')"
-                                    style="font-size: 0.95rem;">
-                                <span class="input-group-text">@lang('ecommerce::ecommerce.currency_symbol')</span>
+                            <div class="sr-budget-choices">
+                                <label class="sr-budget-choice">
+                                    <input type="radio" name="budget_mode" value="quote" checked>
+                                    <span>
+                                        <strong>@lang('ecommerce::ecommerce.sr_budget_quote')</strong>
+                                        <small>@lang('ecommerce::ecommerce.sr_budget_quote_help')</small>
+                                    </span>
+                                </label>
+                                <label class="sr-budget-choice">
+                                    <input type="radio" name="budget_mode" value="fixed">
+                                    <span>
+                                        <strong>@lang('ecommerce::ecommerce.sr_budget_fixed')</strong>
+                                        <small>@lang('ecommerce::ecommerce.sr_budget_fixed_help')</small>
+                                    </span>
+                                </label>
+                            </div>
+                            <div class="sr-budget-amount" data-budget-amount hidden>
+                                <label for="sr_budget" class="form-label font-weight-bold text-dark mb-1">
+                                    @lang('ecommerce::ecommerce.sr_budget_amount_label')
+                                </label>
+                                <div class="input-group sr-budget-input-group"
+                                    dir="{{ in_array(app()->getLocale(), ['ar', 'he', 'fa', 'ur'], true) ? 'rtl' : 'ltr' }}">
+                                    <input type="number" dir="ltr" step="0.01" min="0" disabled
+                                        class="form-control form-control-lg" id="sr_budget" name="budget"
+                                        placeholder="@lang('ecommerce::ecommerce.sr_budget_placeholder')"
+                                        style="font-size: 0.95rem;">
+                                    <span class="input-group-text">@lang('ecommerce::ecommerce.currency_symbol')</span>
+                                </div>
                             </div>
                         </div>
 
@@ -692,9 +879,17 @@
                             <label for="sr_attachments" class="form-label font-weight-bold text-dark mb-1">
                                 @lang('ecommerce::ecommerce.sr_attachments_label')
                             </label>
-                            <input class="form-control border-2" type="file" id="sr_attachments"
-                                name="attachments[]" multiple style="border-radius: 10px; font-size: 0.9rem;">
-                            <div class="form-text text-muted" style="font-size: 0.8rem;">
+                            <label class="sr-upload-dropzone" for="sr_attachments">
+                                <input class="sr-upload-input" type="file" id="sr_attachments"
+                                    name="attachments[]" multiple aria-describedby="sr_attachments_hint">
+                                <span class="sr-upload-dropzone-icon" aria-hidden="true"><i class="fa fa-cloud-upload"></i></span>
+                                <span>
+                                    <strong>@lang('ecommerce::ecommerce.sr_form_pick_files')</strong>
+                                    <small>@lang('ecommerce::ecommerce.sr_attachments_hint')</small>
+                                </span>
+                            </label>
+                            <ul class="sr-upload-files" id="sr_attachment_file_list" aria-live="polite" hidden></ul>
+                            <div class="form-text text-muted" id="sr_attachments_hint" style="font-size: 0.8rem;">
                                 @lang('ecommerce::ecommerce.sr_attachments_hint')
                             </div>
                         </div>
@@ -767,6 +962,8 @@
             descriptionMin: @json(__('ecommerce::ecommerce.sr_description_min')),
             serviceRequired: @json(__('ecommerce::ecommerce.sr_service_required')),
             budgetInvalid: @json(__('ecommerce::ecommerce.sr_budget_invalid')),
+            budgetRequired: @json(__('ecommerce::ecommerce.sr_budget_required')),
+            majorOtherRequired: @json(__('ecommerce::ecommerce.sr_major_other_required')),
             successMsg: @json(__('ecommerce::ecommerce.sr_success_msg')),
             submitError: @json(__('ecommerce::ecommerce.sr_submit_error')),
             connectionError: @json(__('ecommerce::ecommerce.sr_connection_error')),
@@ -782,8 +979,74 @@
         const summaryService = document.getElementById('sr-summary-service');
         const summaryBudget = document.getElementById('sr-summary-budget');
         const summaryUrgency = document.getElementById('sr-summary-urgency');
+        const budgetInput = document.getElementById('sr_budget');
+        const budgetAmount = form.querySelector('[data-budget-amount]');
+        const budgetModeInputs = Array.from(form.querySelectorAll('[name="budget_mode"]'));
+        const academicMajorSelect = document.getElementById('sr_academic_major_id');
+        const majorOtherOpen = form.querySelector('[data-major-other-open]');
+        const majorSelectOpen = form.querySelector('[data-major-select-open]');
+        const majorOtherValue = form.querySelector('[data-major-other-value]');
+        const majorOtherField = form.querySelector('[data-major-other-field]');
+        const majorOtherInput = document.getElementById('sr_academic_major_other');
+        const attachmentInput = document.getElementById('sr_attachments');
+        const attachmentFileList = document.getElementById('sr_attachment_file_list');
         let servicesLoading = false;
         let servicesError = false;
+
+        function syncBudgetChoice() {
+            const selectedMode = form.querySelector('[name="budget_mode"]:checked')?.value;
+            const hasFixedBudget = selectedMode === 'fixed';
+            budgetAmount.hidden = !hasFixedBudget;
+            budgetInput.disabled = !hasFixedBudget;
+            budgetInput.required = hasFixedBudget;
+            if (!hasFixedBudget) budgetInput.value = '';
+        }
+
+        function setOtherMajorMode(enabled) {
+            academicMajorSelect.disabled = enabled;
+            academicMajorSelect.hidden = enabled;
+            majorOtherValue.disabled = !enabled;
+            majorOtherField.hidden = !enabled;
+            majorOtherInput.disabled = !enabled;
+            majorOtherInput.required = enabled;
+            majorOtherOpen.hidden = enabled;
+            if (!enabled) {
+                academicMajorSelect.value = '';
+                majorOtherInput.value = '';
+            }
+        }
+
+        majorOtherOpen?.addEventListener('click', function() {
+            setOtherMajorMode(true);
+            majorOtherInput.focus();
+        });
+
+        majorSelectOpen?.addEventListener('click', function() {
+            setOtherMajorMode(false);
+            academicMajorSelect.focus();
+        });
+
+        budgetModeInputs.forEach(function(input) {
+            input.addEventListener('change', function() {
+                syncBudgetChoice();
+                updateSummary();
+            });
+        });
+
+        attachmentInput?.addEventListener('change', function() {
+            attachmentFileList.replaceChildren();
+            Array.from(attachmentInput.files).forEach(function(file) {
+                const item = document.createElement('li');
+                const icon = document.createElement('i');
+                const name = document.createElement('span');
+                icon.className = 'fa fa-file-o';
+                icon.setAttribute('aria-hidden', 'true');
+                name.textContent = file.name;
+                item.append(icon, name);
+                attachmentFileList.appendChild(item);
+            });
+            attachmentFileList.hidden = attachmentInput.files.length === 0;
+        });
 
         function setActiveStep(step) {
             activeStep = step;
@@ -811,9 +1074,11 @@
             summaryService.textContent = serviceSelect.value && selectedService ?
                 selectedService.textContent : messages.selectService;
 
-            const budget = document.getElementById('sr_budget').value.trim();
+            const budget = budgetInput.value.trim();
+            const selectedBudgetMode = form.querySelector('[name="budget_mode"]:checked')?.value;
             summaryBudget.textContent = budget ?
-                `${budget} ${@json(__('ecommerce::ecommerce.currency_symbol'))}` : '—';
+                `${budget} ${@json(__('ecommerce::ecommerce.currency_symbol'))}` :
+                (selectedBudgetMode === 'quote' ? @json(__('ecommerce::ecommerce.sr_budget_quote')) : '—');
 
             const urgency = form.querySelector('input[name="urgency_level"]:checked');
             summaryUrgency.textContent = urgency ?
@@ -821,6 +1086,7 @@
         }
 
         setActiveStep(1);
+        syncBudgetChoice();
         updateSummary();
 
         stepButtons.forEach(function(button) {
@@ -985,13 +1251,24 @@
                     firstInvalid = firstInvalid || description;
                 }
 
-                const budget = document.getElementById('sr_budget');
+                const budget = budgetInput;
 
-                if (budget.value !== '' && (isNaN(budget.value) || Number(budget.value) < 0)) {
+                if (!budget.disabled && !budget.value.trim()) {
+                    setFieldError(budget, messages.budgetRequired);
+                    valid = false;
+                    firstInvalid = firstInvalid || budget;
+                } else if (budget.value !== '' && (isNaN(budget.value) || Number(budget.value) < 0)) {
                     setFieldError(budget, messages.budgetInvalid);
                     valid = false;
                     firstInvalid = firstInvalid || budget;
                 }
+            }
+
+            if ((step === 1 || step === 3) && majorOtherInput && !majorOtherInput.disabled
+                && !majorOtherInput.value.trim()) {
+                setFieldError(majorOtherInput, messages.majorOtherRequired);
+                valid = false;
+                firstInvalid = firstInvalid || majorOtherInput;
             }
 
             if (firstInvalid) {

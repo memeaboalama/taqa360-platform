@@ -17,6 +17,10 @@
             ({{ $productReviewCount }} @lang('ecommerce::ecommerce.reviews'))
         </span>
     @else
-        <span class="text-muted small" role="status">@lang('ecommerce::ecommerce.no_reviews_yet')</span>
+        <span class="text-muted small rating-empty" role="status"
+            dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"
+            style="direction: {{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}; text-align: {{ app()->getLocale() === 'ar' ? 'right' : 'left' }}; unicode-bidi: isolate;">
+            @lang('ecommerce::ecommerce.no_reviews_yet')
+        </span>
     @endif
 </div>

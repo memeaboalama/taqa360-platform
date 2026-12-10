@@ -831,7 +831,7 @@
                             <div class="section-content">
                                 @foreach ($cart->cartItems as $item)
                                     <div class="product-row">
-                                        <img src="{{ $item->item?->image_path ?? asset('assets/images/pro/b1.jpg') }}"
+                                        <img src="{{ $item->item?->image_path ?: asset($platformBrand['logo']) }}"
                                             alt="{{ $item->item?->title ?? 'Product' }}">
                                         <div>
                                             <strong class="product-name">{{ $item->item?->title ?? '#' }}</strong>

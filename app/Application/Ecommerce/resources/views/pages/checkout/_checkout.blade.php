@@ -44,9 +44,9 @@
                                             </button>
                                         </div>
                                         <div class="product-img">
-                                            <img src="{{ $item->item?->image_path ?? asset('assets/images/pro/b1.jpg') }}"
+                                            <img src="{{ $item->item?->image_path ?: asset($platformBrand['logo']) }}"
                                                  alt="{{ $item->item?->title ?? $item->item_id }}"
-                                                 onerror="this.src='{{ asset('assets/images/pro/b1.jpg') }}'">
+                                                 onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                                         </div>
                                         <div class="product-info">
                                             <h5 class="product-name">{{ $item->item?->title ?? '#' }}</h5>

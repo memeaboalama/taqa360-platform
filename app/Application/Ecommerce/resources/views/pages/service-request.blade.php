@@ -2,7 +2,7 @@
 
 @section('title', __('ecommerce::ecommerce.request_service'))
 
-@section('active-nav', config('app.brand') === 'taqa360' ? 'services' : 'home')
+@section('active-nav', 'services')
 
 @section('content')
     @if (config('app.brand') === 'taqa360')

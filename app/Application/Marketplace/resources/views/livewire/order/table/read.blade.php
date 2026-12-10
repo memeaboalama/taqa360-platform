@@ -880,11 +880,13 @@
                                                 wire:model.defer="selected_driver_id">
                                             <option value="">اختر السائق</option>
                                             @foreach($availableDrivers as $availableDriver)
-                                                <option value="{{ $availableDriver->id }}">
+                                                <option value="{{ $availableDriver->id }}" @if($availableDriver->has_active_order) disabled @endif>
                                                     {{ $availableDriver->name ?: 'سائق' }}
                                                     @if($availableDriver->phone)
                                                         ({{ $availableDriver->phone }})
                                                     @endif
+                                                    — {{ $availableDriver->has_active_order ? 'لديه طلب حاليًا' : 'متفرغ' }}
+                                                    @if(isset($availableDriver->distance)) — {{ number_format($availableDriver->distance / 1000, 2) }} كم @endif
                                                 </option>
                                             @endforeach
                                         </select>

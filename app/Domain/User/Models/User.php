@@ -5,6 +5,7 @@ namespace App\Domain\User\Models;
 
 use App\Domain\AppBase\Models\WalletCouponsRecharges;
 use App\Domain\AppBase\Models\WalletTransaction;
+use Domain\EducationalRequest\Models\EducationalRequest;
 use App\Domain\Ecommerce\Models\WebCart;
 use App\Domain\MarketPlace\Models\Cart;
 use App\Domain\MarketPlace\Models\Favorite;
@@ -130,6 +131,11 @@ class User extends Authenticatable implements Wallet ,WalletFloat
     public function orders() : \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(MerchantOrder::class,'user_id');
+    }
+
+    public function educationalRequests(): HasMany
+    {
+        return $this->hasMany(EducationalRequest::class, 'requester_id');
     }
 
     public function addresses(): HasMany

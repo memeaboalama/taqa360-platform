@@ -72,6 +72,18 @@ class AccountServiceRequestsViewTest extends TestCase
         $this->assertStringNotContainsString('غير مستحق بعد', $html);
     }
 
+    public function test_quote_budget_is_shown_instead_of_a_zero_amount(): void
+    {
+        config(['app.brand' => 'huloolcom']);
+        $html = $this->renderRequests([
+            $this->requestRow(['budget' => null, 'budget_mode' => 'quote']),
+        ]);
+        config(['app.brand' => 'taqa360']);
+
+        $this->assertStringContainsString(__('ecommerce::ecommerce.sr_budget_quote'), $html);
+        $this->assertStringNotContainsString('0.00', $html);
+    }
+
     public function test_empty_filtered_list_keeps_toolbar_and_reports_no_matches(): void
     {
         request()->query->set('search', 'Missing request');

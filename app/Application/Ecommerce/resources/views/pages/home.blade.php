@@ -25,7 +25,7 @@
                         data-smart-speed="{{ $mainSliderSettings['transition_speed'] ?? 1000 }}">
                         @forelse($mainSlider as $banner)
                         <div>
-                            <img src="{{ $banner->desktop_image_url ?: asset('assets/ecommerce/images/slider/4.webp') }}"
+                            <img src="{{ $banner->desktop_image_url ?: asset($platformBrand['logo']) }}"
                                 class="bg-img" alt="{{ $banner->localized_title }}">
                             <div class="slider_content">
                                 <div>
@@ -47,7 +47,7 @@
                         </div>
                         @empty
                         <div>
-                            <img src="{{ asset('assets/ecommerce/images/slider/4.webp') }}" class="bg-img">
+                            <img src="{{ asset($platformBrand['logo']) }}" class="bg-img">
                             <div class="slider_content">
                                 <div>
                                     <h1 data-animation-in="slideInDown" data-animation-out="animate-out slideOutUp">
@@ -84,7 +84,7 @@
                                             href="{{ route('categories.index', ['main_category' => $category->id]) }}"
                                             up-target=".main-content" up-preload up-instant>
                                             <div class="cat-circle">
-                                                <img src="{{ $category->image ?? asset('assets/ecommerce/images/categories/default.jpg') }}"
+                                                <img src="{{ $category->image ?: asset($platformBrand['logo']) }}"
                                                     alt="{{ $category->name }}">
                                             </div>
                                             <!-- Dynamically translated title if available, otherwise fallback -->
@@ -106,7 +106,7 @@
                             <a href="{{ $banner->click_url ?: '#' }}">
                                 <div class="collection-banner">
                                     <div class="img-part">
-                                        <img src="{{ $banner->desktop_image_url ?: asset('assets/ecommerce/images/solar/products/3.jpg') }}"
+                                        <img src="{{ $banner->desktop_image_url ?: asset($platformBrand['logo']) }}"
                                             class="bg-img" alt="">
                                     </div>
                                     <div class="contain-banner">
@@ -128,7 +128,7 @@
                             <a href="#">
                                 <div class="collection-banner">
                                     <div class="img-part">
-                                        <img src="{{ asset('assets/ecommerce/images/solar/products/3.jpg') }}"
+                                        <img src="{{ asset($platformBrand['logo']) }}"
                                             class="bg-img" alt="">
                                     </div>
                                     <div class="contain-banner">
@@ -147,7 +147,7 @@
                             <a href="#">
                                 <div class="collection-banner">
                                     <div class="img-part">
-                                        <img src="{{ asset('assets/ecommerce/images/solar/products/2.jpg') }}"
+                                        <img src="{{ asset($platformBrand['logo']) }}"
                                             class="bg-img" alt="">
                                     </div>
                                     <div class="contain-banner">
@@ -238,7 +238,7 @@
                                             <div class="front">
                                                 <a href="{{ route('product.show', $product->id) }}"
                                                     up-target=".main-body">
-                                                    <img src="{{ $product->image_path ?? asset('assets/images/ecommerce/Product/1.jpg') }}"
+                                                    <img src="{{ $product->image_path ?: asset($platformBrand['logo']) }}"
                                                         alt="{{ $product->title }}"
                                                         class="img-fluid product-image-fixed">
                                                 </a>
@@ -324,7 +324,7 @@
                                                 <div class="front">
                                                     <a href="{{ route('product.show', $product->id) }}"
                                                         up-target=".main-body">
-                                                        <img src="{{ $product->image_path ?? asset('assets/images/ecommerce/Product/1.jpg') }}"
+                                                        <img src="{{ $product->image_path ?: asset($platformBrand['logo']) }}"
                                                             class="img-fluid product-image-fixed"
                                                             alt="{{ $product->title }}">
                                                     </a>
@@ -400,7 +400,8 @@
                                     $merchantName = is_array($merchant->company_name) ? ($merchant->company_name[app()->getLocale()] ?? $merchant->company_name['en'] ?? 'Merchant') : ($merchant->company_name ?? 'Merchant');
                                     $description = is_array($merchant->description) ? ($merchant->description[app()->getLocale()] ?? $merchant->description['en'] ?? '') : ($merchant->description ?? '');
                                     $logoImg = $merchant->logo ?? null;
-                                    $coverImg = asset('assets/ecommerce/images/slider/4.webp');
+                                    $coverImg = asset($platformBrand['logo']);
+                                    $hasCover = false;
                                     $defaultBranch = $merchant->branches ? $merchant->branches->firstWhere(function($branch) {
                                     return !empty($branch->cover_image);
                                     }) : null;
@@ -409,6 +410,7 @@
                                     }
                                     if ($defaultBranch && $defaultBranch->cover) {
                                     $coverImg = $defaultBranch->cover;
+                                    $hasCover = true;
                                     }
                                     // Fallback if null
                                     if (!$logoImg) {
@@ -424,8 +426,8 @@
                                     <div class="item">
                                         <div class="premium-merchant-card">
                                             <div class="pm-cover">
-                                                <img src="{{ $coverImg }}" alt="Cover">
-                                                <div class="pm-overlay"></div>
+                                                <img src="{{ $coverImg }}" alt="Cover" style="object-fit:{{ $hasCover ? 'cover' : 'contain' }};background:#f7f8fa;">
+                                                @if($hasCover)<div class="pm-overlay"></div>@endif
                                                 @if($merchant->status == 'active')
                                                 <div class="pm-verified-badge" title="Verified Seller">
                                                     <i class="fa fa-check-circle"></i>
@@ -1236,10 +1238,13 @@
 
     .product-image-fixed {
         width: 250px;
-        height: 250px;
-        object-fit: cover;
+        max-width: 100%;
+        aspect-ratio: 1 / 1;
+        height: auto;
+        object-fit: contain;
         display: block;
         margin: 0 auto;
+        background: #fff;
     }
 
     [dir="rtl"] .title h2,

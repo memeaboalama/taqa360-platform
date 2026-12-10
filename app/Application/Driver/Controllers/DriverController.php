@@ -10,9 +10,12 @@ use App\Application\Marketplace\Enums\MerchantOrderHistoryStatuses;
 use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class DriverController extends Controller
 {
+
+
     public function index()
     {
          return view('driver::welcome');
@@ -46,7 +49,26 @@ class DriverController extends Controller
             return redirect(RouteServiceProvider::DRIVER_LOGIN);
         }
 
-        return view('driver::pages.profile.index', compact('driver'));
+        $verificationFiles = $driver->files()
+            ->whereIn('collection_name', [
+                'license_copy',
+                'car_copy',
+                'residence_permit_copy',
+                'iban_copy',
+                'car_registration_copy',
+            ])
+            ->get()
+            ->keyBy('collection_name');
+
+        foreach ($verificationFiles as $file) {
+            $file->display_url = $file->url ?: (
+                $file->path
+                    ? Storage::disk($file->storage ?: 'fileDisk')->url($file->path)
+                    : null
+            );
+        }
+
+        return view('driver::pages.profile.index', compact('driver', 'verificationFiles'));
     }
 
     public function updateProfile(Request $request)

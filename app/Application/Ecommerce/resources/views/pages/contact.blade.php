@@ -3,6 +3,7 @@
 @php
     $contactInfo = data_get($footerData, 'contact', []);
     $contactPhone = data_get($contactInfo, 'phone');
+    $contactPhone2 = data_get($contactInfo, 'phone_2');
     $contactEmail = data_get($contactInfo, 'email');
     $contactAddress = data_get($contactInfo, 'address.' . $currentLocale)
         ?? data_get($contactInfo, 'address.en')
@@ -42,20 +43,26 @@
         .contact-detail h2 {
             margin: 0 0 8px;
             font-size: 15px;
+            color: #20252d;
         }
 
         .contact-detail p,
         .contact-detail a {
             margin: 0;
-            color: #4b5563;
+            color: #20252d;
             font-size: 14px;
             line-height: 1.7;
             overflow-wrap: anywhere;
         }
 
         .contact-detail a {
-            color: #306faa;
-            text-decoration: underline;
+            text-decoration: none;
+        }
+
+        .contact-detail a:hover,
+        .contact-detail a:focus-visible {
+            color: #20252d;
+            text-decoration: none;
         }
 
         .contact-social-section {
@@ -102,12 +109,18 @@
 @section('content')
     <section class="contact-page" dir="{{ $isRTL ? 'rtl' : 'ltr' }}">
         <h1>{{ $pageTitle }}</h1>
-        @if(filled($contactPhone) || filled($contactEmail) || filled($contactAddress))
+        @if(filled($contactPhone) || filled($contactPhone2) || filled($contactEmail) || filled($contactAddress))
             <div class="contact-details">
                 @if(filled($contactPhone))
                     <div class="contact-detail">
                         <h2>@lang('ecommerce::ecommerce.phone')</h2>
                         <a href="tel:{{ preg_replace('/[^0-9+]/', '', $contactPhone) }}" dir="ltr">{{ $contactPhone }}</a>
+                    </div>
+                @endif
+                @if(filled($contactPhone2))
+                    <div class="contact-detail">
+                        <h2>@lang('admin::lang.Second Phone Number')</h2>
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $contactPhone2) }}" dir="ltr">{{ $contactPhone2 }}</a>
                     </div>
                 @endif
                 @if(filled($contactEmail))

@@ -2,6 +2,7 @@
 
 namespace App\Application\Admin\Controllers\Api\User;
 
+use App\Domain\AppBase\Models\Location\City;
 use App\Domain\User\Models\User;
 use App\Domain\User\Repositories\UserRepository;
 use App\Http\Controllers\Controller;
@@ -42,15 +43,36 @@ class UserController extends Controller
                 });
             }
 
-            $users = $query->latest()->orderByDesc('id')->paginate((int) $perPage);
+            $users = $query
+                ->withCount(['educationalRequests as request_count'])
+                ->latest()
+                ->orderByDesc('id')
+                ->paginate((int) $perPage);
 
             return $this->responseData(data: [
-                'users' => $users,
+                'users' => \Illuminate\Http\Resources\Json\JsonResource::collection($users),
             ]);
         } catch (\Exception $e) {
             Log::error('Failed to fetch users: ' . $e->getMessage());
             return $this->responseError(msg: __('Failed to fetch users.'), code: 500);
         }
+    }
+
+    public function stats(): JsonResponse
+    {
+        $statusCounts = User::query()
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        return $this->responseData(data: [
+            'stats' => [
+                'total' => User::query()->count(),
+                'active' => (int) ($statusCounts['active'] ?? 0),
+                'suspended' => (int) ($statusCounts['suspended'] ?? 0),
+                'banned' => (int) ($statusCounts['banned'] ?? 0),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -101,6 +123,35 @@ class UserController extends Controller
             if (!$user) {
                 return $this->responseError(msg: __('User not found.'), code: 404);
             }
+
+            $address = $user->addresses()
+                ->with('city')
+                ->where(function ($query) {
+                    $query->whereNotNull('city_id')
+                        ->orWhere(function ($query) {
+                            $query->whereNotNull('address')
+                                ->where('address', '!=', '');
+                        });
+                })
+                ->orderByDesc('is_default')
+                ->orderByDesc('id')
+                ->first();
+            $phone = $user->phones()
+                ->whereNotNull('phone')
+                ->where('phone', '!=', '')
+                ->orderByDesc('is_default')
+                ->orderByDesc('id')
+                ->first();
+            $addressCity = $address?->getRelation('city');
+            $addressCityTitle = $addressCity instanceof City
+                ? $addressCity->getAttribute('title')
+                : null;
+
+            $user->setAttribute('city', $user->getAttribute('city') ?: $addressCityTitle);
+            $user->setAttribute('address', $user->getAttribute('address') ?: $address?->getAttribute('address'));
+            $user->setAttribute('phone', $user->getAttribute('phone') ?: $phone?->getAttribute('phone'));
+            $user->setAttribute('dialcode', $user->getAttribute('dialcode') ?: $phone?->getAttribute('dialcode'));
+
             return $this->responseData(data: [
                 'user' => $user,
             ]);

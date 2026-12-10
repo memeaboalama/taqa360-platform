@@ -5,6 +5,7 @@ namespace App\Domain\Provider\Actions\Dashboard\Auth;
 use App\Domain\Provider\Repositories\DriversRegisters\DriversRegistersRepository;
 use App\Support\Services\ImagesServices\ImageService;
 use App\Domain\Provider\Models\DriversRegisters;
+use Illuminate\Http\UploadedFile;
 
 class UpdateRegisterDriveFilesAction
 {
@@ -21,11 +22,9 @@ class UpdateRegisterDriveFilesAction
     public function handle(int $driverId, array $data = []): ?\Illuminate\Database\Eloquent\Model
     {
         $driver = $this->driverRepository->findByCols(['id' => $driverId]);
-        $datataa = [];
-        if ($data['files'] > 0) {
-
+        if (!empty($data['files'])) {
             foreach ($data['files'] as $key => $file) {
-                if (isset($file->disk)) {
+                if ($file instanceof UploadedFile) {
                     $image = $this->imageService->storeImage($file, 'upload/file', \App\Support\Enum\FileTypesEnum::LOGO);
                     $fileSaved = array_merge([
                         'collection_name' => $key,

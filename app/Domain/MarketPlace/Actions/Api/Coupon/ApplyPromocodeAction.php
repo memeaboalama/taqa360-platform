@@ -4,7 +4,6 @@ namespace App\Domain\MarketPlace\Actions\Api\Coupon;
 
 use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Domain\AppBase\Models\Promocode;
-use App\Domain\AppBase\Models\PromocodeMerchantsChoice;
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\MarketPlace\Repositories\Cart\CartRepository;
 use App\Domain\MarketPlace\Models\Cart;
@@ -91,7 +90,7 @@ class ApplyPromocodeAction
     }
         if ($cart->subtotal < $check->min_order_value)   return ["status" => false, "message" => "Error:minordervalueis" , "data" => $check->min_order_value];
        
-        if($check->is_custom && !PromocodeMerchantsChoice::where(['promocode_id' => $check->id, 'merchant_id' => $cart->merchant_id])->exists()){
+        if (!$check->appliesToMerchant($cart->merchant_id)) {
                 return [
                     'status' => false,
                     'message' => 'Error:thepromocodeisnotforthisrestaurant',

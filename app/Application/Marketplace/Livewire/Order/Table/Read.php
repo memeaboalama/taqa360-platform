@@ -232,6 +232,13 @@ class Read extends Component
                 $driver = Driver::query()
                     ->whereKey($this->selected_driver_id)
                     ->where('status', 'active')
+                    ->whereDoesntHave('orders', fn ($orders) => $orders->whereIn('status', [
+                        MerchantOrderStatuses::UPCOMING->value,
+                        MerchantOrderStatuses::CURRENT->value,
+                        MerchantOrderStatuses::READY->value,
+                        MerchantOrderStatuses::ON_WAY->value,
+                        MerchantOrderStatuses::WILL_BE_LATE->value,
+                    ]))
                     ->first();
 
                 if (!$driver) {
@@ -335,10 +342,29 @@ class Read extends Component
         $orderHistory = $this->order->orders_history()
             ->orderBy('created_at')
             ->get();
-        $availableDrivers = Driver::query()
+        $availableDriversQuery = Driver::query()
             ->where('status', 'active')
-            ->orderBy('name')
-            ->get(['id', 'name', 'phone']);
+            ->withExists(['orders as has_active_order' => fn ($orders) => $orders->whereIn('status', [
+                MerchantOrderStatuses::UPCOMING->value,
+                MerchantOrderStatuses::CURRENT->value,
+                MerchantOrderStatuses::READY->value,
+                MerchantOrderStatuses::ON_WAY->value,
+                MerchantOrderStatuses::WILL_BE_LATE->value,
+            ])]);
+        $branch = $this->order?->branch;
+        if ($branch?->latitude && $branch?->longitude) {
+            $location = new \MatanYadaev\EloquentSpatial\Objects\Point(
+                (float) $branch->latitude,
+                (float) $branch->longitude,
+                \MatanYadaev\EloquentSpatial\Enums\Srid::WGS84->value
+            );
+            $availableDriversQuery->withDistanceSphere('location', $location)
+                ->orderBy('has_active_order')
+                ->orderByDistanceSphere('location', $location);
+        } else {
+            $availableDriversQuery->orderBy('has_active_order')->orderBy('name');
+        }
+        $availableDrivers = $availableDriversQuery->get();
 
         $paymentLedger = app(\App\Domain\MarketPlace\Services\OrderPaymentLedger::class)
             ->forOrder($this->order);

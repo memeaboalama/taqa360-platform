@@ -8,7 +8,6 @@ use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Domain\AppBase\Models\Promocode;
 use App\Domain\AppBase\Models\CashBack;
 use App\Domain\AppBase\Models\GeneralSetting;
-use App\Domain\AppBase\Models\PromocodeMerchantsChoice;
 use App\Domain\AppBase\Models\CashBackMerchantsChoice;
 use App\Domain\MarketPlace\Models\Cart;
 use App\Domain\MarketPlace\Models\MerchantOrder;
@@ -302,7 +301,7 @@ class OrderServiceTypeAction
         }
         if ($cart->subtotal < $check->min_order_value)   return ["status" => false, "message" => "Error:minordervalueis", "data" => $check->min_order_value];
 
-        if ($check->is_custom && !PromocodeMerchantsChoice::where(['promocode_id' => $check->id, 'merchant_id' => $cart->merchant_id])->exists()) {
+        if (!$check->appliesToMerchant($cart->merchant_id)) {
             return [
                 'status' => false,
                 'message' => 'Error:thepromocodeisnotforthisrestaurant',

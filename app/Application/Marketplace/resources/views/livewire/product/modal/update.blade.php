@@ -291,7 +291,9 @@ wire:model.defer="stock">
                                                             </label>
                                                             <input type="file" class="form-control @error('image') is-invalid @enderror"
                                                                 id="image"
-                                                                wire:model.defer="image">
+                                                                wire:model.defer="image"
+                                                                accept="image/jpeg,image/png,image/gif,image/svg+xml">
+                                                            <small class="text-muted d-block mt-2">@lang('marketplace::products.images_hint')</small>
                                                             @error('image')
                                                             <span class="text-danger d-block mt-2">{{ $message }}</span>
                                                             @enderror
@@ -380,7 +382,9 @@ wire:model.defer="stock">
                                                 <input type="file"
                                                     class="form-control"
                                                     wire:model="additional_images"
-                                                    accept="image/*">
+                                                    accept="image/jpeg,image/png,image/gif,image/svg+xml"
+                                                    multiple>
+                                                <small class="text-muted d-block mt-2">@lang('marketplace::products.images_hint')</small>
                                                 @error('additional_images.*')
                                                 <span class="text-danger d-block mt-2">{{ $message }}</span>
                                                 @enderror

@@ -54,9 +54,9 @@
             <li>
                 <div class="media d-flex">
                     <a href="{{ route('product.show', $item->item_id) }}" up-target=".main-body">
-                        <img class="me-3" src="{{ $item->item->image_path ?? asset('assets/images/ecommerce/Product/1.jpg') }}"
+                        <img class="me-3" src="{{ $item->item->image_path ?: asset($platformBrand['logo']) }}"
                             alt="{{ $item->item->title ?? 'Product' }}" style="width: 50px; height: 50px; object-fit: cover;"
-                            onerror="this.src='{{ asset('assets/images/ecommerce/Product/1.jpg') }}'">
+                            onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                     </a>
                     <div class="media-body">
                         <a href="{{ route('product.show', $item->item_id) }}" up-target=".main-body">

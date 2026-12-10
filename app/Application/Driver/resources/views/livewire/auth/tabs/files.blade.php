@@ -13,6 +13,7 @@
                             <input
                                 type="file"
                                 wire:model="license_copy"
+                                accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.xls,.xlsx,.csv"
                                 class="form-control @error('license_copy') is-invalid @enderror"
                                 name="license_copy">
                             @error('license_copy') <span class="d-block text-danger">{{ $message }}</span>@enderror
@@ -49,7 +50,8 @@
                         <div class="card-body">
                             <input
                                 type="file"
-                                wire:model.defer="car_copy"
+                                wire:model="car_copy"
+                                accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.xls,.xlsx,.csv"
                                 class="form-control @error('car_copy') is-invalid @enderror"
                                 name="car_copy">
                             @error('car_copy') <span class="d-block text-danger">{{ $message }}</span>@enderror
@@ -87,7 +89,8 @@
                         <div class="card-body">
                             <input
                                 type="file"
-                                wire:model.defer="residence_permit_copy"
+                                wire:model="residence_permit_copy"
+                                accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.xls,.xlsx,.csv"
                                 class="form-control @error('residence_permit_copy') is-invalid @enderror"
                                 name="residence_permit_copy">
                             @error('residence_permit_copy') <span class="d-block text-danger">{{ $message }}</span>@enderror
@@ -122,7 +125,8 @@
                         <div class="card-body">
                             <input
                                 type="file"
-                                wire:model.defer="iban_copy"
+                                wire:model="iban_copy"
+                                accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.xls,.xlsx,.csv"
                                 class="form-control @error('iban_copy') is-invalid @enderror"
                                 name="iban_copy">
                             @error('iban_copy') <span class="d-block text-danger">{{ $message }}</span>@enderror
@@ -157,7 +161,8 @@
                         <div class="card-body">
                             <input
                                 type="file"
-                                wire:model.defer="car_registration_copy"
+                                wire:model="car_registration_copy"
+                                accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.xls,.xlsx,.csv"
                                 class="form-control @error('car_registration_copy') is-invalid @enderror"
                                 name="car_registration_copy">
                             @error('car_registration_copy') <span class="d-block text-danger">{{ $message }}</span>@enderror

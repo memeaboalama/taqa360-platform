@@ -16,15 +16,11 @@ class ServiceCatalogController extends Controller
 
     public function index(): View
     {
-        abort_unless(config('app.brand') === 'taqa360', 404);
-
         return view('ecommerce::pages.service-catalog');
     }
 
     public function show(string $serviceUuid): View
     {
-        abort_unless(config('app.brand') === 'taqa360', 404);
-
         $service = Service::query()
             ->where('uuid', $serviceUuid)
             ->where('status', StatusEnum::ACTIVE->value)
@@ -36,8 +32,6 @@ class ServiceCatalogController extends Controller
 
     public function showData(string $serviceUuid): JsonResponse
     {
-        abort_unless(config('app.brand') === 'taqa360', 404);
-
         $service = Service::query()
             ->where('uuid', $serviceUuid)
             ->where('status', StatusEnum::ACTIVE->value)

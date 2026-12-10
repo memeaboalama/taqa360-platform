@@ -76,6 +76,10 @@
                                 <input type="text" class="form-control form-control-sm" wire:model.defer="phone">
                             </div>
                             <div class="col-md-6">
+                                <label class="form-label small mb-1 tx-muted">{{ __('admin::lang.Second Phone Number') }}</label>
+                                <input type="text" class="form-control form-control-sm" wire:model.defer="phone_2">
+                            </div>
+                            <div class="col-md-6">
                                 <label class="form-label small mb-1 tx-muted">{{ __('admin::lang.Email Address') }}</label>
                                 <input type="email" class="form-control form-control-sm" wire:model.defer="email">
                             </div>

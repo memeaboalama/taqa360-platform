@@ -47,8 +47,12 @@ class DistractRepository extends EloquentMainRepository
 
     }
 
-    public function getByCityId(int $city_id): \Illuminate\Database\Eloquent\Collection|array
+    public function getByCityId(int $city_id, bool $includeInactive = false): \Illuminate\Database\Eloquent\Collection|array
     {
-        return $this->builder(cols: ['id', 'title'], relations: [], condition: ['status' => StatusEnum::ACTIVE])->where('city_id', $city_id)->get();
+        $conditions = $includeInactive ? [] : ['status' => StatusEnum::ACTIVE];
+
+        return $this->builder(cols: ['id', 'title'], relations: [], condition: $conditions)
+            ->where('city_id', $city_id)
+            ->get();
     }
 }

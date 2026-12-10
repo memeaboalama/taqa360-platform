@@ -104,6 +104,19 @@ class UpdateContent extends Component
             ];
         }
 
+        if ($this->placement->key === 'home_featured_grid') {
+            $result['image_desktop']['width'] = 1433;
+            $result['image_desktop']['height'] = 526;
+        }
+        if (config('app.brand') === 'huloolcom' && $this->placement->key === 'home_hero_slider') {
+            $result['image_desktop']['width'] = 1833;
+            $result['image_desktop']['height'] = 526;
+            $result['image_tablet']['width'] = 1024;
+            $result['image_tablet']['height'] = 294;
+            $result['image_mobile']['width'] = 768;
+            $result['image_mobile']['height'] = 220;
+        }
+
         $result['allowCrop'] = true;
 
         return $result;
@@ -343,7 +356,7 @@ class UpdateContent extends Component
             'mimes:jpeg,png,jpg,gif,webp',
         ];
         if ($desktopEnabled) {
-            if ($this->placement->key !== 'home_hero_slider') {
+            if ($this->placement->key !== 'home_hero_slider' && $this->placement->key !== 'home_featured_grid') {
                 $rules['image_desktop'][] = 'dimensions:width=' . ($devices['desktop']['width'] ?? 1920) . ',height=' . ($devices['desktop']['height'] ?? 600);
             }
         }

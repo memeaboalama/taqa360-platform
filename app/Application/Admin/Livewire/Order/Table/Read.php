@@ -73,7 +73,7 @@ class Read extends Component
             $this->order->addressInOrder = null;
         }
         $this->driver = $driver;
-        $this->drivers = Driver::all();
+        $this->loadDrivers();
         $this->selected_driver_id = $order->driver_id;
         $this->payment = $payment ?? $order->payment()
             ->latest('id')
@@ -96,8 +96,35 @@ class Read extends Component
         if (is_string($this->mark)) {
             $this->mark = MerchantOrderMarks::tryFrom($this->mark) ?? MerchantOrderMarks::WHITE;
         }
-        $this->drivers = Driver::all();
+        $this->loadDrivers();
         $this->marks = collect(MerchantOrderMarks::cases());
+    }
+
+    protected function loadDrivers(): void
+    {
+        $query = Driver::query()
+            ->where('status', 'active')
+            ->withExists(['orders as has_active_order' => fn ($orders) => $orders->whereIn('status', [
+                MerchantOrderStatuses::UPCOMING->value,
+                MerchantOrderStatuses::CURRENT->value,
+                MerchantOrderStatuses::READY->value,
+                MerchantOrderStatuses::ON_WAY->value,
+                MerchantOrderStatuses::WILL_BE_LATE->value,
+            ])]);
+        $branch = $this->order?->branch;
+        if ($branch?->latitude && $branch?->longitude) {
+            $location = new \MatanYadaev\EloquentSpatial\Objects\Point(
+                (float) $branch->latitude,
+                (float) $branch->longitude,
+                \MatanYadaev\EloquentSpatial\Enums\Srid::WGS84->value
+            );
+            $query->withDistanceSphere('location', $location)
+                ->orderBy('has_active_order')
+                ->orderByDistanceSphere('location', $location);
+        } else {
+            $query->orderBy('has_active_order')->orderBy('name');
+        }
+        $this->drivers = $query->get();
     }
 
     public function assignDriver(): void
@@ -111,9 +138,19 @@ class Read extends Component
         $logHistory = app(LogOrderHistoryAction::class);
         $assignAction = new ManuallyAssignDriverAction($orderRepo, $logHistory);
 
-        $driverModel = Driver::find($this->selected_driver_id);
+        $driverModel = Driver::query()
+            ->whereKey($this->selected_driver_id)
+            ->where('status', 'active')
+            ->whereDoesntHave('orders', fn ($orders) => $orders->whereIn('status', [
+                    MerchantOrderStatuses::UPCOMING->value,
+                    MerchantOrderStatuses::CURRENT->value,
+                    MerchantOrderStatuses::READY->value,
+                    MerchantOrderStatuses::ON_WAY->value,
+                    MerchantOrderStatuses::WILL_BE_LATE->value,
+                ]))
+            ->first();
         if (!$driverModel) {
-            $this->alert('error', __('admin::home.something_went_wrong'));
+            $this->alert('warning', 'لديه طلب حاليًا');
             return;
         }
 

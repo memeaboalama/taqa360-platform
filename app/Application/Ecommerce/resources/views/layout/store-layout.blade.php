@@ -906,6 +906,48 @@
         @endif
     </style>
     <style>
+        .product-card-fixed {
+            width: 100%;
+            height: 100%;
+        }
+
+        .product-card-fixed .img-wrapper,
+        .product-card-fixed .img-wrapper .front {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+        }
+
+        .product-card-fixed .product-image-fixed,
+        .product-card-fixed .img-wrapper .front > a > img {
+            width: 100%;
+            max-width: 250px;
+            height: auto;
+            aspect-ratio: 1 / 1;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+            background: #fff;
+        }
+
+        .product-card-fixed .product-actions {
+            position: absolute;
+            inset-inline-end: 8px;
+            top: 8px;
+            z-index: 5;
+        }
+
+        .product-card-fixed .product-detail-fixed {
+            min-height: 152px;
+        }
+
+        .product-card-fixed .rating .rating-empty {
+            direction: inherit;
+            unicode-bidi: plaintext;
+            text-align: start;
+            display: inline;
+        }
+    </style>
+    <style>
         #site-page-loader {
             position: fixed;
             inset: 0;

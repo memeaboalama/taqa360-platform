@@ -37,7 +37,7 @@
                             <div class="offer-slider small_slider collection-filter-block owl-carousel owl-theme">
                                 <div class="item">
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/1.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -51,7 +51,7 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/2.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -65,51 +65,7 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/3.jpg" alt=""></a>
-                                        <div class="media-body align-self-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
-                                            <h4>$500.00</h4>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="item">
-                                    <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/2.jpg" alt=""></a>
-                                        <div class="media-body align-self-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
-                                            <h4>$500.00</h4>
-                                        </div>
-                                    </div>
-                                    <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/1.jpg" alt=""></a>
-                                        <div class="media-body align-self-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
-                                            <h4>$500.00</h4>
-                                        </div>
-                                    </div>
-                                    <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/3.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -125,7 +81,7 @@
                                 </div>
                                 <div class="item">
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/2.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -139,7 +95,7 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/1.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -153,7 +109,51 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/3.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
+                                        <div class="media-body align-self-center">
+                                            <div class="rating">
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                            </div>
+                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
+                                            <h4>$500.00</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="item">
+                                    <div class="media d-flex">
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
+                                        <div class="media-body align-self-center">
+                                            <div class="rating">
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                            </div>
+                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
+                                            <h4>$500.00</h4>
+                                        </div>
+                                    </div>
+                                    <div class="media d-flex">
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
+                                        <div class="media-body align-self-center">
+                                            <div class="rating">
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                            </div>
+                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
+                                            <h4>$500.00</h4>
+                                        </div>
+                                    </div>
+                                    <div class="media d-flex">
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -178,7 +178,7 @@
                             <div class="offer-slider small_slider collection-filter-block owl-carousel owl-theme">
                                 <div class="item">
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/1.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -192,7 +192,7 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/2.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -206,51 +206,7 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/3.jpg" alt=""></a>
-                                        <div class="media-body align-self-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
-                                            <h4>$500.00</h4>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="item">
-                                    <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/2.jpg" alt=""></a>
-                                        <div class="media-body align-self-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
-                                            <h4>$500.00</h4>
-                                        </div>
-                                    </div>
-                                    <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/1.jpg" alt=""></a>
-                                        <div class="media-body align-self-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
-                                            <h4>$500.00</h4>
-                                        </div>
-                                    </div>
-                                    <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/3.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -266,7 +222,7 @@
                                 </div>
                                 <div class="item">
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/2.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -280,7 +236,7 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/1.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -294,7 +250,51 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/3.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
+                                        <div class="media-body align-self-center">
+                                            <div class="rating">
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                            </div>
+                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
+                                            <h4>$500.00</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="item">
+                                    <div class="media d-flex">
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
+                                        <div class="media-body align-self-center">
+                                            <div class="rating">
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                            </div>
+                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
+                                            <h4>$500.00</h4>
+                                        </div>
+                                    </div>
+                                    <div class="media d-flex">
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
+                                        <div class="media-body align-self-center">
+                                            <div class="rating">
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                            </div>
+                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
+                                            <h4>$500.00</h4>
+                                        </div>
+                                    </div>
+                                    <div class="media d-flex">
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -314,7 +314,7 @@
 
                     <div class="col-md-12 col-6 set-order-md-5 mb-3">
                         <div class="side-banner">
-                            <img src="assets/images/ecommerce/Side-banner/2.png" class="bg-img bg-bottom" alt="">
+                            <img src="{{ asset($platformBrand['logo']) }}" class="bg-img bg-bottom" alt="">
                             <div class="side-banner-text">
                                 <h6>Discount Offer</h6>
                                 <h4>Newest tools</h4>
@@ -328,7 +328,7 @@
                             <div class="offer-slider small_slider collection-filter-block owl-carousel owl-theme">
                                 <div class="item">
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/1.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -342,7 +342,7 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/2.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -356,51 +356,7 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/3.jpg" alt=""></a>
-                                        <div class="media-body align-self-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
-                                            <h4>$500.00</h4>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="item">
-                                    <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/2.jpg" alt=""></a>
-                                        <div class="media-body align-self-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
-                                            <h4>$500.00</h4>
-                                        </div>
-                                    </div>
-                                    <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/1.jpg" alt=""></a>
-                                        <div class="media-body align-self-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
-                                            <h4>$500.00</h4>
-                                        </div>
-                                    </div>
-                                    <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/3.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -416,7 +372,7 @@
                                 </div>
                                 <div class="item">
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/2.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -430,7 +386,7 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/1.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -444,7 +400,51 @@
                                         </div>
                                     </div>
                                     <div class="media d-flex">
-                                        <a href="#"><img class="img-fluid" src="assets/images/ecommerce/Product/3.jpg" alt=""></a>
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
+                                        <div class="media-body align-self-center">
+                                            <div class="rating">
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                            </div>
+                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
+                                            <h4>$500.00</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="item">
+                                    <div class="media d-flex">
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
+                                        <div class="media-body align-self-center">
+                                            <div class="rating">
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                            </div>
+                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
+                                            <h4>$500.00</h4>
+                                        </div>
+                                    </div>
+                                    <div class="media d-flex">
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
+                                        <div class="media-body align-self-center">
+                                            <div class="rating">
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                                <i class="fa fa-star"></i>
+                                            </div>
+                                            <a href="product-page.html"><h6>Slim Fit Cotton</h6></a>
+                                            <h4>$500.00</h4>
+                                        </div>
+                                    </div>
+                                    <div class="media d-flex">
+                                        <a href="#"><img class="img-fluid" src="{{ asset($platformBrand['logo']) }}" alt=""></a>
                                         <div class="media-body align-self-center">
                                             <div class="rating">
                                                 <i class="fa fa-star"></i>
@@ -464,7 +464,7 @@
 
                     <div class="col-md-12 col-6 mb-3">
                         <div class="side-banner">
-                            <img src="assets/images/ecommerce/Side-banner/1.png" class="bg-img bg-bottom" alt="">
+                            <img src="{{ asset($platformBrand['logo']) }}" class="bg-img bg-bottom" alt="">
                             <div class="side-banner-text">
                                 <h6>Discount Offer</h6>
                                 <h4>Latest tools</h4>
@@ -693,7 +693,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/1.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -721,7 +721,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/1.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -749,7 +749,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/2.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -777,7 +777,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/3.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -805,7 +805,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/4.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -833,7 +833,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/5.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -865,7 +865,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/5.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -893,7 +893,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/2.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -921,7 +921,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/1.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -949,7 +949,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/2.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -977,7 +977,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/3.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -1005,7 +1005,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/4.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -1037,7 +1037,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/5.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -1065,7 +1065,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/1.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -1093,7 +1093,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/2.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -1121,7 +1121,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/3.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -1149,7 +1149,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/4.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -1177,7 +1177,7 @@
                                                 <div class="product-box">
                                                     <div class="img-wrapper">
                                                         <div class="front">
-                                                            <a href="#"><img src="assets/images/ecommerce/Product/5.jpg" class="img-fluid" alt=""></a>
+                                                            <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                             <div>
                                                                 <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                                     <i class="ti-search" aria-hidden="true"></i>
@@ -1224,7 +1224,7 @@
                                     <div class="media d-flex">
                                         <div class="img-wrapper">
                                             <div class="front">
-                                                <a href="#"><img src="assets/images/ecommerce/Product/1.jpg" alt="product" class="img-fluid"></a>
+                                                <a href="#"><img src="{{ asset($platformBrand['logo']) }}" alt="product" class="img-fluid"></a>
                                                 <div>
                                                     <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View" tabindex="0">
                                                         <i class="ti-search" aria-hidden="true"></i>
@@ -1262,7 +1262,7 @@
                                     <div class="media d-flex">
                                         <div class="img-wrapper">
                                             <div class="front">
-                                                <a href="#"><img src="assets/images/ecommerce/Product/2.jpg" alt="product" class="img-fluid"></a>
+                                                <a href="#"><img src="{{ asset($platformBrand['logo']) }}" alt="product" class="img-fluid"></a>
                                                 <div>
                                                     <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View" tabindex="0">
                                                         <i class="ti-search" aria-hidden="true"></i>
@@ -1300,7 +1300,7 @@
                                     <div class="media d-flex">
                                         <div class="img-wrapper">
                                             <div class="front">
-                                                <a href="#"><img src="assets/images/ecommerce/Product/3.jpg" alt="product" class="img-fluid"></a>
+                                                <a href="#"><img src="{{ asset($platformBrand['logo']) }}" alt="product" class="img-fluid"></a>
                                                 <div>
                                                     <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View" tabindex="0">
                                                         <i class="ti-search" aria-hidden="true"></i>
@@ -1338,7 +1338,7 @@
                                     <div class="media d-flex">
                                         <div class="img-wrapper">
                                             <div class="front">
-                                                <a href="#"><img src="assets/images/ecommerce/Product/4.jpg" alt="product" class="img-fluid"></a>
+                                                <a href="#"><img src="{{ asset($platformBrand['logo']) }}" alt="product" class="img-fluid"></a>
                                                 <div>
                                                     <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View" tabindex="0">
                                                         <i class="ti-search" aria-hidden="true"></i>
@@ -1395,7 +1395,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/1.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1425,7 +1425,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/2.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1455,7 +1455,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/4.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1485,7 +1485,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/5.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1515,7 +1515,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/2.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1545,7 +1545,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/4.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1577,7 +1577,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/1.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1607,7 +1607,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/2.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1637,7 +1637,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/4.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1667,7 +1667,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/5.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1697,7 +1697,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/2.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>
@@ -1727,7 +1727,7 @@
                                         <div class="product-box">
                                             <div class="img-wrapper">
                                                 <div class="front">
-                                                    <a href="#"><img src="assets/images/ecommerce/Product/4.jpg" class="img-fluid" alt=""></a>
+                                                    <a href="#"><img src="{{ asset($platformBrand['logo']) }}" class="img-fluid" alt=""></a>
                                                     <div>
                                                         <a href="#" data-bs-toggle="modal" data-bs-target="#quick-view" class="add_hover add_search" title="Quick View">
                                                             <i class="ti-search" aria-hidden="true"></i>

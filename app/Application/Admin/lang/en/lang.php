@@ -644,6 +644,7 @@ return [
     'Description' => 'Description',
     'Contact Information' => 'Contact Information',
     'Phone Number' => 'Phone Number',
+    'Second Phone Number' => 'Second Phone Number',
     'Email Address' => 'Email Address',
     'Address' => 'Address',
     'Social Media' => 'Social Media',

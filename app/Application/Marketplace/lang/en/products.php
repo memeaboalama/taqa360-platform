@@ -38,7 +38,7 @@ return [
     'images' => 'Product images',
     'main_image' => 'Main image',
     'additional_images' => 'Additional images',
-    'images_hint' => 'JPG, PNG, GIF or SVG images, up to 2 MB each.',
+    'images_hint' => 'Recommended size: 800 x 800 px (square image). JPG, PNG, GIF or SVG, up to 2 MB per image.',
     'prices' => 'Service type prices',
     'specification_file' => 'Specification document (PDF)',
     'file_hint' => 'PDF file, up to 10 MB.',

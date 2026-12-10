@@ -44,7 +44,7 @@
                     <tr class="wishlist-item-{{ $favorite->id }}">
                         <td>
                             <a href="{{ route('product.show', $favorite->item->id) }}" up-target=".main-body">
-                                <img src="{{ $favorite->item->main_image['image_path'] ?? asset('assets/images/pro/1.jpg') }}" alt="{{ $favorite->item->title }}">
+                                <img src="{{ !empty($favorite->item->main_image['image_path']) ? $favorite->item->main_image['image_path'] : asset($platformBrand['logo']) }}" alt="{{ $favorite->item->title }}">
                             </a>
                         </td>
                         <td>

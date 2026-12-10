@@ -8,7 +8,6 @@ use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Domain\AppBase\Models\Promocode;
 use App\Domain\AppBase\Models\CashBack;
 use App\Domain\AppBase\Models\GeneralSetting;
-use App\Domain\AppBase\Models\PromocodeMerchantsChoice;
 use App\Domain\AppBase\Models\CashBackMerchantsChoice;
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\MarketPlace\Repositories\Branch\BranchRepository;
@@ -103,7 +102,7 @@ class OrderActionV2
             }
             if ($cart->subtotal < $check->min_order_value)   return ["status" => false, "message" => "Error:minordervalueis", "data" => $check->min_order_value];
 
-            if ($check->is_custom && !PromocodeMerchantsChoice::where(['promocode_id' => $check->id, 'merchant_id' => $cart->merchant_id])->exists()) {
+            if (!$check->appliesToMerchant($cart->merchant_id)) {
                 return [
                     'status' => false,
                     'message' => 'Error:thepromocodeisnotforthisrestaurant',
@@ -162,6 +161,14 @@ class OrderActionV2
         }
 
         $generalSetting = GeneralSetting::first();
+        if ($cart?->service_type_id != 2 && !is_numeric($cart?->deliveryDistance)) {
+            return ["status" => false, "message" => 'Error:' . __('admin::home.delivery_location_required'), "data" => null];
+        }
+        if ($cart?->service_type_id != 2 && (
+            !is_numeric($generalSetting?->delivery_km)
+            || !is_numeric($generalSetting?->delivery_fees)
+            || !is_numeric($generalSetting?->extra_km_fees)
+        )) return ["status" => false, "message" => 'Error:' . __('admin::home.delivery_fee_settings_missing'), "data" => null];
         if ($cart->subtotal < $generalSetting?->min_order_price) return ["status" => false, "message" => 'Error:' . __('admin::home.theorderislessthantheminimumprice'), "data" => $generalSetting->min_order_price];
         if ($cart?->deliveryDistance > $generalSetting?->restaurant_search_capacity) return ["status" => false, "message" => 'Error:'.__('admin::home.The distance between you and the store is greater than the permitted distance, which is:').$generalSetting?->restaurant_search_capacity, "data" => $generalSetting?->restaurant_search_capacity];
 

@@ -31,6 +31,7 @@ class FooterSettings extends Component
     public $copyright_text_ar;
 
     public $phone;
+    public $phone_2;
     public $email;
     public $address_en;
     public $address_ar;
@@ -81,6 +82,7 @@ class FooterSettings extends Component
 
             $contact = $content['contact'] ?? [];
             $this->phone = $contact['phone'] ?? '';
+            $this->phone_2 = $contact['phone_2'] ?? '';
             $this->email = $contact['email'] ?? '';
             $this->address_en = $contact['address']['en'] ?? '';
             $this->address_ar = $contact['address']['ar'] ?? '';
@@ -106,6 +108,7 @@ class FooterSettings extends Component
             'logo' => 'nullable|image|max:10240',
             'email' => 'nullable|email',
             'phone' => 'nullable|string',
+            'phone_2' => 'nullable|string',
         ]);
 
         $logoWasUploaded = $this->logo !== null;
@@ -128,6 +131,7 @@ class FooterSettings extends Component
                 ],
                 'contact' => [
                     'phone' => $this->phone,
+                    'phone_2' => $this->phone_2,
                     'email' => $this->email,
                     'address' => [
                         'en' => $this->address_en,

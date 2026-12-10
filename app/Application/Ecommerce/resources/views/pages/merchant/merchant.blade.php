@@ -2,7 +2,7 @@
 
 @php
     $title = static fn($value) => is_array($value) ? ($value[app()->getLocale()] ?? $value['en'] ?? reset($value)) : ($value ?: '');
-    $image = static fn($value) => $value ?: asset('assets/images/pro/1.jpg');
+    $image = static fn($value) => $value ?: asset($platformBrand['logo']);
     $localizedName = is_array($merchant->company_name ?? null) ? ($merchant->company_name[app()->getLocale()] ?? $merchant->company_name['en'] ?? reset($merchant->company_name)) : ($merchant->company_name ?? $merchant->name);
     $localizedDesc = is_array($merchant->description ?? null) ? ($merchant->description[app()->getLocale()] ?? $merchant->description['en'] ?? reset($merchant->description)) : ($merchant->description ?? '');
     $merchantLogo = $merchant->logo ?: asset($platformBrand['logo']);

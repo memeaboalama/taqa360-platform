@@ -393,7 +393,11 @@
                                     <select class="form-select form-select-sm" wire:model.defer="selected_driver_id">
                                         <option value="">-- اختر السائق --</option>
                                         @foreach($drivers as $d)
-                                            <option value="{{ $d->id }}">{{ $d->name }} ({{ $d->phone }})</option>
+                                            <option value="{{ $d->id }}" @if($d->has_active_order) disabled @endif>
+                                                {{ $d->name }} ({{ $d->phone }})
+                                                — {{ $d->has_active_order ? 'لديه طلب حاليًا' : 'متفرغ' }}
+                                                @if(isset($d->distance)) — {{ number_format($d->distance / 1000, 2) }} كم @endif
+                                            </option>
                                         @endforeach
                                     </select>
                                     <button wire:click="assignDriver" type="button" class="btn btn-primary btn-sm text-nowrap"

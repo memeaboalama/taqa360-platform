@@ -257,8 +257,8 @@
                         @foreach($order->orderItems as $item)
                         <div class="product-row">
                             <div class="product-img">
-                                <img src="{{ $item->item?->image_path ?? asset('assets/images/pro/b1.jpg') }}"
-                                     alt="Product" onerror="this.src='{{ asset('assets/images/pro/b1.jpg') }}'">
+                                <img src="{{ $item->item?->image_path ?: asset($platformBrand['logo']) }}"
+                                     alt="Product" onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                             </div>
                             <div class="product-info">
                                 <span class="product-name">{{ $item->item_name ?? $item->item->title ?? __('ecommerce::ecommerce.product_label') }}</span>

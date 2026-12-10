@@ -127,11 +127,39 @@ class OrderController extends Controller
 
 
         if ($data["status"] == "accept" && $order->status == MerchantOrderStatuses::UPCOMING) {
-            $order->update([
-                'driver_id' => $driver_auth_id,
-                'status' => MerchantOrderStatuses::CURRENT->value,
-                'commission_from_driver' => auth()->user()->taken_commission
-            ]);
+            $accepted = \Illuminate\Support\Facades\DB::transaction(function () use ($driver_auth_id, $driver_auth_user, $order) {
+                Driver::query()->whereKey($driver_auth_id)->lockForUpdate()->first();
+                $lockedOrder = MerchantOrder::query()->whereKey($order->id)->lockForUpdate()->first();
+                if (!$lockedOrder || $lockedOrder->driver_id || $lockedOrder->status != MerchantOrderStatuses::UPCOMING) {
+                    return false;
+                }
+
+                $hasActiveOrder = MerchantOrder::query()
+                    ->where('driver_id', $driver_auth_id)
+                    ->whereIn('status', [
+                        MerchantOrderStatuses::UPCOMING->value,
+                        MerchantOrderStatuses::CURRENT->value,
+                        MerchantOrderStatuses::READY->value,
+                        MerchantOrderStatuses::ON_WAY->value,
+                        MerchantOrderStatuses::WILL_BE_LATE->value,
+                    ])
+                    ->exists();
+                if ($hasActiveOrder) {
+                    return false;
+                }
+
+                $lockedOrder->update([
+                    'driver_id' => $driver_auth_id,
+                    'status' => MerchantOrderStatuses::CURRENT->value,
+                    'commission_from_driver' => $driver_auth_user->taken_commission,
+                ]);
+                return true;
+            });
+
+            if (!$accepted) {
+                return $this->errorResponse('400', 'You already have an active order or this order is no longer available');
+            }
+            $order->refresh();
             $driver_auth_user->notify(new OrderAssigned($order));
             TempOrder::query()
                 ->where('driver_id', $driver_auth_id)

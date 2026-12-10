@@ -152,7 +152,7 @@ class Cart extends Model
         $delivery_fee = $setting?->delivery_fees;
         $extra_km_fees = $setting?->extra_km_fees;
         return new Attribute(
-            get: fn() => $this->deliveryDistance && $setting ?
+            get: fn() => is_numeric($this->deliveryDistance) && $setting ?
                 ($this->deliveryDistance - $km <= 0 ? $delivery_fee :
                     $delivery_fee + (($this->deliveryDistance - $km) * $extra_km_fees)
                 ) : 0
@@ -271,6 +271,7 @@ class Cart extends Model
             ->where('code', '=', $this->promocode)->first();
         if (!$check) return false;
         if ($this->subtotal < $check->min_order_value) return false;
+        if (!$check->appliesToMerchant($this->merchant_id)) return false;
         return $check;
     }
 

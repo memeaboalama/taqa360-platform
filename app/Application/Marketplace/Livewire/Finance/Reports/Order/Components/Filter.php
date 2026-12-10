@@ -48,8 +48,8 @@ class Filter extends Component
             $this->filters['code'] = $this->code;
         }
         $this->statuses = collect(MerchantOrderStatuses::cases());
-        $this->cities = $fetchCitiesAction->handle();
-        $this->districts = $fetchDistrictAction->all();
+        $this->cities = $fetchCitiesAction->handle(['include_inactive' => true]);
+        $this->districts = $fetchDistrictAction->all(null, true);
     }
 
     public function resetSearch(): void
@@ -90,7 +90,7 @@ class Filter extends Component
 
 
 
-    public function filterCity(FetchSingleCityAction $fetchSingleCityAction): void
+    public function filterCity(FetchSingleCityAction $fetchSingleCityAction, FetchDistrictAction $fetchDistrictAction): void
     {
         $this->statuses = collect(MerchantOrderStatuses::cases());
         if ($this->city_id == "")
@@ -102,16 +102,30 @@ class Filter extends Component
             ->handle($this->city_id)
             ?->title ?? null;
 
+        $this->districts = $fetchDistrictAction->all(
+            $this->city_id !== null ? (int) $this->city_id : null,
+            true
+        );
+        if ($this->district_id && !$this->districts->contains('id', (int) $this->district_id)) {
+            $this->district_id = null;
+            $this->district_name = null;
+            $this->filters['district_id'] = null;
+        }
+
         $this->filters['city_id'] =  $this->city_id;
         $this->emit('refreshOrderReportMerchant', $this->filters);
     }
 
-    public function removeCityFilter(): void
+    public function removeCityFilter(FetchDistrictAction $fetchDistrictAction): void
     {
         $this->statuses = collect(MerchantOrderStatuses::cases());
         $this->city_id = null;
         $this->city_name = null;
+        $this->district_id = null;
+        $this->district_name = null;
+        $this->districts = $fetchDistrictAction->all(null, true);
         $this->filters['city_id'] = null;
+        $this->filters['district_id'] = null;
         $this->emit('refreshOrderReportMerchant', $this->filters);
     }
 
@@ -120,6 +134,9 @@ class Filter extends Component
         $this->statuses = collect(MerchantOrderStatuses::cases());
         if ($this->district_id == "")
         {
+            $this->district_id = null;
+        }
+        if ($this->district_id && !$this->districts->contains('id', (int) $this->district_id)) {
             $this->district_id = null;
         }
 

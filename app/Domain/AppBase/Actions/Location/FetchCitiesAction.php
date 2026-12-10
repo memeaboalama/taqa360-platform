@@ -23,6 +23,9 @@ class FetchCitiesAction
     public function handle(array $data = []): LengthAwarePaginator|Collection
     {
         $relations = isset($data['with']) ? [$data['with'] . ":id,title,city_id"] : [];
+        $conditions = !empty($data['include_inactive'])
+            ? []
+            : ['status' => StatusEnum::ACTIVE];
 
         if(isset($data['paginated']))
         {
@@ -32,7 +35,7 @@ class FetchCitiesAction
             $query = $this->cityRepository->builder(
                 cols: ['id', 'title'],
                 relations: $relations,
-                condition: ['status' => StatusEnum::ACTIVE]
+                condition: $conditions
             );
 
             $search = trim((string) ($data['search'] ?? ''));
@@ -47,6 +50,6 @@ class FetchCitiesAction
 
             return $query->paginate($per_page, ['*'], $pageName, $page);
         }
-        return $this->cityRepository->all(cols: ['id','title'],relations:$relations, condition: ['status'=>StatusEnum::ACTIVE]);
+        return $this->cityRepository->all(cols: ['id', 'title'], relations: $relations, condition: $conditions);
     }
 }

@@ -329,7 +329,13 @@
                                     </span>
                                 </td>
                                 <td data-label="@lang('ecommerce::ecommerce.amount')">
-                                    <span class="total-price">{{ number_format($serviceRequest->budget ?? 0, 2) }} <small class="fw-normal text-muted">SAR</small></span>
+                                    <span class="total-price">
+                                        @if($serviceRequest->budget_mode === 'quote')
+                                            {{ __('ecommerce::ecommerce.sr_budget_quote') }}
+                                        @else
+                                            {{ number_format($serviceRequest->budget ?? 0, 2) }} <small class="fw-normal text-muted">SAR</small>
+                                        @endif
+                                    </span>
                                 </td>
                                 <td data-label="" class="text-end">
                                     <a href="{{ route('account.service_request', $serviceRequest->id) }}" class="btn-view">

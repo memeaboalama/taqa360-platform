@@ -1,8 +1,11 @@
 <style>
     .sr-catalog-page {
+        --catalog-primary: var(--platform-primary-color);
+        --catalog-primary-hover: var(--platform-primary-hover-color);
+        --catalog-primary-rgb: var(--brand-primary-rgb);
         min-height: 70vh;
         padding: 22px 0 48px;
-        background: #f3f6fa;
+        background: color-mix(in srgb, var(--catalog-primary) 4%, #fff);
     }
 
     .sr-catalog-page > .container {
@@ -18,9 +21,9 @@
         margin-bottom: 28px;
         padding: 30px 38px;
         overflow: hidden;
-        border: 1px solid #dce8f1;
+        border: 1px solid rgba(var(--catalog-primary-rgb), .16);
         border-radius: 16px;
-        background: linear-gradient(110deg, #e5f0f8 0%, #f5f9fc 58%, #e8f2f8 100%);
+        background: linear-gradient(110deg, rgba(var(--catalog-primary-rgb), .11) 0%, rgba(var(--catalog-primary-rgb), .035) 58%, rgba(var(--catalog-primary-rgb), .08) 100%);
     }
 
     .sr-catalog-hero-copy {
@@ -30,14 +33,14 @@
     }
 
     .sr-catalog-hero-copy > span {
-        color: #397bb2;
+        color: var(--catalog-primary-hover);
         font-size: 12px;
         font-weight: 800;
     }
 
     .sr-catalog-hero h1 {
         margin: 8px 0;
-        color: #172f43;
+        color: #20252d;
         font-size: clamp(26px, 3.2vw, 36px);
         font-weight: 800;
         line-height: 1.4;
@@ -46,7 +49,7 @@
     .sr-catalog-hero p {
         max-width: 500px;
         margin: 0;
-        color: #667b8e;
+        color: #66717c;
         font-size: 14px;
         line-height: 1.9;
     }
@@ -60,9 +63,9 @@
         margin-inline-start: 24px;
         border: 1px solid rgba(255, 255, 255, .8);
         border-radius: 28px;
-        background: linear-gradient(145deg, #ffffff, #dcebf5);
-        box-shadow: 0 16px 34px rgba(47, 105, 150, .13);
-        color: #347bb2;
+        background: linear-gradient(145deg, #fff, rgba(var(--catalog-primary-rgb), .12));
+        box-shadow: 0 16px 34px rgba(var(--catalog-primary-rgb), .16);
+        color: var(--catalog-primary);
         font-size: 62px;
     }
 
@@ -76,7 +79,7 @@
 
     .sr-catalog-section-heading h2 {
         margin: 0;
-        color: #183247;
+        color: #20252d;
         font-size: 22px;
         font-weight: 800;
     }
@@ -131,7 +134,7 @@
 
     .sr-service-card:hover {
         transform: translateY(-2px);
-        border-color: #b8d0e2;
+        border-color: rgba(var(--catalog-primary-rgb), .38);
         box-shadow: 0 10px 24px rgba(30, 55, 75, .08);
     }
 
@@ -148,16 +151,16 @@
         width: 42px;
         height: 42px;
         border-radius: 12px;
-        background: #edf5fb;
-        color: #337bb2;
+        background: rgba(var(--catalog-primary-rgb), .10);
+        color: var(--catalog-primary);
         font-size: 19px;
     }
 
     .sr-service-availability {
         padding: 4px 9px;
         border-radius: 5px;
-        background: #eef5fb;
-        color: #3978a8;
+        background: rgba(var(--catalog-primary-rgb), .10);
+        color: var(--catalog-primary-hover);
         font-size: 10px;
         font-weight: 700;
     }
@@ -211,20 +214,20 @@
     }
 
     .sr-service-card-actions a.is-primary {
-        border-color: #347bb2;
-        background: #347bb2;
+        border-color: var(--catalog-primary);
+        background: var(--catalog-primary);
         color: #fff;
     }
 
     .sr-service-card-actions a.is-primary:hover {
-        border-color: #28699b;
-        background: #28699b;
+        border-color: var(--catalog-primary-hover);
+        background: var(--catalog-primary-hover);
         color: #fff;
     }
 
     .sr-service-card-actions a:not(.is-primary):hover {
-        border-color: #b8d0e2;
-        background: #f5f9fc;
+        border-color: rgba(var(--catalog-primary-rgb), .38);
+        background: rgba(var(--catalog-primary-rgb), .055);
     }
 
     .sr-catalog-state {
@@ -305,12 +308,12 @@
     <div class="container">
         <section class="sr-catalog-hero">
             <div class="sr-catalog-hero-copy">
-                <span>@lang('ecommerce::ecommerce.sr_catalog_eyebrow')</span>
+                <span>{{ config('app.brand') === 'taqa360' ? __('ecommerce::ecommerce.sr_catalog_eyebrow') : __('ecommerce::ecommerce.hulool_sr_catalog_eyebrow') }}</span>
                 <h1>@lang('ecommerce::ecommerce.sr_catalog_title')</h1>
-                <p>@lang('ecommerce::ecommerce.sr_catalog_intro')</p>
+                <p>{{ config('app.brand') === 'taqa360' ? __('ecommerce::ecommerce.sr_catalog_intro') : __('ecommerce::ecommerce.hulool_sr_catalog_intro') }}</p>
             </div>
             <div class="sr-catalog-hero-art" aria-hidden="true">
-                <i class="fa fa-sun-o"></i>
+                <i class="fa {{ config('app.brand') === 'taqa360' ? 'fa-sun-o' : 'fa-graduation-cap' }}"></i>
             </div>
         </section>
 
@@ -318,7 +321,7 @@
             <div class="sr-catalog-section-heading">
                 <div>
                     <h2 id="sr-catalog-heading">@lang('ecommerce::ecommerce.sr_catalog_title')</h2>
-                    <p>@lang('ecommerce::ecommerce.sr_catalog_intro')</p>
+                    <p>{{ config('app.brand') === 'taqa360' ? __('ecommerce::ecommerce.sr_catalog_intro') : __('ecommerce::ecommerce.hulool_sr_catalog_intro') }}</p>
                 </div>
                 <label class="sr-catalog-search">
                     <i class="fa fa-search" aria-hidden="true"></i>
@@ -343,6 +346,7 @@
         const serviceDetailsUrl = @json(route('service-requests.catalog', [], false));
         const formUrl = @json(route('service-requests.create', [], false));
         const locale = @json(app()->getLocale());
+        const serviceIconClass = @json(config('app.brand') === 'taqa360' ? 'fa-bolt' : 'fa-graduation-cap');
         const messages = {
             loadError: @json(__('ecommerce::ecommerce.sr_catalog_load_error')),
             empty: @json(__('ecommerce::ecommerce.sr_catalog_empty')),
@@ -391,7 +395,7 @@
             top.className = 'sr-service-card-top';
             const icon = document.createElement('span');
             icon.className = 'sr-service-icon';
-            icon.innerHTML = '<i class="fa fa-bolt" aria-hidden="true"></i>';
+            icon.innerHTML = '<i class="fa ' + serviceIconClass + '" aria-hidden="true"></i>';
             const badge = document.createElement('span');
             badge.className = 'sr-service-availability';
             badge.textContent = messages.available;
@@ -456,11 +460,11 @@
                 services = result.data.services.map(function(service) {
                     return { ...service, card: createCard(service) };
                 });
-                search.disabled = false;
                 if (!services.length) {
                     showState(messages.empty, false);
                     return;
                 }
+                search.disabled = false;
                 renderCards();
             } catch (error) {
                 showState(messages.loadError, true);

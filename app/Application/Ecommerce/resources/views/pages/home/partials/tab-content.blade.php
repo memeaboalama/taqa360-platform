@@ -6,10 +6,10 @@
                 <a href="{{ route('product.show', $product->id) }}"
                    up-target=".main-body"
                    up-preload>
-                    <img src="{{ $product->image_path ?? asset('assets/images/ecommerce/Product/1.jpg') }}"
+                    <img src="{{ $product->image_path ?: asset($platformBrand['logo']) }}"
                          class="img-fluid"
                          alt="{{ $product->title }}"
-                         onerror="this.src='{{ asset('assets/images/ecommerce/Product/1.jpg') }}'">
+                         onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                 </a>
                 <div>
                     <a href="#"

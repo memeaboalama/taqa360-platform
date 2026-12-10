@@ -42,6 +42,52 @@
             display: flex;
         }
 
+        .hero--background-slides .hero-slide {
+            position: relative;
+            isolation: isolate;
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+        }
+
+        .hero--background-slides .hero-slide::before {
+            position: absolute;
+            z-index: -1;
+            inset: 0;
+            background: linear-gradient(to left, rgba(255, 255, 255, .96) 0%, rgba(255, 255, 255, .82) 34%, rgba(255, 255, 255, .06) 78%);
+            content: "";
+        }
+
+        html[dir="ltr"] .hero--background-slides .hero-slide::before {
+            background: linear-gradient(to right, rgba(255, 255, 255, .96) 0%, rgba(255, 255, 255, .82) 34%, rgba(255, 255, 255, .06) 78%);
+        }
+
+        .hero--background-slides .hero-content {
+            position: relative;
+            z-index: 1;
+            width: 42%;
+        }
+
+        .hero--background-slides .hero-images {
+            position: absolute;
+            z-index: 2;
+            inset-inline: 0;
+            bottom: 12px;
+            width: 100%;
+            height: auto;
+            min-height: 0;
+            gap: 0;
+            pointer-events: none;
+        }
+
+        .hero--background-slides .hero-gallery {
+            display: none;
+        }
+
+        .hero--background-slides .hero-pagination {
+            pointer-events: auto;
+        }
+
         html[dir="ltr"] .hero-slide {
             direction: ltr;
         }
@@ -351,7 +397,8 @@
         }
 
         .promo {
-            height: 160px;
+            height: auto;
+            aspect-ratio: 1433 / 526;
             border-radius: 8px;
             overflow: hidden;
             position: relative;
@@ -365,12 +412,21 @@
             background-position: center
         }
 
+        @media (min-width: 801px) {
+            .promo.ad-responsive-bg {
+                background-size: contain;
+                background-position: center;
+                background-repeat: no-repeat;
+                background-color: #f5f6f8;
+            }
+        }
+
         .promo-content {
             position: relative;
             z-index: 1;
             width: 55%;
-            color: #fff;
-            text-shadow: 0 1px 4px rgba(0, 0, 0, .65)
+            color: #111;
+            text-shadow: none
         }
 
         .promo h3 {
@@ -498,6 +554,12 @@
         .rating span {
             color: #777;
             margin-inline-start: 4px
+        }
+
+        .rating .rating-empty {
+            direction: inherit;
+            unicode-bidi: plaintext;
+            text-align: start;
         }
 
         .price {
@@ -1245,6 +1307,14 @@
                 text-align: center;
             }
 
+            .hero--background-slides .hero-content {
+                width: 100%;
+            }
+
+            .hero--background-slides .hero-slide::before {
+                background: rgba(255, 255, 255, .76);
+            }
+
             .hero h1 {
                 font-size: 19px;
             }
@@ -1320,7 +1390,8 @@
 
         @media(max-width:800px) {
             .promo {
-                height: 128px
+                height: 128px;
+                aspect-ratio: auto
             }
         }
 
@@ -1457,10 +1528,10 @@
             }
             return $value ?: $fallback;
         };
-        $image = static function ($value, $fallback = 'assets/ecommerce/images/slider/4.webp') {
-            return $value ?: asset($fallback);
+        $image = static function ($value, $fallback = null) use ($platformBrand) {
+            return $value ?: ($fallback ?: asset($platformBrand['logo']));
         };
-        $bannerBackgroundStyle = static function ($banner, $fallback = 'assets/ecommerce/images/slider/4.webp') use ($image) {
+        $bannerBackgroundStyle = static function ($banner, $fallback = null) use ($image) {
             $desktop = $image($banner->desktop_image_url ?? ($banner->image_desktop ?? null), $fallback);
             $tablet = $image($banner->tablet_image_url ?? null, $desktop);
             $mobile = $image($banner->mobile_image_url ?? null, $desktop);
@@ -1487,7 +1558,7 @@
                     if (is_array($slide)) {
                         $slide = (object) $slide;
                     }
-                    $defaultImg = asset('assets/ecommerce/images/slider/4.webp');
+                    $defaultImg = asset($platformBrand['logo']);
                     $resolveImage = function (string $device) use ($slide) {
                         $image = method_exists($slide, 'getImageUrl')
                             ? $slide->getImageUrl($device)
@@ -1520,14 +1591,14 @@
                         'localized_title' => __('ecommerce::ecommerce.home_hero_title', [], $currentLocale),
                         'localized_subtitle' => __('ecommerce::ecommerce.home_hero_subtitle', [], $currentLocale),
                         'click_url' => '#products',
-                        'resolved_image' => asset('assets/ecommerce/images/slider/4.webp'),
+                        'resolved_image' => asset($platformBrand['logo']),
                     ],
                 ]);
             }
         @endphp
 
         @if ($heroSlides->isNotEmpty())
-            <section class="hero" id="hero-slider" aria-label="@lang('ecommerce::ecommerce.home_hero_aria')"
+            <section class="hero {{ config('app.brand') === 'huloolcom' ? 'hero--background-slides' : '' }}" id="hero-slider" aria-label="@lang('ecommerce::ecommerce.home_hero_aria')"
                 @if (!empty($mainSliderBackground)) style="background-image: url('{{ $mainSliderBackground }}'); background-size: cover; background-position: center;" @endif>
                 @foreach ($heroSlides as $idx => $slide)
                     @php
@@ -1537,7 +1608,8 @@
                         );
                         $buttonText = data_get($slide, "click_action.button_text.{$currentLocale}");
                     @endphp
-                    <div class="hero-slide {{ $idx === 0 ? 'active' : '' }}" data-slide="{{ $idx }}">
+                    <div class="hero-slide {{ $idx === 0 ? 'active' : '' }}" data-slide="{{ $idx }}"
+                        @if (config('app.brand') === 'huloolcom') style="background-image: url('{{ $slide->resolved_image }}')" @endif>
                         <div class="hero-content">
                             <h1>{{ $slide->localized_title ?: __('ecommerce::ecommerce.home_hero_title', [], $currentLocale) }}
                             </h1>
@@ -1566,7 +1638,7 @@
                                 @foreach ($galleryIndexes as $galleryIndex)
                                     @php
                                         $gallerySlide = $heroSlides[$galleryIndex];
-                                        $galleryImage = $gallerySlide->resolved_image ?? asset('assets/ecommerce/images/slider/4.webp');
+                                        $galleryImage = $gallerySlide->resolved_image ?: asset($platformBrand['logo']);
                                         $galleryLabel = $gallerySlide->localized_title ?? __('ecommerce::ecommerce.home_hero_title', [], $currentLocale);
                                         $galleryAlt = is_object($gallerySlide) && method_exists($gallerySlide, 'getAltText')
                                             ? $gallerySlide->getAltText($currentLocale)
@@ -1804,9 +1876,10 @@
                             );
                             $branch = collect($merchant->branches ?? [])->first();
                             $cover = $branch->cover ?? ($branch->cover_image ?? null);
+                            $hasCover = filled($cover);
                         @endphp
                         <article class="store-card">
-                            <div class="store-cover" style="background-image:url('{{ $image($cover) }}')">
+                            <div class="store-cover" style="background-image:url('{{ $image($cover) }}'); @if(!$hasCover) background-size:contain; background-repeat:no-repeat; background-color:#f7f8fa; @endif">
                                 @if (($merchant->status ?? null) === 'active')
                                     <span class="trusted-badge">@lang('ecommerce::ecommerce.verified_seller')
                                         ✓</span>
@@ -1870,7 +1943,7 @@
                                     <img class="news-card-img" src="{{ $newsImage }}" alt="{{ $newsTitle }}" loading="lazy">
                                 </picture>
                             @else
-                                <img class="news-card-img" src="{{ asset('assets/ecommerce/images/slider/4.webp') }}"
+                                <img class="news-card-img" src="{{ asset($platformBrand['logo']) }}"
                                     alt="{{ $newsTitle }}" loading="lazy">
                             @endif
                             <div class="news-card-body">

@@ -380,7 +380,11 @@
                 </div>
                 <div class="info-item">
                     <div class="label">@lang('ecommerce::ecommerce.expected_budget')</div>
-                    <div class="value">{{ number_format($serviceRequest->budget ?? 0, 2) }} SAR</div>
+                    <div class="value">
+                        {{ $serviceRequest->budget_mode === 'quote'
+                            ? __('ecommerce::ecommerce.sr_budget_quote')
+                            : number_format($serviceRequest->budget ?? 0, 2) . ' SAR' }}
+                    </div>
                 </div>
                 @if(!is_null($serviceRequest->agreed_amount))
                     <div class="info-item">
@@ -403,10 +407,10 @@
                             <div class="value">{{ $educationLevels[$serviceRequest->education_level] ?? $serviceRequest->education_level }}</div>
                         </div>
                     @endif
-                    @if($serviceRequest->academicMajor)
+                    @if($serviceRequest->academicMajor || $serviceRequest->academic_major_other)
                         <div class="info-item">
                             <div class="label">@lang('ecommerce::ecommerce.academic_major')</div>
-                            <div class="value">{{ $serviceRequest->academicMajor->name }}</div>
+                            <div class="value">{{ $serviceRequest->academicMajor?->name ?: $serviceRequest->academic_major_other }}</div>
                         </div>
                     @endif
                 @else

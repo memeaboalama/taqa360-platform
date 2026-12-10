@@ -30,7 +30,9 @@ class All extends DataTableComponent
 
     public function builder(): Builder
     {
-        return $this->notificationRepository->builder(order: 'desc');
+        return NotificationNew::query()
+            ->with('admin')
+            ->orderByDesc('id');
     }
 
     public function columns(): array
@@ -47,14 +49,15 @@ class All extends DataTableComponent
 
             Column::make(__('admin::home.Send Name'), 'id')
             ->format(function ($value, $row, Column $column) {
-                echo $row?->admin?->name;
+                echo e($row?->admin?->name ?? '-');
             })
                 ->sortable()
                 ->searchable(),
 
             Column::make(__('admin::home.notification_push_status'), 'delivery_status')
                 ->format(function ($value) {
-                    return __('admin::home.notification_statuses.' . $value);
+                    $status = is_string($value) && $value !== '' ? $value : NotificationNew::DELIVERY_UNKNOWN;
+                    return __('admin::home.notification_statuses.' . $status);
                 })
                 ->sortable(),
 

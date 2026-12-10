@@ -51,6 +51,8 @@
                         </button>
                     </div>
                 </form>
+
+                @include('driver::pages.profile.partials.verification-files', compact('verificationFiles'))
             </div>
         </div>
     </div>

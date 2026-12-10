@@ -246,7 +246,7 @@ class CartController extends Controller
                 if (is_object($title)) {
                     $title = $fallbackTitle;
                 }
-                $image = !empty($item?->image_path) ? $item->image_path : asset('assets/ecommerce/images/Product/1.jpg');
+                $image = !empty($item?->image_path) ? $item->image_path : asset(config('brand.brands.' . config('app.brand') . '.logo'));
 
 return [
             'item_id' => (int) $cartItem->item_id,

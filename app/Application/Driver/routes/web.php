@@ -60,7 +60,6 @@ use Application\Driver\Controllers\Finance\Reports\Orders\OrderReportController;
                 ->name('welcome');
 
             Route::get('/file', [FileController::class, 'getFilePage'])
-                ->middleware('driver.redirect')
                 ->name('file');
 
             Route::get('/forget-password', [PasswordController::class, 'forgetPassword'])

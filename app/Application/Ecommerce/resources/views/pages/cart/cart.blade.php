@@ -108,7 +108,7 @@
                             data-qty="{{ $item->qty }}">
                             <td>
                                 <a class="cart-product" href="{{ route('product.show', $item->item_id) }}">
-                                    <img src="{{ !empty($item->item?->image_path) ? $item->item->image_path : asset('assets/images/pro/c1.jpg') }}"
+                                    <img src="{{ !empty($item->item?->image_path) ? $item->item->image_path : asset($platformBrand['logo']) }}"
                                          alt="{{ $item->item?->title ?? 'Product' }}">
                                     <span>
                                         <strong>{{ $item->item?->title ?? 'Product' }}</strong>

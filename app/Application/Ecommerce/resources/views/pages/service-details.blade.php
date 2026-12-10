@@ -338,9 +338,12 @@
         }
 
         .sr-detail-page {
+            --detail-primary: var(--platform-primary-color);
+            --detail-primary-hover: var(--platform-primary-hover-color);
+            --detail-primary-rgb: var(--brand-primary-rgb);
             min-height: 70vh;
             padding: 22px 0 52px;
-            background: #f3f6fa;
+            background: color-mix(in srgb, var(--detail-primary) 4%, #fff);
         }
 
         .sr-detail-page > .container {
@@ -357,7 +360,7 @@
         }
 
         .sr-detail-breadcrumbs a {
-            color: #397bb2;
+            color: var(--detail-primary-hover);
             font-weight: 700;
             text-decoration: none;
         }
@@ -396,7 +399,7 @@
             align-items: flex-start;
             gap: 18px;
             padding: 24px;
-            background: linear-gradient(115deg, #eaf3fa, #fff 78%);
+            background: linear-gradient(115deg, rgba(var(--detail-primary-rgb), .11), #fff 78%);
         }
 
         .sr-detail-icon,
@@ -407,8 +410,8 @@
             width: 48px;
             height: 48px;
             border-radius: 13px;
-            background: #dcecf7;
-            color: #347bb2;
+            background: rgba(var(--detail-primary-rgb), .12);
+            color: var(--detail-primary);
             font-size: 21px;
         }
 
@@ -417,7 +420,7 @@
         }
 
         .sr-detail-category {
-            color: #397bb2;
+            color: var(--detail-primary-hover);
             font-size: 11px;
             font-weight: 800;
         }
@@ -500,7 +503,7 @@
         }
 
         .sr-detail-list li::marker {
-            color: #347bb2;
+            color: var(--detail-primary);
         }
 
         .sr-detail-list.is-muted li::marker {
@@ -597,7 +600,7 @@
         }
 
         .sr-detail-flow > div > span {
-            color: #397bb2;
+            color: var(--detail-primary-hover);
             font-size: 17px;
         }
 
@@ -651,9 +654,9 @@
             min-height: 44px;
             margin-top: 13px;
             padding: 10px 14px;
-            border: 1px solid #347bb2;
+            border: 1px solid var(--detail-primary);
             border-radius: 9px;
-            background: #347bb2;
+            background: var(--detail-primary);
             color: #fff;
             font-size: 12px;
             font-weight: 800;
@@ -662,8 +665,8 @@
         }
 
         .sr-detail-request-button:hover {
-            border-color: #28699b;
-            background: #28699b;
+            border-color: var(--detail-primary-hover);
+            background: var(--detail-primary-hover);
             color: #fff;
         }
 

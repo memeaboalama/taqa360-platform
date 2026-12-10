@@ -1419,7 +1419,7 @@
                                     <div class="order-detail-items">
                                         @foreach($order->orderItems as $item)
                                             <article class="order-detail-item">
-                                                <img src="{{ $item->item?->image_path ?? asset('assets/images/pro/b1.jpg') }}" alt="{{ $item->item_name ?? $item->item?->title ?? __('ecommerce::ecommerce.product_label') }}">
+                                                <img src="{{ $item->item?->image_path ?: asset($platformBrand['logo']) }}" alt="{{ $item->item_name ?? $item->item?->title ?? __('ecommerce::ecommerce.product_label') }}">
                                                 <div>
                                                     <p class="order-detail-item-name">{{ $item->item_name ?? $item->item?->title ?? __('ecommerce::ecommerce.product_label') }}</p>
                                                     <span class="order-detail-item-meta">@lang('ecommerce::ecommerce.quantity'): {{ $item->qty }}</span>

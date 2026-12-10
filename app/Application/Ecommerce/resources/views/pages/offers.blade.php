@@ -2,7 +2,7 @@
 
 @php
     $title = static fn($value) => is_array($value) ? ($value[app()->getLocale()] ?? $value['en'] ?? reset($value)) : ($value ?: '');
-    $image = static fn($value) => $value ?: asset('assets/images/pro/1.jpg');
+    $image = static fn($value) => $value ?: asset($platformBrand['logo']);
     $currencySymbol = \App\Domain\AppBase\Models\Setting\Currency::symbol();
 @endphp
 

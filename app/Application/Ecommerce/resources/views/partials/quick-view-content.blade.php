@@ -13,10 +13,10 @@
                 }
             @endphp
             @if($hasImages)
-                <img src="{{ $firstImage ?? asset('assets/images/pro/9.jpg') }}"
+                <img src="{{ $firstImage ?: asset($platformBrand['logo']) }}"
                      class="img-fluid" alt="{{ $product->title }}">
             @else
-                <img src="{{ $product->image_path ?? asset('assets/images/pro/9.jpg') }}"
+                <img src="{{ $product->image_path ?: asset($platformBrand['logo']) }}"
                      class="img-fluid" alt="{{ $product->title }}">
             @endif
         </div>

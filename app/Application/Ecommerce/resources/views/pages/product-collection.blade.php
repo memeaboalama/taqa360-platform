@@ -182,7 +182,7 @@
                         </div>
                         <a class="collection-product-image-link" href="{{ route('product.static', $product->id) }}">
                             <img class="collection-product-image"
-                                 src="{{ $product->image_path ?: ($product->image ?: asset('assets/ecommerce/images/slider/4.webp')) }}"
+                                 src="{{ $product->image_path ?: ($product->image ?: asset($platformBrand['logo'])) }}"
                                  alt="{{ $productTitle }}" loading="lazy">
                         </a>
                         @if(!$product->isInStock())

@@ -13,8 +13,8 @@ class EducationalListRequestResource extends JsonResource
         $brandFields = config('app.brand') === 'huloolcom'
             ? [
                 'educationLevel' => $this->education_level,
-                'academicMajor' => $this->academicMajor?->name,
-                'subject' => $this->academicMajor?->name ?? '',
+                'academicMajor' => $this->academicMajor?->name ?? $this->academic_major_other,
+                'subject' => $this->academicMajor?->name ?? $this->academic_major_other ?? '',
             ]
             : [
                 'projectSiteType' => $this->project_site_type,
@@ -25,6 +25,7 @@ class EducationalListRequestResource extends JsonResource
             'id' => $this->uuid,
             'code' => '#'. $this->id,
             'title' => $this->title,
+            'requesterId' => (string) $this->requester_id,
             'requesterName' => $this->requester->name,
             'serviceType' => $serviceType,
             'serviceId' => $this->whenLoaded('service', fn () => $this->service?->uuid),
@@ -35,6 +36,7 @@ class EducationalListRequestResource extends JsonResource
             'budget' => $this->project?->budget !== null
                 ? (float) $this->project->budget
                 : ($this->budget !== null ? (float) $this->budget : null),
+            'budgetMode' => $this->budget_mode,
             'dedline' => $this->project?->deadline?->toDateString(),
             'project' => $this->whenLoaded('project', function () {
                 return [

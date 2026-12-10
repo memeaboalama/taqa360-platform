@@ -38,7 +38,7 @@ return [
     'images' => 'صور المنتج',
     'main_image' => 'الصورة الرئيسية',
     'additional_images' => 'صور إضافية',
-    'images_hint' => 'صور JPG أو PNG أو GIF أو SVG، بحد أقصى 2 ميجابايت للصورة.',
+    'images_hint' => 'الحجم الموصى به: 800 × 800 بكسل (صورة مربعة). JPG أو PNG أو GIF أو SVG، بحد أقصى 2 ميجابايت للصورة.',
     'prices' => 'أسعار أنواع الخدمات',
     'specification_file' => 'ملف المواصفات (PDF)',
     'file_hint' => 'ملف PDF بحد أقصى 10 ميجابايت.',

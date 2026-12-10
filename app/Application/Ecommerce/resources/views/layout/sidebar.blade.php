@@ -46,7 +46,7 @@
                                     data-quick-view="{{ route('quick-view', $product->id) }}"
                                     up-follow="false">
                                     <img class="img-fluid"
-                                        src="{{ $product->image_path ?? 'assets/images/ecommerce/Product/1.jpg' }}"
+                                        src="{{ $product->image_path ?: asset($platformBrand['logo']) }}"
                                         alt="{{ $product->title }}">
                                 </a>
                                 <div class="media-body align-self-center" @if($isRTL) style="margin-right: 10px;" @endif>
@@ -78,7 +78,7 @@
                                     data-quick-view="{{ route('quick-view', $product->id) }}"
                                     up-follow="false">
                                     <img class="img-fluid"
-                                        src="{{ $product->image_path ?? 'assets/images/ecommerce/Product/1.jpg' }}"
+                                        src="{{ $product->image_path ?: asset($platformBrand['logo']) }}"
                                         alt="{{ $product->title }}">
                                 </a>
                                 <div class="media-body align-self-center" @if($isRTL) style="margin-right: 10px;" @endif>
@@ -114,7 +114,7 @@
                         @if($banner->tablet_image_url)
                             <source media="(max-width: 1024px)" srcset="{{ $banner->tablet_image_url }}">
                         @endif
-                        <img src="{{ $banner->desktop_image_url ?: asset('assets/images/ecommerce/Side-banner/1.png') }}"
+                        <img src="{{ $banner->desktop_image_url ?: asset($platformBrand['logo']) }}"
                             class="bg-img bg-bottom" alt="{{ $banner->localized_title }}">
                     </picture>
                     <div class="side-banner-text">
@@ -129,7 +129,7 @@
                 @endif
             @else
                 <div class="side-banner">
-                    <img src="{{ asset('assets/images/ecommerce/Side-banner/1.png') }}" class="bg-img bg-bottom" alt="">
+                    <img src="{{ asset($platformBrand['logo']) }}" class="bg-img bg-bottom" alt="">
                     <div class="side-banner-text">
                         <h6>@lang('ecommerce::ecommerce.sidebar.discount_offer')</h6>
                         <h4>@lang('ecommerce::ecommerce.sidebar.latest_tools')</h4>
@@ -153,7 +153,7 @@
                                     data-quick-view="{{ route('quick-view', $product->id) }}"
                                     up-follow="false">
                                         <img class="img-fluid"
-                                            src="{{ $product->image_path ?? 'assets/images/ecommerce/Product/1.jpg' }}"
+                                            src="{{ $product->image_path ?: asset($platformBrand['logo']) }}"
                                             alt="{{ $product->title }}">
                                     </a>
                                     <div class="media-body align-self-center" @if($isRTL) style="margin-right: 10px;" @endif>
@@ -190,7 +190,7 @@
                         @if($banner2->tablet_image_url)
                             <source media="(max-width: 1024px)" srcset="{{ $banner2->tablet_image_url }}">
                         @endif
-                        <img src="{{ $banner2->desktop_image_url ?: asset('assets/images/ecommerce/Side-banner/1.png') }}"
+                        <img src="{{ $banner2->desktop_image_url ?: asset($platformBrand['logo']) }}"
                             class="bg-img bg-bottom" alt="{{ $banner2->localized_title }}">
                     </picture>
                     <div class="side-banner-text">
@@ -205,7 +205,7 @@
                 @endif
             @else
                 <div class="side-banner">
-                    <img src="{{ asset('assets/images/ecommerce/Side-banner/1.png') }}" class="bg-img bg-bottom" alt="">
+                    <img src="{{ asset($platformBrand['logo']) }}" class="bg-img bg-bottom" alt="">
                     <div class="side-banner-text">
                         <h6>@lang('ecommerce::ecommerce.sidebar.discount_offer')</h6>
                         <h4>@lang('ecommerce::ecommerce.sidebar.latest_tools')</h4>

@@ -524,8 +524,8 @@ class FetchHomeDataAction
         $banners = collect();
         for ($i = 1; $i <= $count; $i++) {
             $banners->push((object)[
-                'desktop_image_url' => "https://via.placeholder.com/1200x400/0066cc/ffffff?text=Banner+{$i}",
-                'mobile_image_url' => "https://via.placeholder.com/600x300/0066cc/ffffff?text=Banner+{$i}",
+                'desktop_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
+                'mobile_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
                 'localized_title' => "Default Banner {$i}",
                 'localized_subtitle' => "Click to explore our products",
                 'click_url' => '#',
@@ -568,9 +568,9 @@ class FetchHomeDataAction
                     'ar' => 'اكتشف منظومة الألواح الشمسية ومعدات الطاقة بتقنية عالية الجودة بأفضل الأسعار والضمان',
                     'en' => 'Discover high-quality solar panel systems and energy equipment with the best warranty',
                 ],
-                'desktop_image_url' => asset('assets/ecommerce/images/slider/4.webp'),
-                'tablet_image_url' => asset('assets/ecommerce/images/slider/4.webp'),
-                'mobile_image_url' => asset('assets/ecommerce/images/slider/4.webp'),
+                'desktop_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
+                'tablet_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
+                'mobile_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
                 'click_url' => '#products',
             ],
             [
@@ -582,9 +582,9 @@ class FetchHomeDataAction
                     'ar' => 'أنظمة شمسية متطورة وكفاءة عالية وتوفير مستمر للطاقة لمنزلك ومنشأتك',
                     'en' => 'Advanced solar systems with high efficiency and continuous savings for your home & facility',
                 ],
-                'desktop_image_url' => asset('assets/ecommerce/images/slider/4.webp'),
-                'tablet_image_url' => asset('assets/ecommerce/images/slider/4.webp'),
-                'mobile_image_url' => asset('assets/ecommerce/images/slider/4.webp'),
+                'desktop_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
+                'tablet_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
+                'mobile_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
                 'click_url' => '#products',
             ],
             [
@@ -596,9 +596,9 @@ class FetchHomeDataAction
                     'ar' => 'فريق معتمد يقدم لك خدمات التصميم والتوريد والتركيب والصيانة بأعلى المعايير',
                     'en' => 'Certified team offering design, supply, installation and maintenance with top standards',
                 ],
-                'desktop_image_url' => asset('assets/ecommerce/images/slider/4.webp'),
-                'tablet_image_url' => asset('assets/ecommerce/images/slider/4.webp'),
-                'mobile_image_url' => asset('assets/ecommerce/images/slider/4.webp'),
+                'desktop_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
+                'tablet_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
+                'mobile_image_url' => asset(config('brand.brands.' . config('app.brand') . '.logo')),
                 'click_url' => '#products',
             ],
         ];

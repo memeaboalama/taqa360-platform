@@ -30,6 +30,7 @@ class CreateEducationalRequestAction
             $brandFields = config('app.brand') === 'huloolcom'
                 ? [
                     'academic_major_id' => $this->resolveAcademicMajorId($data['academic_major_id'] ?? null),
+                    'academic_major_other' => $data['academic_major_other'] ?? null,
                     'education_level' => $data['education_level'] ?? 'Bachelor',
                 ]
                 : [
@@ -58,6 +59,7 @@ class CreateEducationalRequestAction
                 'description'       => $data['description'],
                 'type'              => $data['type'] ?? EducationalRequestType::GENERAL->value,
                 'budget'            => $data['budget'] ?? null,
+                'budget_mode'       => $data['budget_mode'] ?? null,
                 'urgency_level'     => $data['urgency_level'] ?? 'normal',
                 'additional_notes'  => $data['additional_notes'] ?? null,
             ] + $brandFields);
@@ -77,7 +79,7 @@ class CreateEducationalRequestAction
 
     private function resolveAcademicMajorId(mixed $majorReference): ?int
     {
-        if ($majorReference === null || $majorReference === '') {
+        if ($majorReference === null || $majorReference === '' || $majorReference === 'other') {
             return null;
         }
 

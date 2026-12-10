@@ -97,8 +97,8 @@
                             <input type="file" id="ads-content-image-desktop" class="form-control form-control-sm @error('image_desktop') is-invalid @enderror" accept="image/*" data-property="image_desktop">
                             @if($placement && ($placement->settings['display']['devices']['desktop']['enabled'] ?? false) && ($placement->settings['display']['devices']['desktop']['width'] ?? null) && ($placement->settings['display']['devices']['desktop']['height'] ?? null))
                                 <span class="form-text text-muted d-block mt-1">
-                                    {{ $placement->key === 'home_hero_slider' ? __('admin::lang.Recommended Image Dimensions') : __('admin::lang.Required Image Dimensions') }}
-                                    {{ $placement->settings['display']['devices']['desktop']['width'] }}x{{ $placement->settings['display']['devices']['desktop']['height'] }} px
+                                    {{ in_array($placement->key, ['home_hero_slider', 'home_featured_grid'], true) ? __('admin::lang.Recommended Image Dimensions') : __('admin::lang.Required Image Dimensions') }}
+                                        {{ $placement->key === 'home_featured_grid' ? '1433x526' : $placement->settings['display']['devices']['desktop']['width'] . 'x' . $placement->settings['display']['devices']['desktop']['height'] }} px
                                 </span>
                             @endif
                             @error('image_desktop') <small class="text-danger">{{ $message }}</small> @enderror

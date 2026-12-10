@@ -103,7 +103,7 @@
                     @foreach($relatedProducts as $item)
                         @php $isRelatedFavorite = isset($relatedFavoriteIds[$item->id]); @endphp
                         <article class="product-box">
-                            <a class="img" href="{{ route('product.static', $item->id) }}"><img src="{{ $item->image_path ?? asset('assets/ecommerce/images/default-product.png') }}" alt="{{ $item->title }}"></a>
+                            <a class="img" href="{{ route('product.static', $item->id) }}"><img src="{{ $item->image_path ?: asset($platformBrand['logo']) }}" alt="{{ $item->title }}"></a>
                             @include('ecommerce::partials.product.rating', ['product' => $item])
                             <h4><a href="{{ route('product.static', $item->id) }}" style="color:inherit;text-decoration:none">{{ $item->title }}</a></h4>
                             <div class="related-actions">

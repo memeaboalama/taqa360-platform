@@ -633,6 +633,7 @@ return [
     'Description' => 'الوصف',
     'Contact Information' => 'معلومات الاتصال',
     'Phone Number' => 'رقم الهاتف',
+    'Second Phone Number' => 'رقم الهاتف الثاني',
     'Email Address' => 'البريد الإلكتروني',
     'Address' => 'العنوان',
     'Social Media' => 'وسائل التواصل الاجتماعي',

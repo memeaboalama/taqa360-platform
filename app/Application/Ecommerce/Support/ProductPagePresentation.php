@@ -31,7 +31,7 @@ class ProductPagePresentation
             $product->files->where('collection_name', 'item_additional_image')->pluck('url')
         )->filter(fn ($url) => self::safeUrl($url))->unique()->values();
         if ($images->isEmpty()) {
-            $images->push(asset('assets/ecommerce/images/product-placeholder.svg'));
+            $images->push(asset(config('brand.brands.' . config('app.brand') . '.logo')));
         }
 
         return [

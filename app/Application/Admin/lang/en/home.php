@@ -204,6 +204,8 @@ return [
     "YoucanonlyorderfromonerestaurantWithOneService." => "Sorry! You can only order from one restaurant and same service type.",
     "theorderislessthantheminimumprice" => "the order is less than the minimum  price",
     "The distance between you and the store is greater than the permitted distance, which is:" => "The distance between you and the store is greater than the permitted distance, which is:",
+    "delivery_location_required" => "Please select a delivery location on the map to complete your order.",
+    "delivery_fee_settings_missing" => "Delivery fees cannot be calculated right now. Please try again later or contact support.",
     "Terms & Conditions" => "Terms & Conditions",
     "Terms & Conditions in English" => "Terms & Conditions in English",
     "Terms & Conditions in Arabic" => "Terms & Conditions in Arabic",

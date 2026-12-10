@@ -37,8 +37,8 @@ class EducationalRequestResource extends JsonResource
             'code' => '#'. $this->id,
             'title' => $this->title,
             'description' => $this->description,
-            'subject' => $this->academicMajor?->name ?? '',
-            'academicMajor' => $this->academicMajor?->name,
+            'subject' => $this->academicMajor?->name ?? $this->academic_major_other ?? '',
+            'academicMajor' => $this->academicMajor?->name ?? $this->academic_major_other,
             'educationLevel' => $this->education_level,
 
             'requester' => $this->whenLoaded('requester', function () {
@@ -64,6 +64,7 @@ class EducationalRequestResource extends JsonResource
             'budget' => $this->project?->budget !== null
                 ? (float) $this->project->budget
                 : ($this->budget !== null ? (float) $this->budget : null),
+            'budgetMode' => $this->budget_mode,
 
             'urgencyLevel' => $this->urgency_level,
             'pricingType' => (is_object($this->type) ? $this->type->value : (string) $this->type) === 'hourly'

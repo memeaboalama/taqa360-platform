@@ -9,10 +9,10 @@
                            up-target=".main-content"
                            up-history="true"
                            up-preload>
-                            <img src="{{ $product->image_path ?? asset('assets/images/pro/1.jpg') }}"
+                            <img src="{{ $product->image_path ?: asset($platformBrand['logo']) }}"
                                  class="img-fluid"
                                  alt="{{ $product->title }}"
-                                 onerror="this.src='{{ asset('assets/images/pro/1.jpg') }}'">
+                                 onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                         </a>
                         <div class="product-actions">
                             <a href="#"

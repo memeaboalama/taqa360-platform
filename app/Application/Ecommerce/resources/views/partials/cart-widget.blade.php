@@ -32,7 +32,7 @@
         }
         return $value;
     };
-    $widgetDefaultImg = asset('assets/ecommerce/images/Product/1.jpg');
+    $widgetDefaultImg = asset($platformBrand['logo']);
 @endphp
 
 <div class="hululi-cart{{ $widgetIsRtl ? ' is-rtl' : ' is-ltr' }}" data-cart-widget id="hululi-cart-widget">

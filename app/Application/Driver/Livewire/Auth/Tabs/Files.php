@@ -4,12 +4,12 @@ namespace Application\Driver\Livewire\Auth\Tabs;
 
 use App\Domain\Provider\Actions\Dashboard\Auth\UpdateRegisterDriveFilesAction;
 use App\Domain\Provider\Actions\Dashboard\Auth\FetchSingleDriversRegistersAction;
+use App\Domain\Admin\Actions\Dashboard\Driver\UpdateDriverFilesAction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Component;
 use Livewire\WithFileUploads;
-use Illuminate\Support\Facades\Log;
 use App\Providers\RouteServiceProvider;
 
 class Files extends Component
@@ -22,37 +22,58 @@ class Files extends Component
     public $license_copy_file, $car_copy_file, $residence_permit_copy_file, $iban_copy_file, $car_registration_copy_file;
     public $license_copy_obj, $car_copy_obj, $residence_permit_copy_obj, $iban_copy_obj, $car_registration_copy_obj;
     public $driver, $diskName = 'fileDisk';
+    public bool $isAuthenticatedDriver = false;
 
     public function mount($id, FetchSingleDriversRegistersAction $fetchSingleDriverAction)
     {
-        $this->driver = $fetchSingleDriverAction->handle($id);
-        Log::debug($this->driver);
-        Log::debug($id);
+        $authenticatedDriver = auth('driver')->user();
+        if ($authenticatedDriver) {
+            $this->driver = $authenticatedDriver;
+            $this->isAuthenticatedDriver = true;
+        } else {
+            $this->driver = $fetchSingleDriverAction->handle((int) $id);
+            abort_unless($this->driver, 404);
+        }
+
         $this->fillData($this->driver);
     }
 
     protected function rules(): array
     {
         return [
-            'license_copy' => 'nullable|mimes:jpeg,jpg,png,gif,pdf,xls,csv|max:10240',
-            'car_copy' => 'nullable|mimes:jpeg,jpg,png,gif,pdf,xls,csv|max:10240',
-            'residence_permit_copy' => 'nullable|mimes:jpeg,jpg,png,gif,pdf,xls,csv|max:10240',
-            'iban_copy' => 'nullable|mimes:jpeg,jpg,png,gif,pdf,xls,csv|max:10240',
-            'car_registration_copy' => 'nullable|mimes:jpeg,jpg,png,gif,pdf,xls,csv|max:10240',
+            'license_copy' => 'nullable|mimes:jpeg,jpg,png,gif,webp,pdf,xls,xlsx,csv|max:10240',
+            'car_copy' => 'nullable|mimes:jpeg,jpg,png,gif,webp,pdf,xls,xlsx,csv|max:10240',
+            'residence_permit_copy' => 'nullable|mimes:jpeg,jpg,png,gif,webp,pdf,xls,xlsx,csv|max:10240',
+            'iban_copy' => 'nullable|mimes:jpeg,jpg,png,gif,webp,pdf,xls,xlsx,csv|max:10240',
+            'car_registration_copy' => 'nullable|mimes:jpeg,jpg,png,gif,webp,pdf,xls,xlsx,csv|max:10240',
         ];
     }
 
-    public function updateFiles(UpdateRegisterDriveFilesAction $updateDriverFilesAction)
+    public function updateFiles(
+        UpdateRegisterDriveFilesAction $updateRegisterFilesAction,
+        UpdateDriverFilesAction $updateAuthenticatedDriverFilesAction
+    )
     {
         $data['files'] = $this->validate();
-        DB::beginTransaction();
-        $driver = $updateDriverFilesAction->handle($this->driver->id ,$data);
+        $driver = DB::transaction(function () use (
+            $data,
+            $updateRegisterFilesAction,
+            $updateAuthenticatedDriverFilesAction
+        ) {
+            return $this->isAuthenticatedDriver
+                ? $updateAuthenticatedDriverFilesAction->handle((int) $this->driver->id, $data)
+                : $updateRegisterFilesAction->handle((int) $this->driver->id, $data);
+        });
+        abort_unless($driver, 404);
+
         // Reset temp file properties so Livewire doesn't re-validate expired temp files
         $this->reset(['license_copy', 'car_copy', 'residence_permit_copy', 'iban_copy', 'car_registration_copy']);
         $this->fillData($driver);
-        // $this->alert('success', 'Files Updated Successfully');
-        DB::commit();
-        return redirect(RouteServiceProvider::DRIVER_WELCOME );
+        if ($this->isAuthenticatedDriver) {
+            return redirect()->route('driver:profile')->with('success', 'تم تحديث مستندات التوثيق بنجاح.');
+        }
+
+        return redirect(RouteServiceProvider::DRIVER_WELCOME);
     }
 
     protected function fillData($driver): void

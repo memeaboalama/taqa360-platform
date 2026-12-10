@@ -262,16 +262,16 @@
                                     @if($product->images && count($product->images) > 0)
                                         @foreach($product->images as $image)
                                         <div class="item">
-                                            <img src="{{ $image['image_path'] ?? $product->image_path ?? asset('assets/images/pro/b1.jpg') }}"
+                                            <img src="{{ !empty($image['image_path']) ? $image['image_path'] : ($product->image_path ?: asset($platformBrand['logo'])) }}"
                                                  alt="{{ $product->title }}"
-                                                 onerror="this.src='{{ asset('assets/images/pro/b1.jpg') }}'">
+                                                 onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                                         </div>
                                         @endforeach
                                     @else
                                         <div class="item">
-                                            <img src="{{ $product->image_path ?? asset('assets/images/pro/b1.jpg') }}"
+                                            <img src="{{ $product->image_path ?: asset($platformBrand['logo']) }}"
                                                  alt="{{ $product->title }}"
-                                                 onerror="this.src='{{ asset('assets/images/pro/b1.jpg') }}'">
+                                                 onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                                         </div>
                                         @for($i = 2; $i <= 4; $i++)
                                         <div class="item">
@@ -284,9 +284,9 @@
                                     @if($product->images && count($product->images) > 0)
                                         @foreach($product->images as $image)
                                         <div class="item">
-                                            <img src="{{ $image['image_path'] ?? $product->image_path ?? asset('assets/images/pro/b1.jpg') }}"
+                                            <img src="{{ !empty($image['image_path']) ? $image['image_path'] : ($product->image_path ?: asset($platformBrand['logo'])) }}"
                                                  alt="{{ $product->title }}"
-                                                 onerror="this.src='{{ asset('assets/images/pro/b1.jpg') }}'">
+                                                 onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                                         </div>
                                         @endforeach
                                     @else
@@ -806,10 +806,10 @@
                                 @foreach($relatedProducts as $relatedProduct)
                                 <div class="media d-flex mb-3">
                                     <a href="{{ route('product.show', $relatedProduct->id) }}" up-target=".main-body" up-preload>
-                                        <img class="img-fluid" src="{{ $relatedProduct->image_path ?? asset('assets/images/pro/1.jpg') }}"
+                                        <img class="img-fluid" src="{{ $relatedProduct->image_path ?: asset($platformBrand['logo']) }}"
                                              alt="{{ $relatedProduct->title }}"
                                              style="width: 80px; height: 80px; object-fit: cover;"
-                                             onerror="this.src='{{ asset('assets/images/pro/1.jpg') }}'">
+                                             onerror="this.src='{{ asset($platformBrand['logo']) }}'">
                                     </a>
                                     <div class="media-body align-self-center ms-3">
                                         @include('ecommerce::partials.product.rating', ['product' => $relatedProduct])

@@ -9,8 +9,8 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <tr wire:key>
                         @foreach($rows as $row)
+                    <tr wire:key="notification-row-{{ $row->id }}">
                         <td>{{ $row->id }}</td>
                         <td>{{ $row->title }}</td>
                         <td>{{ $row->admin?->name ?? '-' }}</td>
@@ -20,7 +20,7 @@
                                 <a href="javascript:void(0);" class="btn btn-icon btn-sm btn-info-transparent rounded-pill" title="view" wire:click="$emit('showNotification',{{ $row->id }})"><i class="ri-eye-line"></i></a>
                             </div>
                         </td>
-                        @endforeach
                     </tr>
+                        @endforeach
                     </tbody>
                     </table>

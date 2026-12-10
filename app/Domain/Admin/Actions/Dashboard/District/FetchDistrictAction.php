@@ -17,9 +17,15 @@ class FetchDistrictAction
         $this->distractRepository = $distractRepository;
     }
 
-    public function all(): Collection
+    public function all(?int $cityId = null, bool $includeInactive = false): Collection
     {
-        return $this->distractRepository->all(cols: ['id','title'], condition: ['status'=>StatusEnum::ACTIVE]);
+        if ($cityId !== null) {
+            return $this->distractRepository->getByCityId($cityId, $includeInactive);
+        }
+
+        $conditions = $includeInactive ? [] : ['status' => StatusEnum::ACTIVE];
+
+        return $this->distractRepository->all(cols: ['id', 'title'], condition: $conditions);
     }
 
 

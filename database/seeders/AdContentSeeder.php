@@ -82,10 +82,10 @@ class AdContentSeeder extends Seeder
             }
 
             $selectedProducts = $products->random(min($count, $products->count()));
-            $defaultSliderImg = 'assets/ecommerce/images/slider/4.webp';
+            $defaultSliderImg = config('brand.brands.' . config('app.brand') . '.logo');
 
             foreach ($selectedProducts as $index => $product) {
-                $img = $key === 'home_hero_slider' ? $defaultSliderImg : 'assets/images/ecommerce/Product/1.jpg';
+                $img = $defaultSliderImg;
                 AdBanner::firstOrCreate(
                     [
                         'placement_id' => $placement->id,

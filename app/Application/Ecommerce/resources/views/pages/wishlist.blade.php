@@ -343,7 +343,7 @@
                             if (!$item) continue;
                             $title = is_array($item->title ?? null) ? ($item->title[app()->getLocale()] ?? $item->title['en'] ?? reset($item->title)) : ($item->title ?? __('ecommerce::ecommerce.product_label'));
                             $storeName = $item->merchant->name ?? $item->store_name ?? null;
-                            $fallbackImage = asset('assets/ecommerce/images/pro/1.jpg');
+                            $fallbackImage = asset($platformBrand['logo']);
                             $image = $item->image_path ?: ($item->main_image['image_path'] ?? null) ?: $fallbackImage;
                             if (empty($image)) { $image = $fallbackImage; }
                             $price = (float) ($item->default_price ?? 0);

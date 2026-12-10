@@ -24,12 +24,12 @@ class DriverCustodyLedger
             ->keyBy('driver_id');
 
         $pendingSettlements = DB::table('order_settlements')
-            ->whereIn('status', ['pending_review', 'reviewed'])
-            ->select('driver_id')
-            ->selectRaw('SUM(amount) as pending_settlement_amount')
-            ->groupBy('driver_id')
-            ->get()
-            ->keyBy('driver_id');
+                ->whereIn('status', ['pending_review', 'reviewed'])
+                ->select('driver_id')
+                ->selectRaw('SUM(amount) as pending_settlement_amount')
+                ->groupBy('driver_id')
+                ->get()
+                ->keyBy('driver_id');
 
         $drivers = Driver::query()
             ->when($search, function ($query, $search) {
@@ -97,9 +97,9 @@ class DriverCustodyLedger
             (clone $allMovements)->where('occurred_at', '<=', now()->endOfDay())
         );
         $pendingSettlementAmount = (float) DB::table('order_settlements')
-            ->where('driver_id', $driverId)
-            ->whereIn('status', ['pending_review', 'reviewed'])
-            ->sum('amount');
+                ->where('driver_id', $driverId)
+                ->whereIn('status', ['pending_review', 'reviewed'])
+                ->sum('amount');
         $approvedSettlementAmount = abs((float) (clone $periodMovements)
             ->where('movement_type', 'settlement')
             ->sum('amount'));
@@ -217,16 +217,16 @@ class DriverCustodyLedger
             ->selectRaw("
                 COALESCE(s.driver_id, o.driver_id) as driver_id,
                 p.id as record_id,
-                p.payment_id as movement_number,
+                " . $this->unionText('p.payment_id') . " as movement_number,
                 p.created_at as occurred_at,
-                'collection' as movement_type,
+                " . $this->unionText("'collection'") . " as movement_type,
                 CAST(COALESCE(NULLIF(p.captured, 0), p.amount) AS DECIMAL(12,2)) / 100 as amount,
                 o.id as order_id,
-                o.code as order_code,
+                " . $this->unionText('o.code') . " as order_code,
                 COALESCE(s.batch_id, s.id) as settlement_id,
-                s.status as settlement_status,
-                COALESCE(p.description, p.source_message) as details,
-                'collection' as source_movement_type,
+                " . $this->unionText('s.status') . " as settlement_status,
+                " . $this->unionText('COALESCE(p.description, p.source_message)') . " as details,
+                " . $this->unionText("'collection'") . " as source_movement_type,
                 p.id as source_movement_id
             ");
 
@@ -238,16 +238,16 @@ class DriverCustodyLedger
             ->selectRaw("
                 s.driver_id,
                 s.id as record_id,
-                CONCAT('STL-', s.id) as movement_number,
+                " . $this->unionText("CONCAT('STL-', s.id)") . " as movement_number,
                 COALESCE(s.approved_at, s.updated_at, s.created_at) as occurred_at,
-                'settlement' as movement_type,
+                " . $this->unionText("'settlement'") . " as movement_type,
                 -s.amount as amount,
                 o.id as order_id,
-                o.code as order_code,
+                " . $this->unionText('o.code') . " as order_code,
                 COALESCE(s.batch_id, s.id) as settlement_id,
-                s.status as settlement_status,
-                CONCAT('توريد معتمد: ', s.recipient_name) as details,
-                'settlement' as source_movement_type,
+                " . $this->unionText('s.status') . " as settlement_status,
+                " . $this->unionText("CONCAT('توريد معتمد: ', s.recipient_name)") . " as details,
+                " . $this->unionText("'settlement'") . " as source_movement_type,
                 s.id as source_movement_id
             ");
 
@@ -260,16 +260,16 @@ class DriverCustodyLedger
             ->selectRaw("
                 s.driver_id,
                 c.id as record_id,
-                CONCAT('COR-', c.id) as movement_number,
+                " . $this->unionText("CONCAT('COR-', c.id)") . " as movement_number,
                 c.created_at as occurred_at,
-                'correction' as movement_type,
+                " . $this->unionText("'correction'") . " as movement_type,
                 c.amount as amount,
                 o.id as order_id,
-                o.code as order_code,
+                " . $this->unionText('o.code') . " as order_code,
                 COALESCE(s.batch_id, s.id) as settlement_id,
-                s.status as settlement_status,
-                CONCAT('تصحيح STL-', s.id, ': ', c.reason, ' — ', COALESCE(a.name, '')) as details,
-                'settlement' as source_movement_type,
+                " . $this->unionText('s.status') . " as settlement_status,
+                " . $this->unionText("CONCAT('تصحيح STL-', s.id, ': ', c.reason, ' — ', COALESCE(a.name, ''))") . " as details,
+                " . $this->unionText("'settlement'") . " as source_movement_type,
                 s.id as source_movement_id
             ");
 
@@ -296,19 +296,19 @@ class DriverCustodyLedger
             ->selectRaw("
                 COALESCE(s.driver_id, o.driver_id) as driver_id,
                 c.id as record_id,
-                CONCAT('COR-', c.id) as movement_number,
+                " . $this->unionText("CONCAT('COR-', c.id)") . " as movement_number,
                 c.approved_at as occurred_at,
-                'correction' as movement_type,
+                " . $this->unionText("'correction'") . " as movement_type,
                 CAST(CASE WHEN c.movement_type = 'settlement'
                     THEN -c.adjustment_amount
                     ELSE c.adjustment_amount
                 END AS DECIMAL(12,2)) as amount,
                 o.id as order_id,
-                o.code as order_code,
+                " . $this->unionText('o.code') . " as order_code,
                 COALESCE(s.batch_id, c.settlement_id) as settlement_id,
-                s.status as settlement_status,
-                CONCAT('تصحيح ', c.movement_type, '-', c.movement_id, ': ', c.reason, ' — ', COALESCE(a.name, '')) as details,
-                c.movement_type as source_movement_type,
+                " . $this->unionText('s.status') . " as settlement_status,
+                " . $this->unionText("CONCAT('تصحيح ', c.movement_type, '-', c.movement_id, ': ', c.reason, ' — ', COALESCE(a.name, ''))") . " as details,
+                " . $this->unionText('c.movement_type') . " as source_movement_type,
                 c.movement_id as source_movement_id
             ");
 
@@ -324,19 +324,19 @@ class DriverCustodyLedger
             ->selectRaw("
                 r.driver_id,
                 r.id as record_id,
-                r.refund_payment_id as movement_number,
+                " . $this->unionText('r.refund_payment_id') . " as movement_number,
                 COALESCE(r.executed_at, r.created_at) as occurred_at,
-                'refund' as movement_type,
+                " . $this->unionText("'refund'") . " as movement_type,
                 -r.amount as amount,
                 o.id as order_id,
-                o.code as order_code,
+                " . $this->unionText('o.code') . " as order_code,
                 COALESCE(
                     (SELECT s_batch.batch_id FROM order_settlements s_batch WHERE s_batch.id = r.settlement_id),
                     r.settlement_id
                 ) as settlement_id,
-                (SELECT s.status FROM order_settlements s WHERE s.id = r.settlement_id) as settlement_status,
-                r.note as details,
-                'refund' as source_movement_type,
+                " . $this->unionText('(SELECT s.status FROM order_settlements s WHERE s.id = r.settlement_id)') . " as settlement_status,
+                " . $this->unionText('r.note') . " as details,
+                " . $this->unionText("'refund'") . " as source_movement_type,
                 r.id as source_movement_id
             ");
 
@@ -345,6 +345,11 @@ class DriverCustodyLedger
             ->unionAll($corrections)
             ->unionAll($movementCorrections)
             ->unionAll($refunds);
+    }
+
+    private function unionText(string $expression): string
+    {
+        return "CONVERT(($expression) USING utf8mb4) COLLATE utf8mb4_unicode_ci";
     }
 
     private function balanceFromMovements(Builder $movements): float
