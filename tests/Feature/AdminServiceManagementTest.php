@@ -42,7 +42,15 @@ class AdminServiceManagementTest extends TestCase
         Route::middleware(\Illuminate\Routing\Middleware\SubstituteBindings::class)->group(function () {
             Route::apiResource('/_test/admin/edu/services', \App\Application\Admin\Controllers\Api\Edu\ServiceController::class);
         });
+        Route::prefix('api')->middleware('auth:admin-api')->get('/_test/admin-auth', fn () => response()->json(['ok' => true]));
         app()->setLocale('ar');
+    }
+
+    public function test_unauthenticated_api_requests_return_json_instead_of_redirecting_to_web_login(): void
+    {
+        $this->get('/api/_test/admin-auth', ['Accept' => 'text/html'])
+            ->assertUnauthorized()
+            ->assertJsonPath('status', false);
     }
 
     private function servicePayload(string $suffix = ''): array

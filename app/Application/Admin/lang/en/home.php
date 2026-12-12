@@ -1,5 +1,11 @@
 <?php
 return [
+    'search_cities' => 'Search cities',
+    'no_cities_found' => 'No cities found',
+    'load_more_cities' => 'Load more cities',
+    'search_districts' => 'Search districts',
+    'no_districts_found' => 'No districts found',
+    'load_more_districts' => 'Load more districts',
     'specification_drag_label' => 'Drag',
     'search' => 'Search',
     'all' => 'All',

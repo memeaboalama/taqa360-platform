@@ -22,6 +22,15 @@
 @section('content')
     @include('ecommerce::partials.static-auth-hero', ['heroTitle' => __('ecommerce::ecommerce.auth.login')])
 
+    @php
+        $loginRedirect = request('redirect') ?: session('url.intended');
+        if (!$loginRedirect) {
+            $loginRedirect = \Illuminate\Support\Facades\Route::has('home')
+                ? route('home')
+                : (\Illuminate\Support\Facades\Route::has('ecommerce.static') ? route('ecommerce.static') : url('/'));
+        }
+    @endphp
+
     <div class="login-shell">
         <div class="container login-layout">
 
@@ -39,7 +48,7 @@
 
                 <form method="POST" action="{{ route('auth.login.post') }}">
                     @csrf
-                    <input type="hidden" name="redirect" value="{{ request('redirect', session('url.intended', route('home'))) }}">
+                    <input type="hidden" name="redirect" value="{{ $loginRedirect }}">
 
                     <div class="field">
                         <label for="email">@lang('ecommerce::ecommerce.auth.email')</label>

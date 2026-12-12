@@ -1,5 +1,11 @@
 <?php
 return [
+    'search_cities' => 'ابحث عن مدينة',
+    'no_cities_found' => 'لم يتم العثور على مدن',
+    'load_more_cities' => 'تحميل المزيد من المدن',
+    'search_districts' => 'ابحث عن حي',
+    'no_districts_found' => 'لم يتم العثور على أحياء',
+    'load_more_districts' => 'تحميل المزيد من الأحياء',
     'specification_drag_label' => 'اسحب',
     'search' => 'بحث',
     'all' => 'الكل',

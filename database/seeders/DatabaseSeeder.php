@@ -23,6 +23,7 @@ use Database\Seeders\ecommerce\CategorySeeder;
 use Database\Seeders\ecommerce\ChildCategorySeeder;
 use Database\Seeders\ecommerce\SubCategorySeeder;
 use Database\Seeders\Educator\AcademicMajorSeeder;
+use Database\Seeders\Educator\HuloolServiceDetailsSeeder;
 use Database\Seeders\Educator\ServiceSeeder;
 use Database\Seeders\Educator\SkillSeeder;
 use Database\Seeders\Educator\TaqaEnergyServiceSeeder;
@@ -222,6 +223,7 @@ class DatabaseSeeder extends Seeder
             // Edcutore
             AcademicMajorSeeder::class,
             config('app.brand') === 'taqa360' ? TaqaEnergyServiceSeeder::class : ServiceSeeder::class,
+            ...(config('app.brand') === 'taqa360' ? [] : [HuloolServiceDetailsSeeder::class]),
             ...(app()->environment('local') && config('app.brand') === 'taqa360' ? [TaqaServiceDetailsSeeder::class] : []),
             SkillSeeder::class,
 

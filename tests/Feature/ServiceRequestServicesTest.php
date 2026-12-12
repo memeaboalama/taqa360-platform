@@ -8,6 +8,7 @@ use App\Application\Educational\Enums\EducationalRequestType;
 use App\Domain\EducationalRequest\Actions\CreateEducationalRequestAction;
 use App\Support\Services\ImagesServices\ImageService;
 use App\Support\Services\TaqaServiceRequestConfiguration;
+use Database\Seeders\Educator\HuloolServiceDetailsSeeder;
 use Database\Seeders\Educator\TaqaEnergyServiceSeeder;
 use Domain\AppBase\Models\Edu\Service;
 use Domain\EducationalRequest\Models\EducationalRequest;
@@ -39,6 +40,7 @@ class ServiceRequestServicesTest extends TestCase
         (require app_path('Domain/AppBase/Migrations/2026_11_22_000004_add_service_details_to_services_table.php'))->up();
         (require app_path('Domain/AppBase/Migrations/2026_11_23_000001_remove_display_details_from_services_table.php'))->up();
         (require app_path('Domain/AppBase/Migrations/2026_11_23_000002_add_service_definition_fields_to_services_table.php'))->up();
+        (require app_path('Domain/AppBase/Migrations/2026_12_04_000001_add_service_detail_content_fields.php'))->up();
         Route::post('/_test/service-request', [ServiceRequestWebController::class, 'store']);
     }
 
@@ -121,6 +123,66 @@ class ServiceRequestServicesTest extends TestCase
         );
         $this->assertArrayNotHasKey('details', $response['data']['services'][0]);
         $this->assertArrayNotHasKey('_seed_key', $response['data']['services'][0]['request_config']);
+    }
+
+    public function test_hulool_details_seeder_fills_missing_translations_and_preserves_existing_content(): void
+    {
+        $names = [
+            'إعداد البحوث الأكاديمية',
+            'حل الواجبات والتكاليف',
+            'مشاريع التخرج والرسائل',
+            'إعداد العروض التقديمية',
+            'خدمات الترجمة',
+            'التدريس الخصوصي',
+            'الاستشارات الأكاديمية',
+            'مراجعة الأكواد البرمجية',
+        ];
+
+        foreach ($names as $index => $name) {
+            Service::create([
+                'name' => ['ar' => $name, 'en' => "Hulool service {$index}"],
+                'status' => 'active',
+                'scope_of_work' => $index === 0 ? ['ar' => 'نطاق مخصص', 'en' => ''] : [],
+                'benefits' => $index === 0 ? ['ar' => ['فائدة مخصصة']] : [],
+            ]);
+        }
+
+        $seeder = new HuloolServiceDetailsSeeder();
+        $seeder->run();
+        $seeder->run();
+
+        $service = Service::where('name->ar', $names[0])->firstOrFail();
+        $this->assertSame('نطاق مخصص', $service->getTranslation('scope_of_work', 'ar'));
+        $this->assertNotEmpty($service->getTranslation('scope_of_work', 'en'));
+        $this->assertSame(['فائدة مخصصة'], $service->benefits['ar']);
+        $this->assertNotEmpty($service->benefits['en']);
+
+        foreach (Service::all() as $seededService) {
+            $this->assertNotEmpty($seededService->getTranslation('scope_of_work', 'ar'));
+            $this->assertNotEmpty($seededService->getTranslation('scope_of_work', 'en'));
+            $this->assertNotEmpty($seededService->deliverables['ar']);
+            $this->assertNotEmpty($seededService->deliverables['en']);
+            $this->assertNotEmpty($seededService->exclusions['ar']);
+            $this->assertNotEmpty($seededService->requirements['en']);
+            $this->assertNotEmpty($seededService->benefits['ar']);
+            $this->assertNotEmpty($seededService->suitable_for['en']);
+            $this->assertNotEmpty($seededService->process_steps['ar']);
+            $this->assertNotEmpty($seededService->getTranslation('duration', 'en'));
+        }
+    }
+
+    public function test_hulool_details_seeder_creates_catalog_services_when_missing(): void
+    {
+        $seeder = new HuloolServiceDetailsSeeder();
+        $seeder->run();
+        $seeder->run();
+
+        $this->assertCount(8, Service::all());
+        $this->assertSame(8, Service::where('status', 'active')->count());
+        $service = Service::where('name->ar', 'إعداد البحوث الأكاديمية')->firstOrFail();
+        $this->assertSame('Academic Research Preparation', $service->getTranslation('name', 'en'));
+        $this->assertNotEmpty($service->getTranslation('description', 'ar'));
+        $this->assertNotEmpty($service->benefits['ar']);
     }
 
     public function test_catalog_supplies_missing_questions_for_every_standard_service(): void

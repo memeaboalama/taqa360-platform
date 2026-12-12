@@ -532,10 +532,19 @@
             font-size: 16px
         }
 
-        .product-image {
-            height: 132px;
+        .product-img-wrap {
+            display: block;
             width: 100%;
-            object-fit: contain;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            background: #fff
+        }
+
+        .product-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
             display: block
         }
 
@@ -1410,12 +1419,6 @@
         }
 
         @media(max-width:800px) {
-            .product-image {
-                height: 105px
-            }
-        }
-
-        @media(max-width:800px) {
             .product h3 {
                 font-size: 10px
             }
@@ -1554,7 +1557,7 @@
     <div id="home" class="container home-page">
         @php
             $heroSlides = collect($mainSlider ?? [])
-                ->map(function ($slide) {
+                ->map(function ($slide) use ($platformBrand) {
                     if (is_array($slide)) {
                         $slide = (object) $slide;
                     }

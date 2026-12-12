@@ -51,6 +51,10 @@ class Handler extends ExceptionHandler
     {
         $guard = $exception->guards()[0] ?? null;
 
+        if ($request->is('api/*')) {
+            return $this->errorResponse(401, __('admin::home.Unauthenticated'));
+        }
+
         if ($guard === 'educator' && !$request->expectsJson()) {
             return redirect()->guest(route('educator:login'));
         }
