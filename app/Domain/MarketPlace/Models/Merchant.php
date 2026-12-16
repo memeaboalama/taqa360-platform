@@ -151,6 +151,11 @@ protected $fillable = [
         return $this->hasMany(MerchantEmployee::class, 'merchant_id', 'id');
     }
 
+    public function device_tokens(): MorphMany
+    {
+        return $this->morphMany(\Domain\Notification\Models\DeviceToken::class, 'deviceable');
+    }
+
     public function activeBranch(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(MerchantBranch::class, 'merchant_id', 'id')->where('status', 1);

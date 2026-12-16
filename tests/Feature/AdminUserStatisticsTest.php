@@ -88,6 +88,7 @@ class AdminUserStatisticsTest extends TestCase
             ['requester_id' => $userIds[0], 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
             ['requester_id' => $userIds[0], 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => now()],
             ['requester_id' => $userIds[1], 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
+            ['requester_id' => $userIds[2], 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
         ]);
 
         $this->getJson('/_test/admin/users?per_page=1&page=3')
@@ -100,18 +101,32 @@ class AdminUserStatisticsTest extends TestCase
 
     public function test_user_stats_cover_all_non_deleted_users_and_each_status(): void
     {
-        $this->createUser('Active user', 'active@example.test', 'active');
-        $this->createUser('Suspended user', 'suspended@example.test', 'suspended');
-        $this->createUser('Banned user', 'banned@example.test', 'banned');
+        $activeUserId = $this->createUser('Active user', 'active@example.test', 'active');
+        $inactiveUserId = $this->createUser('Inactive user', 'inactive@example.test', 'inactive');
+        $suspendedUserId = $this->createUser('Suspended user', 'suspended@example.test', 'suspended');
+        $bannedUserId = $this->createUser('Banned user', 'banned@example.test', 'banned');
+        $unknownUserId = $this->createUser('Unknown status user', 'unknown@example.test', 'confirmed');
+        $this->createUser('Registered-only user', 'registered@example.test', 'active');
         $deletedUserId = $this->createUser('Deleted user', 'deleted@example.test', 'active');
+
+        foreach ([$activeUserId, $inactiveUserId, $suspendedUserId, $bannedUserId, $unknownUserId, $deletedUserId] as $requesterId) {
+            DB::table('educational_requests')->insert([
+                'requester_id' => $requesterId,
+                'created_at' => now(),
+                'updated_at' => now(),
+                'deleted_at' => $requesterId === $deletedUserId ? now() : null,
+            ]);
+        }
         DB::table('users')->where('id', $deletedUserId)->update(['deleted_at' => now()]);
 
         $this->getJson('/_test/admin/users/stats')
             ->assertOk()
-            ->assertJsonPath('data.stats.total', 3)
+            ->assertJsonPath('data.stats.total', 5)
             ->assertJsonPath('data.stats.active', 1)
+            ->assertJsonPath('data.stats.inactive', 1)
             ->assertJsonPath('data.stats.suspended', 1)
-            ->assertJsonPath('data.stats.banned', 1);
+            ->assertJsonPath('data.stats.banned', 1)
+            ->assertJsonPath('data.stats.other', 1);
     }
 
     public function test_user_profile_falls_back_to_default_address_and_phone_records(): void

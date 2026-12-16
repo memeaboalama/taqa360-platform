@@ -27,6 +27,8 @@ use App\Support\Traits\Api\ApiResponseTrait;
 use Domain\Driver\Models\Driver;
 use Domain\MarketPlace\Models\TempOrder;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 
 class OrderController extends Controller
@@ -77,6 +79,138 @@ class OrderController extends Controller
     {
         $data = $request->validated();
         return $this->responseData(["order" => new OrderResource(MerchantOrder::query()->find($data["order_id"]))]);
+    }
+
+    public function reportDeliveryFailure(Request $request, CollectionFailureWorkflow $workflow): \Illuminate\Http\JsonResponse
+    {
+        $validated = $request->validate([
+            'order_id' => ['required', 'integer', 'exists:merchant_orders,id'],
+            'reason' => ['required', Rule::in(CollectionFailureWorkflow::DELIVERY_REASONS)],
+            'note' => ['required_if:reason,other', 'nullable', 'string', 'max:2000'],
+        ]);
+        $driver = auth('driver-api')->user();
+        if (!$driver instanceof Driver) {
+            return $this->errorResponse(401, 'authorized driver');
+        }
+
+        $report = $workflow->reportDeliveryFailure(
+            (int) $validated['order_id'],
+            (int) $driver->id,
+            $validated['reason'],
+            $validated['note'] ?? null,
+            $driver
+        );
+
+        return $this->responseData([
+            'report' => [
+                'id' => $report->id,
+                'order_id' => $report->order_id,
+                'failure_type' => $report->failure_type,
+                'reason' => $report->reason,
+                'status' => $report->status,
+                'created_at' => $report->created_at,
+            ],
+        ], 201, 'تم تسجيل بلاغ تعذر التسليم. يمكنك متابعة طلباتك الأخرى.');
+    }
+
+    public function reportCollectionFailure(Request $request, CollectionFailureWorkflow $workflow): \Illuminate\Http\JsonResponse
+    {
+        $validated = $request->validate([
+            'order_id' => ['required', 'integer', 'exists:merchant_orders,id'],
+            'reason' => ['required', Rule::in(CollectionFailureWorkflow::REASONS)],
+            'note' => ['required_if:reason,other', 'nullable', 'string', 'max:2000'],
+        ]);
+        $driver = auth('driver-api')->user();
+        if (!$driver instanceof Driver) {
+            return $this->errorResponse(401, 'authorized driver');
+        }
+
+        $report = $workflow->report(
+            (int) $validated['order_id'],
+            (int) $driver->id,
+            $validated['reason'],
+            $validated['note'] ?? null,
+            $driver
+        );
+
+        return $this->responseData([
+            'report' => [
+                'id' => $report->id,
+                'order_id' => $report->order_id,
+                'failure_type' => $report->failure_type,
+                'reason' => $report->reason,
+                'status' => $report->status,
+                'created_at' => $report->created_at,
+            ],
+        ], 201, 'تم تسجيل بلاغ تعذر التحصيل. يمكنك متابعة طلباتك الأخرى.');
+    }
+
+    public function confirmCollectionRetry(Request $request, CollectionFailureWorkflow $workflow): \Illuminate\Http\JsonResponse
+    {
+        $validated = $request->validate([
+            'report_id' => ['required', 'integer', 'exists:driver_collection_failure_reports,id'],
+        ]);
+        $driver = auth('driver-api')->user();
+        if (!$driver instanceof Driver) {
+            return $this->errorResponse(401, 'authorized driver');
+        }
+
+        $report = $workflow->confirmCollection(
+            (int) $validated['report_id'],
+            (int) $driver->id,
+            $driver
+        );
+
+        return $this->responseData([
+            'report_id' => $report->id,
+            'status' => $report->status,
+        ], 200, 'تم تأكيد التحصيل وإغلاق البلاغ.');
+    }
+
+    public function reportRetryFailure(Request $request, CollectionFailureWorkflow $workflow): \Illuminate\Http\JsonResponse
+    {
+        $validated = $request->validate([
+            'report_id' => ['required', 'integer', 'exists:driver_collection_failure_reports,id'],
+            'note' => ['required', 'string', 'max:2000'],
+        ]);
+        $driver = auth('driver-api')->user();
+        if (!$driver instanceof Driver) {
+            return $this->errorResponse(401, 'authorized driver');
+        }
+
+        $report = $workflow->retryFailed(
+            (int) $validated['report_id'],
+            (int) $driver->id,
+            $validated['note'],
+            $driver
+        );
+
+        return $this->responseData([
+            'report_id' => $report->id,
+            'status' => $report->status,
+        ], 200, 'تم تسجيل نتيجة المحاولة وإعادة البلاغ للإدارة.');
+    }
+
+    public function confirmReturn(Request $request, CollectionFailureWorkflow $workflow): \Illuminate\Http\JsonResponse
+    {
+        $validated = $request->validate([
+            'report_id' => ['required', 'integer', 'exists:driver_collection_failure_reports,id'],
+        ]);
+        $driver = auth('driver-api')->user();
+        if (!$driver instanceof Driver) {
+            return $this->errorResponse(401, 'authorized driver');
+        }
+
+        $report = $workflow->confirmReturn(
+            (int) $validated['report_id'],
+            (int) $driver->id,
+            $driver
+        );
+
+        return $this->responseData([
+            'report_id' => $report->id,
+            'status' => $report->status,
+        ], 200, 'تم تسجيل تسليم المرتجع للتاجر. يبقى الإرجاع بانتظار تأكيد استلام التاجر.');
     }
 
     public function update(UpdateOrderRequest $request, UpdateOrderStatusAction $updateOrderStatusAction): \Illuminate\Http\JsonResponse
@@ -136,6 +270,9 @@ class OrderController extends Controller
 
                 $hasActiveOrder = MerchantOrder::query()
                     ->where('driver_id', $driver_auth_id)
+                    ->whereDoesntHave('collectionFailureReports', function ($reports) {
+                        $reports->whereIn('status', CollectionFailureWorkflow::OPEN_STATUSES);
+                    })
                     ->whereIn('status', [
                         MerchantOrderStatuses::UPCOMING->value,
                         MerchantOrderStatuses::CURRENT->value,
@@ -173,7 +310,9 @@ class OrderController extends Controller
                 $reason,
                 $driver_auth_user
             );
-            $order->elmOrder->update(['elm_upload_status' => ElmOrderStatuses::DRIVER_ASSIGNED->value]);
+            if ($order->elmOrder) {
+                $order->elmOrder->update(['elm_upload_status' => ElmOrderStatuses::DRIVER_ASSIGNED->value]);
+            }
             try {
                 $this->notifyBranchEmployees($order);
                 // $this->notifyEmployees($order);

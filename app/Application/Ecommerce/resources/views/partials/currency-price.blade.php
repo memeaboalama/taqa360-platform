@@ -1,0 +1,1 @@
+<span class="ecommerce-price" dir="ltr"><span class="ecommerce-price-currency" dir="rtl">{{ \App\Domain\AppBase\Models\Setting\Currency::symbol() }}</span><span class="ecommerce-price-amount" dir="ltr">{{ number_format((float) $amount, 2) }}</span></span>

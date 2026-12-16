@@ -7,6 +7,7 @@ use App\Application\Educator\Controllers\Api\BidController;
 use App\Application\Project\Controllers\Api\BidModificationController;
 use App\Application\Educator\Controllers\Api\DashboardController;
 use App\Application\Educator\Controllers\Api\FileController;
+use App\Application\Educator\Controllers\Api\FinanceController;
 use App\Application\Educator\Controllers\Api\OpportunityController;
 use App\Application\Educator\Controllers\Api\PublicEducatorProfileController;
 use App\Application\Educator\Controllers\Api\Profile\AcademicMajorController;
@@ -52,6 +53,12 @@ Route::group(['prefix' => 'v1/educator'],function () {
     });
 
     Route::group(['middleware' => 'auth:educator-api'],function () {
+
+        Route::prefix('finance')->controller(FinanceController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/stages/{stageId}/start', 'startStage');
+            Route::post('/stages/{stageId}/submit', 'submitStage');
+        });
 
         Route::prefix('dashboard')->controller(DashboardController::class)->group(function() {
             Route::get('/index', 'index');

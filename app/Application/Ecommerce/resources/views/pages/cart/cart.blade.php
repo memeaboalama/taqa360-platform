@@ -117,7 +117,7 @@
                                     </span>
                                 </a>
                             </td>
-                            <td class="cart-price">{{ \App\Domain\AppBase\Models\Setting\Currency::format((float)($item->price ?? 0)) }}</td>
+                            <td class="cart-price">@include('ecommerce::partials.currency-price', ['amount' => (float) ($item->price ?? 0)])</td>
                             <td>
                                 <div class="qty-control">
                                     <button type="button" class="qty-btn qty-minus"
@@ -138,7 +138,7 @@
                                     <i class="fa fa-trash-o"></i>
                                 </button>
                             </td>
-                            <td class="cart-total row-subtotal">{{ \App\Domain\AppBase\Models\Setting\Currency::format((float)($item->subtotal ?? 0)) }}</td>
+                            <td class="cart-total row-subtotal">@include('ecommerce::partials.currency-price', ['amount' => (float) ($item->subtotal ?? 0)])</td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -153,7 +153,7 @@
                 </div>
                 <div class="summary-total">
                     <span>@lang('ecommerce::ecommerce.total')</span>
-                    <span id="summary-total">{{ \App\Domain\AppBase\Models\Setting\Currency::format((float)($cart->total ?? 0)) }}</span>
+                    <span id="summary-total">@include('ecommerce::partials.currency-price', ['amount' => (float) ($cart->total ?? 0)])</span>
                 </div>
                 <a class="checkout-button" href="{{ route('checkout') }}">
                     @lang('ecommerce::ecommerce.cart.checkout')
@@ -203,7 +203,6 @@
     var I18N = @json($cartPageI18n);
     var CSRF_TOKEN = '{{ csrf_token() }}';
     var REMOVE_URL = '{{ route('cart.remove') }}';
-    var CURRENCY_SYMBOL = @json(\App\Domain\AppBase\Models\Setting\Currency::symbol());
         var UPDATE_URL = '{{ route('cart.update-qty') }}';
     var CLEAR_URL  = '{{ route('cart.clear') }}';
     var LOGIN_URL  = '{{ route('auth.login') }}';
@@ -223,6 +222,16 @@
         else row.classList.remove('row-loading');
     }
 
+    function updateFormattedPrice(element, value) {
+        var amount = element && element.querySelector('.ecommerce-price-amount');
+        if (!amount) return;
+        var numericValue = parseFloat(String(value).replace(/,/g, '')) || 0;
+        amount.textContent = numericValue.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
     function updateSummary(data) {
         if (data.cart_count !== undefined) {
             var el = document.getElementById('summary-count');
@@ -230,13 +239,13 @@
         }
         if (data.cart_total !== undefined) {
             var el2 = document.getElementById('summary-total');
-            if (el2) el2.textContent = CURRENCY_SYMBOL + data.cart_total;
+            updateFormattedPrice(el2, data.cart_total);
         }
     }
 
     function updateRowSubtotal(row, qty, price) {
         var subtotal = row.querySelector('.row-subtotal');
-        if (subtotal) subtotal.textContent = CURRENCY_SYMBOL + (qty * price).toFixed(2);
+        updateFormattedPrice(subtotal, qty * price);
     }
 
     async function cartRequest(url, body) {

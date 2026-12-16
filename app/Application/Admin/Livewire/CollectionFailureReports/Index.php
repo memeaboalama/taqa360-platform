@@ -28,7 +28,7 @@ class Index extends Component
             $this->validateOnly($property, [
                 'search' => ['nullable', 'string', 'max:100'],
                 'driverId' => ['nullable', 'integer', 'exists:drivers,id'],
-                'status' => ['nullable', 'in:open,retry_requested,return_requested,collection_succeeded,return_completed'],
+                'status' => ['nullable', 'in:open,retry_requested,return_requested,driver_returned,collection_succeeded,delivery_succeeded,return_completed'],
             ]);
             $this->resetPage();
         }
@@ -40,7 +40,7 @@ class Index extends Component
         $this->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'driverId' => ['nullable', 'integer', 'exists:drivers,id'],
-            'status' => ['nullable', 'in:open,retry_requested,return_requested,collection_succeeded,return_completed'],
+            'status' => ['nullable', 'in:open,retry_requested,return_requested,driver_returned,collection_succeeded,delivery_succeeded,return_completed'],
         ]);
 
         $reports = DriverCollectionFailureReport::query()

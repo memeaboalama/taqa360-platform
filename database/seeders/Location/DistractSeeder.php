@@ -4,7 +4,7 @@ namespace Database\Seeders\Location;
 
 use App\Domain\AppBase\Models\Location\Distract;
 use Illuminate\Database\Seeder;
-
+ 
 class DistractSeeder extends Seeder
 {
     /**

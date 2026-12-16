@@ -5,16 +5,17 @@ namespace Application\Admin\Livewire\Order\Table;
 use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Application\Marketplace\Enums\MerchantOrderMarks;
 use App\Domain\Admin\Actions\Dashboard\City\FetchSingleCityAction;
-use App\Domain\Admin\Actions\Dashboard\District\FetchDistrictAction;
 use App\Domain\Admin\Actions\Dashboard\District\FetchSingleDistrictAction;
 use App\Domain\Admin\Actions\Dashboard\Merchant\FetchSingleMerchantAction;
 use App\Domain\AppBase\Actions\Location\FetchCitiesAction;
+use App\Domain\AppBase\Models\Location\Distract;
 use App\Domain\MarketPlace\Actions\Dashboard\Branch\FetchBranchAction;
 use App\Domain\MarketPlace\Actions\Dashboard\Branch\FetchSingleBranchAction;
 use App\Domain\MarketPlace\Actions\Dashboard\Employee\FetchEmployessAction;
 use App\Domain\MarketPlace\Actions\Dashboard\Employee\FetchSingleEmployeeAction;
 use Domain\Admin\Actions\Dashboard\Merchant\FetchMerchants;
 use Domain\MarketPlace\Models\MerchantBranch;
+use App\Support\Enum\StatusEnum;
 use Exception;
 use Illuminate\Support\Collection;
 use Livewire\Component;
@@ -45,7 +46,13 @@ class Filter extends Component
     public $employee_id = null;
     public $merchant_id = null;
     public $city_id = null;
+    public string $citySearch = '';
+    public int $cityPage = 1;
+    public bool $hasMoreCities = false;
     public $district_id = null;
+    public string $districtSearch = '';
+    public int $districtPage = 1;
+    public bool $hasMoreDistricts = false;
     public $customer_id = null;
     public $customer_name = null;
     public $customer_phone = null;
@@ -55,7 +62,9 @@ class Filter extends Component
     public $statusList = null;
     public $confirmed = null;
     public Collection $statuses;
-    public $branches, $employees, $cities, $districts, $merchants, $marks;
+    public $branches, $employees, $merchants, $marks;
+    public array $cities = [];
+    public array $districts = [];
     public array $filters = [];
 
     protected $listeners = [
@@ -99,7 +108,6 @@ class Filter extends Component
     }
     public function mount(
         FetchMerchants $fetchMerchants,
-        FetchDistrictAction $fetchDistrictAction,
         FetchCitiesAction $fetchCitiesAction
     ) {
         $this->date_condition = "equal";
@@ -107,9 +115,80 @@ class Filter extends Component
         $this->marks = collect(MerchantOrderMarks::cases());
         $this->branches = collect();
         $this->employees = collect();
-        $this->cities = $fetchCitiesAction->handle();
-        $this->districts = $fetchDistrictAction->all();
         $this->merchants = $fetchMerchants->fetchCollection();
+        $this->loadCityPage($fetchCitiesAction);
+        $this->loadDistrictPage();
+    }
+
+    private function loadCityPage(FetchCitiesAction $fetchCitiesAction, bool $append = false): void
+    {
+        $citiesPage = $fetchCitiesAction->handle([
+            'paginated' => true,
+            'per_page' => 25,
+            'page' => $this->cityPage,
+            'page_name' => 'admin_order_city_filter_page',
+            'search' => $this->citySearch,
+        ]);
+        $cities = collect($citiesPage->items())
+            ->map(static fn ($city) => ['id' => $city->id, 'title' => $city->title])
+            ->all();
+
+        $this->hasMoreCities = $citiesPage->hasMorePages();
+        $this->cities = $append ? array_merge($this->cities, $cities) : $cities;
+    }
+
+    public function updatedCitySearch(): void
+    {
+        $this->cityPage = 1;
+        $this->loadCityPage(resolve(FetchCitiesAction::class));
+    }
+
+    public function loadMoreCities(): void
+    {
+        if (!$this->hasMoreCities) {
+            return;
+        }
+
+        $this->cityPage++;
+        $this->loadCityPage(resolve(FetchCitiesAction::class), true);
+    }
+
+    private function loadDistrictPage(bool $append = false): void
+    {
+        $query = Distract::query()->where('status', StatusEnum::ACTIVE->value);
+        $search = trim($this->districtSearch);
+        if ($search !== '') {
+            $locales = array_unique([app()->getLocale(), 'ar', 'en']);
+            $query->where(function ($query) use ($locales, $search) {
+                foreach ($locales as $locale) {
+                    $query->orWhere('title->' . $locale, 'like', '%' . $search . '%');
+                }
+            });
+        }
+
+        $districtsPage = $query->paginate(25, ['id', 'title'], 'admin_order_district_filter_page', $this->districtPage);
+        $districts = collect($districtsPage->items())
+            ->map(static fn (Distract $district) => ['id' => $district->id, 'title' => $district->title])
+            ->all();
+
+        $this->hasMoreDistricts = $districtsPage->hasMorePages();
+        $this->districts = $append ? array_merge($this->districts, $districts) : $districts;
+    }
+
+    public function updatedDistrictSearch(): void
+    {
+        $this->districtPage = 1;
+        $this->loadDistrictPage();
+    }
+
+    public function loadMoreDistricts(): void
+    {
+        if (!$this->hasMoreDistricts) {
+            return;
+        }
+
+        $this->districtPage++;
+        $this->loadDistrictPage(true);
     }
 
     public function resetSearch(): void

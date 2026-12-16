@@ -1,6 +1,16 @@
 @extends('ecommerce::layout.store-layout')
 
-@section('title', __('ecommerce::ecommerce.checkout_confirmation_title'))
+@php
+    $confirmationTitle = $confirmationState === 'cod_pending'
+        ? __('ecommerce::ecommerce.checkout_confirmation_title_cod_pending')
+        : __('ecommerce::ecommerce.checkout_confirmation_title');
+    $orderDate = $order->created_at?->copy()->locale(app()->getLocale());
+    $orderDateLabel = $orderDate
+        ? $orderDate->translatedFormat('j F Y – g:i') . ' ' . __('ecommerce::ecommerce.time_period_' . ($orderDate->hour >= 12 ? 'pm' : 'am'))
+        : '—';
+@endphp
+
+@section('title', $confirmationTitle)
 
 @section('active-nav', 'account')
 
@@ -181,7 +191,7 @@
                     aria-hidden="true">
                     <i class="fa {{ $isFailed ? 'fa-times' : ($isPaid ? 'fa-check' : 'fa-clock-o') }}"></i>
                 </div>
-                <h1>@lang('ecommerce::ecommerce.checkout_confirmation_title')</h1>
+                <h1>{{ $confirmationTitle }}</h1>
                 <p>@lang('ecommerce::ecommerce.checkout_confirmation_message_' . $confirmationState, ['order' => $order->code])</p>
                 <dl class="checkout-confirmation-details">
                     <div>
@@ -190,7 +200,7 @@
                     </div>
                     <div>
                         <dt>@lang('ecommerce::ecommerce.order_date')</dt>
-                        <dd>{{ $order->created_at?->format('Y-m-d H:i') ?? '—' }}</dd>
+                        <dd>{{ $orderDateLabel }}</dd>
                     </div>
                     <div>
                         <dt>@lang('ecommerce::ecommerce.payment_method')</dt>
@@ -201,7 +211,7 @@
                         <dd>@lang('ecommerce::ecommerce.checkout_confirmation_state_' . $confirmationState)</dd>
                     </div>
                     <div class="confirmation-total">
-                        <dt>@lang('ecommerce::ecommerce.amount_due')</dt>
+                        <dt>{{ __('ecommerce::ecommerce.' . ($confirmationState === 'cod_pending' ? 'amount_due_on_delivery' : 'amount_due')) }}</dt>
                         <dd>{{ \App\Domain\AppBase\Models\Setting\Currency::format($paymentSummary['due']) }}</dd>
                     </div>
                     <div class="confirmation-total">
@@ -214,8 +224,8 @@
                     </div>
                 </dl>
                 <div class="checkout-success-actions">
-                    <a class="success-primary" href="{{ route('account.orders') }}">
-                        @lang('ecommerce::ecommerce.orders')
+                    <a class="success-primary" href="{{ route('account.order', ['id' => $order->id]) }}">
+                        @lang('ecommerce::ecommerce.order_details')
                     </a>
                     <a class="success-secondary" href="{{ route('ecommerce.static') }}">
                         @lang('ecommerce::ecommerce.continue_shopping')

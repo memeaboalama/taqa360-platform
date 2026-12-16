@@ -154,7 +154,7 @@ return [
     "Order Summary" => "ملخص الطلب",
     "Ordered Date" => "تاريخ الطلب",
     "Ordered Time" => "الوقت المطلوب",
-    "Orders Statistics" => "إحصائيات الطلبات",
+    "Orders Statistics" => "أحدث الطلبات",
     "Owner ID Or The Authorized Person" => "معرف المالك أو الشخص المفوّض",
     "Password" => "كلمة المرور",
     "Payment Method" => "طريقة الدفع",

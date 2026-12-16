@@ -372,6 +372,9 @@
                                 @if($order->driver)
                                     <span class="fs-14 fw-bold">تم تعيين السائق:</span>
                                     <span class="fw-semibold text-success">{{" ".$driver?->name." "}}</span>
+                                    @if($order->status === \App\Application\Marketplace\Enums\MerchantOrderStatuses::UPCOMING)
+                                        <span class="badge bg-warning text-dark">{{ $order->operational_status_label }}</span>
+                                    @endif
                                     <img src="{{ asset('assets/vendor') }}/images/green.png" width="20" style="margin: 5px" alt="Driver Assigned" class="desktop-logo">
                                     <p class="mb-2 text-muted mt-1"><span class="fw-semibold text-default">المسافة بين السائق والفرع:</span> {{ $order?->driverBranchDistance }}</p>
                                 @else

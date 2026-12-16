@@ -13,8 +13,12 @@
                         <dd class="col-sm-8"><a href="{{ route('admin:merchant.orders.showOrder', $report->order_id) }}">#{{ $report->order?->code }}</a></dd>
                         <dt class="col-sm-4">@lang('admin::home.driver_name')</dt>
                         <dd class="col-sm-8">{{ $report->driver?->name ?? '—' }}</dd>
-                        <dt class="col-sm-4">@lang('admin::home.amount_due')</dt>
-                        <dd class="col-sm-8">{{ number_format($report->order?->total_after_discount > 0 ? $report->order->total_after_discount : ($report->order?->total_after_vat ?? 0), 2) }} SAR</dd>
+                        <dt class="col-sm-4">@lang('admin::home.failure_type')</dt>
+                        <dd class="col-sm-8">@lang('admin::home.failure_type_' . ($report->failure_type ?? 'collection'))</dd>
+                        @if(($report->failure_type ?? 'collection') === 'collection')
+                            <dt class="col-sm-4">@lang('admin::home.amount_due')</dt>
+                            <dd class="col-sm-8">{{ number_format($report->order?->total_after_discount > 0 ? $report->order->total_after_discount : ($report->order?->total_after_vat ?? 0), 2) }} SAR</dd>
+                        @endif
                         <dt class="col-sm-4">@lang('admin::home.collection_failure_reason')</dt>
                         <dd class="col-sm-8">{{ $report->reason_label }}</dd>
                         <dt class="col-sm-4">@lang('admin::home.collection_failure_note')</dt>
@@ -34,6 +38,7 @@
                     </dl>
                     @if($report->status === 'open')
                         <div class="mt-4">
+                            <div class="alert alert-info py-2">@lang('admin::home.collection_failure_return_workflow_help')</div>
                             <label class="form-label">@lang('admin::home.collection_failure_instructions')</label>
                             <textarea class="form-control mb-2" wire:model.defer="instructions" maxlength="2000" required></textarea>
                             @error('instructions') <span class="text-danger">{{ $message }}</span> @enderror

@@ -906,6 +906,25 @@
         @endif
     </style>
     <style>
+        .ecommerce-price {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 3px;
+            direction: ltr;
+            unicode-bidi: isolate;
+            white-space: nowrap;
+        }
+
+        .ecommerce-price-currency {
+            direction: rtl;
+            unicode-bidi: isolate;
+        }
+
+        .ecommerce-price-amount {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
         .product-card-fixed {
             width: 100%;
             height: 100%;
@@ -938,6 +957,29 @@
 
         .product-card-fixed .product-detail-fixed {
             min-height: 152px;
+        }
+
+        .product-title-fixed {
+            height: 40px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            margin-bottom: 8px;
+            font-size: 14px;
+            line-height: 1.3;
+        }
+
+        .product-description-fixed {
+            height: 40px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+            margin-bottom: 10px;
         }
 
         .product-card-fixed .rating .rating-empty {

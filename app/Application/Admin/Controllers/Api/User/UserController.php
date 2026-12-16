@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
@@ -33,7 +34,8 @@ class UserController extends Controller
             $status = $request->input('status');
             $search = $request->input('search');
 
-            $query = $userRepository->filter(compact('status'));
+            $query = $userRepository->filter(compact('status'))
+                ->whereHas('educationalRequests');
 
             if ($search) {
                 $query->where(function ($q) use ($search) {
@@ -49,8 +51,12 @@ class UserController extends Controller
                 ->orderByDesc('id')
                 ->paginate((int) $perPage);
 
-            return $this->responseData(data: [
+            $response = $this->responseData(data: [
                 'users' => \Illuminate\Http\Resources\Json\JsonResource::collection($users),
+            ]);
+            return $response->withHeaders([
+                'Cache-Control' => 'no-store, private',
+                'Pragma' => 'no-cache',
             ]);
         } catch (\Exception $e) {
             Log::error('Failed to fetch users: ' . $e->getMessage());
@@ -60,18 +66,35 @@ class UserController extends Controller
 
     public function stats(): JsonResponse
     {
-        $statusCounts = User::query()
-            ->selectRaw('status, COUNT(*) as aggregate')
-            ->groupBy('status')
-            ->pluck('aggregate', 'status');
+        $statusCounts = collect(DB::table('users')
+            ->whereNull('deleted_at')
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('educational_requests')
+                    ->whereNull('educational_requests.deleted_at')
+                    ->whereColumn('educational_requests.requester_id', 'users.id');
+            })
+            ->pluck('status'))
+            ->map(fn ($status) => strtolower(trim((string) $status)))
+            ->countBy();
 
-        return $this->responseData(data: [
+        $knownStatuses = ['active', 'inactive', 'suspended', 'banned'];
+        $other = $statusCounts->reject(fn ($count, $status) => in_array($status, $knownStatuses, true))
+            ->sum();
+
+        $response = $this->responseData(data: [
             'stats' => [
-                'total' => User::query()->count(),
+                'total' => (int) $statusCounts->sum(),
                 'active' => (int) ($statusCounts['active'] ?? 0),
+                'inactive' => (int) ($statusCounts['inactive'] ?? 0),
                 'suspended' => (int) ($statusCounts['suspended'] ?? 0),
                 'banned' => (int) ($statusCounts['banned'] ?? 0),
+                'other' => (int) $other,
             ],
+        ]);
+        return $response->withHeaders([
+            'Cache-Control' => 'no-store, private',
+            'Pragma' => 'no-cache',
         ]);
     }
 

@@ -123,7 +123,7 @@ class DatabaseSeeder extends Seeder
             PackageSeeder::class,
             TypeServiceSeeder::class,
             CountrySeeder::class,
-            CitySeeder::class,
+            CitySeeder::class, 
             RegionSeeder::class,
             DistractSeeder::class,
             UserSeeder::class,

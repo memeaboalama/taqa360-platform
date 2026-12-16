@@ -1193,29 +1193,6 @@
         transition: all 0.3s ease;
     }
 
-    .product-title-fixed {
-        height: 40px;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        margin-bottom: 8px;
-        font-size: 14px;
-        line-height: 1.3;
-    }
-
-    .product-description-fixed {
-        height: 40px;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        font-size: 12px;
-        color: #666;
-        line-height: 1.4;
-        margin-bottom: 10px;
-    }
-
     .product-box:hover .product-actions {
         opacity: 1;
     }

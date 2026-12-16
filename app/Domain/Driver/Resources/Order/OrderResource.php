@@ -19,6 +19,15 @@ class OrderResource extends JsonResource
      */
     public function toArray($request): array
     {
+        $failureReport = $this->collectionFailureReports()->first([
+            'id',
+            'failure_type',
+            'reason',
+            'driver_note',
+            'status',
+            'admin_instructions',
+            'created_at',
+        ]);
         $data = [
             'id' => $this->id,
             "merchant_name" => $this->merchant_name,
@@ -65,6 +74,7 @@ class OrderResource extends JsonResource
             ],
 
             "driver_assigned" => $this->driver_id ? true : false,
+            'failure_report' => $failureReport,
             'gift' => $this->gift,
             'gift_confidential' => $this->gift_confidential,
             'ask_receipt' => $this->ask_receipt,

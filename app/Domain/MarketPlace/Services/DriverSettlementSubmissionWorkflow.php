@@ -70,6 +70,7 @@ class DriverSettlementSubmissionWorkflow
                 'open',
                 'retry_requested',
                 'return_requested',
+                'driver_returned',
                 'return_completed',
             ], true)) {
                 continue;

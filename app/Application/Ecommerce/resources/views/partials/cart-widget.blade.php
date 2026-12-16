@@ -20,6 +20,7 @@
     $widgetItems   = $widgetCart?->cartItems ?? collect();
     $widgetCount   = (int) ($widgetItems->sum('qty') ?? 0);
     $widgetTotal   = (float) ($widgetCart?->total ?? 0);
+    $widgetCurrencySymbol = \App\Domain\AppBase\Models\Setting\Currency::symbol();
 
     $widgetTitleOf = static function ($value) use ($widgetLocale) {
         $fallback = __('ecommerce::ecommerce.product_label');
@@ -64,14 +65,14 @@
                             <a class="hululi-cart-item-title" href="{{ route('product.show', $widgetItem->item_id) }}">
                                 {{ \Illuminate\Support\Str::limit($widgetTitleOf($widgetItem->item?->title), 26) }}
                             </a>
-                            @if(!$widgetItem->item?->isInStock())<span class="hululi-cart-item-out">@lang('ecommerce::ecommerce.out_of_stock')</span>@endif<span class="hululi-cart-item-meta">{{ \App\Domain\AppBase\Models\Setting\Currency::format((float) ($widgetItem->item?->default_price ?? 0)) }}× {{ $widgetItem->qty }}</span>
+                            @if(!$widgetItem->item?->isInStock())<span class="hululi-cart-item-out">@lang('ecommerce::ecommerce.out_of_stock')</span>@endif<span class="hululi-cart-item-meta"><bdi class="hululi-cart-price"><span dir="rtl">{{ $widgetCurrencySymbol }}</span><span dir="ltr">{{ number_format((float) ($widgetItem->item?->default_price ?? 0), 2) }}</span></bdi>× {{ $widgetItem->qty }}</span>
                         </div>
                         <button type="button" class="hululi-cart-remove" data-cart-remove="{{ $widgetItem->item_id }}" aria-label="@lang('ecommerce::ecommerce.remove')">&times;</button>
                     </div>
                 @endforeach
                 <div class="hululi-cart-total-row">
                     <span>@lang('ecommerce::ecommerce.cart.total')</span>
-                    <b data-cart-total>{{ \App\Domain\AppBase\Models\Setting\Currency::format($widgetTotal) }}</b>
+                    <b data-cart-total><bdi class="hululi-cart-price"><span dir="rtl">{{ $widgetCurrencySymbol }}</span><span dir="ltr">{{ number_format($widgetTotal, 2) }}</span></bdi></b>
                 </div>
             @else
                 <div class="hululi-cart-empty" data-cart-empty>
@@ -106,6 +107,9 @@
     .hululi-cart-item-title:hover{color:#EA993E}
     .hululi-cart-item-meta{display:block;margin-top:2px;color:#747b84;font-size:10px}
 .hululi-cart-item-out{display:block;color:#c0392b;font-size:10px;font-weight:700;margin-top:2px}
+    .hululi-cart-price{display:inline-flex;align-items:baseline;gap:3px;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+    .hululi-cart-price [dir="rtl"]{direction:rtl;unicode-bidi:isolate}
+    .hululi-cart-price [dir="ltr"]{direction:ltr;unicode-bidi:isolate}
     .hululi-cart-remove{flex:none;width:22px;height:22px;display:grid;place-items:center;background:#f2f4f6;color:#8b969e;border-radius:50%;font-size:14px;line-height:1}
     .hululi-cart-remove:hover{background:#fdecec;color:#c0392b}
     .hululi-cart-total-row{display:flex;align-items:center;justify-content:space-between;padding:10px 2px;border-top:1px solid #f0f1f3;font-size:12px;font-weight:700}
@@ -168,6 +172,9 @@ if (!window.__hululiCartWidgetInit) {
             var amount = parseFloat(String(v).replace(/,/g, '')) || 0;
             return esc(amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         }
+        function priceContent(v) {
+            return '<span dir="rtl">' + esc(CURRENCY_SYMBOL) + '</span><span dir="ltr">' + money(v) + '</span>';
+        }
         function toast(message, type) {
             var el = document.getElementById('hululi-cart-toast');
             if (!el) {
@@ -217,7 +224,7 @@ if (!window.__hululiCartWidgetInit) {
                 '</a>' +
                 '<div class="hululi-cart-item-info">' +
                     '<a class="hululi-cart-item-title" href="' + esc(it.url || '#') + '">' + esc(it.title) + '</a>' +
-                    '<span class="hululi-cart-item-meta">' + CURRENCY_SYMBOL + money(it.price) + ' &times; ' + esc(it.qty) + '</span>' +
+                    '<span class="hululi-cart-item-meta"><bdi class="hululi-cart-price">' + priceContent(it.price) + '</bdi> &times; ' + esc(it.qty) + '</span>' +
                     (it.available === false ? '<span class="hululi-cart-item-out">' + esc(I18N.outOfStock) + '</span>' : '') +
                 '</div>' +
                 '<button type="button" class="hululi-cart-remove" data-cart-remove="' + esc(it.item_id) + '" aria-label="' + esc(I18N.remove) + '">&times;</button>' +
@@ -234,7 +241,7 @@ if (!window.__hululiCartWidgetInit) {
                 bodyEl.innerHTML = '<div class="hululi-cart-empty" data-cart-empty><i class="ti-shopping-cart" aria-hidden="true"></i><span>' + esc(I18N.empty) + '</span></div>';
             } else {
                 bodyEl.innerHTML = items.slice(0, 5).map(rowHtml).join('') +
-                    '<div class="hululi-cart-total-row"><span>' + esc(I18N.total) + '</span><b data-cart-total>' + CURRENCY_SYMBOL + money(total) + '</b></div>';
+                    '<div class="hululi-cart-total-row"><span>' + esc(I18N.total) + '</span><b data-cart-total><bdi class="hululi-cart-price">' + priceContent(total) + '</bdi></b></div>';
             }
         }
         function refreshCartWidget() {

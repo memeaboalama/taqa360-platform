@@ -225,7 +225,7 @@ class CitySeeder extends Seeder
             [19, 'كيفة', 'Kiffa'],
             [19, 'الزويرات', 'Zouérat'],
             [19, 'روصو', 'Rosso'],
-
+ 
             // country_id = 20: Somalia
             [20, 'مقديشو', 'Mogadishu'],
             [20, 'هرجيسا', 'Hargeisa'],

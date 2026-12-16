@@ -1,4 +1,79 @@
 <div>
+    <style>
+        #showOrderDetailsModal .driver-cod-confirm-panel {
+            padding: 1rem;
+            color: #1f2937;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-inline-start: 4px solid #2563eb;
+            border-radius: .75rem;
+        }
+
+        #showOrderDetailsModal .driver-cod-confirm-panel h6 {
+            color: #0f172a;
+        }
+
+        #showOrderDetailsModal .driver-ack-option {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            min-height: 52px;
+            padding: .75rem 1rem;
+            margin-bottom: .75rem;
+            direction: rtl;
+            color: #1e3a8a;
+            background: #eff6ff;
+            border: 2px solid #2563eb;
+            border-radius: .65rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color .15s ease, border-color .15s ease;
+        }
+
+        #showOrderDetailsModal .driver-ack-option:hover {
+            background: #dbeafe;
+            border-color: #1d4ed8;
+        }
+
+        #showOrderDetailsModal .driver-ack-option--collection {
+            color: #14532d;
+            background: #f0fdf4;
+            border-color: #15803d;
+        }
+
+        #showOrderDetailsModal .driver-ack-option--collection:hover {
+            background: #dcfce7;
+            border-color: #166534;
+        }
+
+        #showOrderDetailsModal .driver-ack-option .form-check-input {
+            float: none;
+            flex: 0 0 1.3rem;
+            width: 1.3rem;
+            height: 1.3rem;
+            margin: 0;
+            border: 2px solid #475569;
+            cursor: pointer;
+        }
+
+        #showOrderDetailsModal .driver-ack-option--delivery .form-check-input:checked {
+            background-color: #2563eb;
+            border-color: #2563eb;
+        }
+
+        #showOrderDetailsModal .driver-ack-option--collection .form-check-input:checked {
+            background-color: #15803d;
+            border-color: #15803d;
+        }
+
+        #showOrderDetailsModal .driver-ack-option .form-check-input:focus {
+            box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .25);
+        }
+
+        #showOrderDetailsModal .driver-ack-option--collection .form-check-input:focus {
+            box-shadow: 0 0 0 .2rem rgba(21, 128, 61, .25);
+        }
+    </style>
     <div class="modal fade" id="showOrderDetailsModal" wire:ignore.self
          wire:poll.5s.visible="refreshPaymentStatus"
          data-bs-keyboard="false" data-bs-backdrop="static" tabindex="-1" aria-labelledby="showOrderDetailsModalLabel"
@@ -176,8 +251,11 @@
                                             @php($failureReport = $order['collection_failure_report'] ?? null)
                                             @php($collectionDue = ($order['total_after_discount'] ?? 0) > 0 ? $order['total_after_discount'] : ($order['total_after_vat'] ?? 0))
                                             @if(($order['status_value'] ?? null) === \App\Application\Marketplace\Enums\MerchantOrderStatuses::ON_WAY->value
-                                                && (empty($failureReport) || $failureReport['status'] === 'collection_succeeded'))
-                                                <form class="alert alert-warning mb-3"
+                                                && (empty($failureReport)
+                                                    || $failureReport['status'] === 'collection_succeeded'
+                                                    || (($failureReport['failure_type'] ?? 'collection') === 'delivery'
+                                                        && $failureReport['status'] === 'retry_requested')))
+                                                <form class="driver-cod-confirm-panel mb-3"
                                                       data-ack-form="cod"
                                                       wire:submit.prevent="confirmDeliveryAndCollection">
                                                     <h6 class="fw-semibold">تأكيد التسليم والتحصيل</h6>
@@ -189,13 +267,13 @@
                                                         <dt class="col-sm-4">المبلغ المتبقي</dt>
                                                         <dd class="col-sm-8">{{ number_format($order['collection_remaining'] ?? 0, 2) }} SAR</dd>
                                                     </dl>
-                                                    <label class="form-check mb-2">
+                                                    <label class="form-check driver-ack-option driver-ack-option--delivery">
                                                         <input class="form-check-input js-ack-check" type="checkbox"
                                                                wire:model.defer="deliveryAcknowledged">
                                                         <span class="form-check-label">سلّمت الطلب</span>
                                                     </label>
                                                     @if($requiresCollectionConfirmation)
-                                                        <label class="form-check mb-3">
+                                                        <label class="form-check driver-ack-option driver-ack-option--collection">
                                                             <input class="form-check-input js-ack-check" type="checkbox"
                                                                    wire:model.defer="collectionAcknowledged">
                                                             <span class="form-check-label">حصّلت المبلغ كاملًا</span>
@@ -239,7 +317,7 @@
                                                     </button>
                                                 </div>
                                             @endif
-                                            @if($failureReport)
+                                            @if($failureReport && ($failureReport['failure_type'] ?? 'collection') === 'collection')
                                                 <div class="alert alert-info">
                                                     <strong>@lang('driver::home.collection_failure_report')</strong>
                                                     <div>@lang('driver::home.collection_failure_status'): @lang('driver::home.collection_failure_status_' . $failureReport['status'])</div>
@@ -276,6 +354,8 @@
                                                                 wire:click="confirmReturnCompleted" wire:loading.attr="disabled">
                                                             @lang('driver::home.confirm_return_completed')
                                                         </button>
+                                                    @elseif($failureReport['status'] === 'driver_returned')
+                                                        <div class="mt-2">أفدت بتسليم الشحنة. بانتظار تأكيد التاجر استلامها؛ لا يلزمك إجراء آخر على هذا الطلب.</div>
                                                     @endif
                                                 </div>
                                             @endif
@@ -440,9 +520,100 @@
                                 </div>
                             @endif
 
+                            @php($failureReport = $order['collection_failure_report'] ?? null)
+                            @if(($order['status_value'] ?? null) === \App\Application\Marketplace\Enums\MerchantOrderStatuses::ON_WAY->value
+                                && empty($failureReport))
+                                <div class="col-12">
+                                    <div class="alert alert-warning mb-0">
+                                        <div class="fw-semibold">تعذر تسليم الطلب؟</div>
+                                        <div class="mb-2">أرسل بلاغًا بهذا الطلب فقط. لا تؤكد التسليم أو التحصيل، واحتفظ بالشحنة واتبع توجيه الإدارة. يمكنك متابعة الطلبات الأخرى المسندة إليك.</div>
+                                        @if($showDeliveryFailureForm)
+                                            <form wire:submit.prevent="reportDeliveryFailure">
+                                                <label class="form-label" for="deliveryFailureReason">@lang('driver::home.delivery_failure_reason')</label>
+                                                <select class="form-select mb-2" id="deliveryFailureReason" wire:model="deliveryFailureReason" required>
+                                                    <option value="">@lang('driver::home.select_delivery_failure_reason')</option>
+                                                    <option value="customer_unavailable">@lang('driver::home.delivery_failure_reason_customer_unavailable')</option>
+                                                    <option value="address_issue">@lang('driver::home.delivery_failure_reason_address_issue')</option>
+                                                    <option value="customer_refused">@lang('driver::home.delivery_failure_reason_customer_refused')</option>
+                                                    <option value="other">@lang('driver::home.collection_failure_reason_other')</option>
+                                                </select>
+                                                @error('deliveryFailureReason') <span class="text-danger">{{ $message }}</span> @enderror
+                                                <label class="form-label" for="deliveryFailureNote">@lang('driver::home.collection_failure_note')</label>
+                                                <textarea class="form-control mb-2" id="deliveryFailureNote" wire:model.defer="deliveryFailureNote"
+                                                          maxlength="2000" @if($deliveryFailureReason === 'other') required @endif></textarea>
+                                                @error('deliveryFailureNote') <span class="text-danger">{{ $message }}</span> @enderror
+                                                <div class="d-flex gap-2">
+                                                    <button type="submit" class="btn btn-warning"
+                                                            wire:loading.attr="disabled" wire:target="reportDeliveryFailure">
+                                                        @lang('driver::home.submit_delivery_failure_report')
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-secondary"
+                                                            wire:click="$set('showDeliveryFailureForm', false)">
+                                                        @lang('driver::home.cancel')
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        @else
+                                            <button type="button" class="btn btn-outline-warning"
+                                                    wire:click="$set('showDeliveryFailureForm', true)">
+                                                @lang('driver::home.report_delivery_failure')
+                                            </button>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if(($failureReport['failure_type'] ?? null) === 'delivery')
+                                <div class="col-12">
+                                    <div class="alert alert-info mb-0">
+                                        <strong>@lang('driver::home.delivery_failure_report')</strong>
+                                        <div>@lang('driver::home.collection_failure_status'): @lang('driver::home.collection_failure_status_' . $failureReport['status'])</div>
+                                        @php($deliveryReasonKey = 'driver::home.delivery_failure_reason_' . $failureReport['reason'])
+                                        <div>@lang('driver::home.delivery_failure_reason'): {{ \Illuminate\Support\Facades\Lang::has($deliveryReasonKey) ? __($deliveryReasonKey) : $failureReport['reason'] }}</div>
+                                        @if(!empty($failureReport['admin_instructions']))
+                                            <div class="mt-1"><strong>@lang('driver::home.collection_failure_instructions'):</strong> {{ $failureReport['admin_instructions'] }}</div>
+                                        @endif
+                                        @foreach($failureReport['histories'] ?? [] as $history)
+                                            <small class="d-block text-muted">
+                                                @lang('driver::home.collection_failure_action_' . $history['action'])
+                                                · {{ $history['actor']['name'] ?? '—' }} · {{ $history['created_at'] ?? '' }}
+                                            </small>
+                                            @if($history['note'])
+                                                <small class="d-block">{{ $history['note'] }}</small>
+                                            @endif
+                                        @endforeach
+                                        @if($failureReport['status'] === 'open')
+                                            <div class="mt-2">يمكنك متابعة الطلبات الأخرى المسندة إليك. أبقِ الشحنة معك حتى استلام توجيه الإدارة.</div>
+                                        @elseif($failureReport['status'] === 'retry_requested')
+                                            <div class="mt-2">أعد محاولة التسليم وفق التعليمات. لا تؤكد إتمام الطلب إلا بعد تسليمه فعليًا للعميل.</div>
+                                            <div class="mt-2">
+                                                <textarea class="form-control mb-2" wire:model.defer="retryFailureNote"
+                                                          maxlength="2000" placeholder="@lang('driver::home.retry_delivery_note')"></textarea>
+                                                @error('retryFailureNote') <span class="text-danger">{{ $message }}</span> @enderror
+                                                <button type="button" class="btn btn-outline-warning btn-sm"
+                                                        wire:click="reportRetryFailure" wire:loading.attr="disabled">
+                                                    @lang('driver::home.report_delivery_retry_failed')
+                                                </button>
+                                            </div>
+                                        @elseif($failureReport['status'] === 'return_requested')
+                                            <div class="mt-2">أعد الشحنة إلى الجهة المحددة، ثم وثّق الإرجاع بعد تسليمها فعليًا.</div>
+                                            <button type="button" class="btn btn-warning btn-sm mt-2"
+                                                    wire:click="confirmReturnCompleted" wire:loading.attr="disabled">
+                                                @lang('driver::home.confirm_return_completed')
+                                            </button>
+                                        @elseif($failureReport['status'] === 'driver_returned')
+                                            <div class="mt-2">أفدت بتسليم الشحنة للتاجر. يبقى الطلب بانتظار تأكيد التاجر الفعلي؛ يمكنك متابعة مهامك الأخرى.</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
+
                             @if(!\App\Domain\MarketPlace\Models\MerchantOrder::isCashOnDeliveryMethod($order['payment_method'] ?? null)
                                 && ($order['payment_status'] ?? null) === 'paid'
-                                && ($order['status_value'] ?? null) === \App\Application\Marketplace\Enums\MerchantOrderStatuses::ON_WAY->value)
+                                && ($order['status_value'] ?? null) === \App\Application\Marketplace\Enums\MerchantOrderStatuses::ON_WAY->value
+                                && (empty($failureReport)
+                                    || (($failureReport['failure_type'] ?? 'collection') === 'delivery'
+                                        && $failureReport['status'] === 'retry_requested')))
                                 <div class="col-12">
                                     <div class="card custom-card shadow-none mb-0">
                                         <div class="card-header bg-white">
@@ -465,7 +636,7 @@
                                                         <dd class="col-sm-8">{{ $order['prepaid_reference'] }}</dd>
                                                     @endif
                                                 </dl>
-                                                <label class="form-check mb-3">
+                                                <label class="form-check driver-ack-option driver-ack-option--delivery">
                                                     <input class="form-check-input js-ack-check" type="checkbox" wire:model.defer="deliveryAcknowledged">
                                                     <span class="form-check-label">سلّمت الطلب</span>
                                                 </label>

@@ -31,6 +31,9 @@ class Show extends Component
     public string $collectionFailureReason = '';
     public string $collectionFailureNote = '';
     public bool $showCollectionFailureForm = false;
+    public string $deliveryFailureReason = '';
+    public string $deliveryFailureNote = '';
+    public bool $showDeliveryFailureForm = false;
     public string $retryFailureNote = '';
     public bool $deliveryAcknowledged = false;
     public bool $collectionAcknowledged = false;
@@ -164,6 +167,9 @@ class Show extends Component
         $this->collectionFailureReason = '';
         $this->collectionFailureNote = '';
         $this->showCollectionFailureForm = false;
+        $this->deliveryFailureReason = '';
+        $this->deliveryFailureNote = '';
+        $this->showDeliveryFailureForm = false;
         $this->requiresCollectionConfirmation = $paymentLedger['payment_status'] !== 'paid';
 
         $this->items = $order->orderItems->map(function ($item) {
@@ -285,6 +291,47 @@ class Show extends Component
         $this->showCollectionFailureForm = false;
         $this->order['collection_failure_report'] = $report->toArray();
         $this->alert('success', 'تم إرسال بلاغ تعذر التحصيل للإدارة.');
+    }
+
+    public function reportDeliveryFailure(CollectionFailureWorkflow $workflow): void
+    {
+        $driver = auth('driver')->user();
+        if (!$driver || empty($this->order['id'])) {
+            abort(403);
+        }
+
+        $data = $this->validate([
+            'deliveryFailureReason' => ['required', Rule::in(CollectionFailureWorkflow::DELIVERY_REASONS)],
+            'deliveryFailureNote' => ['required_if:deliveryFailureReason,other', 'nullable', 'string', 'max:2000'],
+        ]);
+        try {
+            $report = $workflow->reportDeliveryFailure(
+                (int) $this->order['id'],
+                (int) $driver->id,
+                $data['deliveryFailureReason'],
+                $data['deliveryFailureNote'] ?: null,
+                $driver
+            );
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $message = collect($exception->errors())->flatten()->first() ?: $exception->getMessage();
+            $this->alert('warning', $message);
+            return;
+        } catch (\Throwable $exception) {
+            Log::error('Driver delivery failure report submission failed.', [
+                'order_id' => $this->order['id'],
+                'driver_id' => $driver->id,
+                'exception' => $exception,
+            ]);
+            $this->alert('error', 'تعذر إرسال بلاغ تعذر التسليم. لم تتغير حالة الطلب أو الدفع؛ حاول مرة أخرى.');
+            return;
+        }
+
+        $report->load('histories.actor');
+        $this->deliveryFailureReason = '';
+        $this->deliveryFailureNote = '';
+        $this->showDeliveryFailureForm = false;
+        $this->order['collection_failure_report'] = $report->toArray();
+        $this->alert('success', 'تم إرسال بلاغ تعذر التسليم. يمكنك متابعة طلباتك الأخرى، وسيبقى هذا الطلب بانتظار توجيه الإدارة.');
     }
 
     public function cancelCollectionFailure(): void
@@ -478,7 +525,7 @@ class Show extends Component
         $existingPayment = $order->payment()->latest('id')->first();
         $paymentLedger = app(OrderPaymentLedger::class)->forOrder($order);
         $latestFailureReport = $order->collectionFailureReports()->latest('id')->first();
-        if (in_array($latestFailureReport?->status, ['open', 'retry_requested', 'return_requested', 'return_completed'], true)) {
+        if (in_array($latestFailureReport?->status, ['open', 'retry_requested', 'return_requested', 'driver_returned', 'return_completed'], true)) {
             $this->alert('warning', 'أكمل معالجة بلاغ تعذر التحصيل قبل إرسال التسوية.');
             return;
         }
@@ -559,7 +606,7 @@ class Show extends Component
                 ->lockForUpdate()
                 ->latest('id')
                 ->first();
-            if (in_array($latestFailureReport?->status, ['open', 'retry_requested', 'return_requested', 'return_completed'], true)) {
+            if (in_array($latestFailureReport?->status, ['open', 'retry_requested', 'return_requested', 'driver_returned', 'return_completed'], true)) {
                 return null;
             }
             $resubmitting = $settlement?->status === 'returned';

@@ -9,6 +9,7 @@ class DriverCollectionFailureReport extends Model
     protected $fillable = [
         'order_id',
         'driver_id',
+        'failure_type',
         'reason',
         'driver_note',
         'status',

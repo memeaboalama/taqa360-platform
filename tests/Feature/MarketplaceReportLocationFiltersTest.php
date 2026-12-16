@@ -109,6 +109,11 @@ class MarketplaceReportLocationFiltersTest extends TestCase
             ->assertDontSee('حي الرياض')
             ->assertDontSee('حي جدة');
 
+        $filter->set('citySearch', 'مدينة 26')->assertSee('مدينة 26');
+        $this->assertCount(1, $filter->get('cities'));
+        $filter->set('citySearch', '');
+        $this->assertCount(25, $filter->get('cities'));
+
         $filter->call('loadMoreCities');
         $this->assertCount(26, $filter->get('cities'));
         $this->assertFalse($filter->get('hasMoreCities'));
@@ -122,6 +127,11 @@ class MarketplaceReportLocationFiltersTest extends TestCase
         $filter->assertSee('حي الرياض')
             ->assertSee('حي الرياض القديم')
             ->assertDontSee('حي جدة');
+
+        $filter->set('districtSearch', 'القديم')->assertSee('حي الرياض القديم');
+        $this->assertCount(1, $filter->get('districts'));
+        $filter->set('districtSearch', '');
+        $this->assertCount(2, $filter->get('districts'));
 
         $filter->set('district_id', $districtIds[0])->call('filterDistrict');
         $this->assertSame((string) $cityIds[0], (string) $filter->get('filters.city_id'));

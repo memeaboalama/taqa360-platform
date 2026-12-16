@@ -29,8 +29,15 @@ class Filter extends Component
     public $city_id = null;
     public $region_id = null;
     public $district_id = null;
+    public string $citySearch = '';
+    public int $cityPage = 1;
+    public bool $hasMoreCities = false;
+    public string $regionSearch = '';
+    public int $regionPage = 1;
+    public bool $hasMoreRegions = false;
     public Collection $statuses;
-    public $cities, $districts;
+    public array $cities = [];
+    public array $regions = [];
     public $merchant_company_name = null;
     public $merchant_id = null;
     public array $filters = [];
@@ -46,15 +53,79 @@ class Filter extends Component
         'getBetweenDates'];
 
     public function mount(
-        FetchDistrictAction $fetchDistrictAction,
         FetchCitiesAction $fetchCitiesAction,
         FetchRegionsAction $fetchRegionsAction)
     {
         $this->date_condition = "equal";
         $this->statuses = $this->filterableStatuses();
-        $this->cities = $fetchCitiesAction->handle();
-        $this->regions = $fetchRegionsAction->handle();
-        $this->districts = $fetchDistrictAction->all();
+        $this->loadCityPage($fetchCitiesAction);
+        $this->loadRegionPage($fetchRegionsAction);
+    }
+
+    private function loadCityPage(FetchCitiesAction $fetchCitiesAction, bool $append = false): void
+    {
+        $citiesPage = $fetchCitiesAction->handle([
+            'paginated' => true,
+            'per_page' => 25,
+            'page' => $this->cityPage,
+            'page_name' => 'admin_merchants_city_filter_page',
+            'search' => $this->citySearch,
+        ]);
+        $cities = collect($citiesPage->items())
+            ->map(static fn ($city) => ['id' => $city->id, 'title' => $city->title])
+            ->all();
+
+        $this->hasMoreCities = $citiesPage->hasMorePages();
+        $this->cities = $append ? array_merge($this->cities, $cities) : $cities;
+    }
+
+    private function loadRegionPage(FetchRegionsAction $fetchRegionsAction, bool $append = false): void
+    {
+        $regionsPage = $fetchRegionsAction->handle([
+            'paginated' => true,
+            'per_page' => 25,
+            'page' => $this->regionPage,
+            'page_name' => 'admin_merchants_region_filter_page',
+            'search' => $this->regionSearch,
+        ]);
+        $regions = collect($regionsPage->items())
+            ->map(static fn ($region) => ['id' => $region->id, 'title' => $region->title])
+            ->all();
+
+        $this->hasMoreRegions = $regionsPage->hasMorePages();
+        $this->regions = $append ? array_merge($this->regions, $regions) : $regions;
+    }
+
+    public function updatedCitySearch(): void
+    {
+        $this->cityPage = 1;
+        $this->loadCityPage(resolve(FetchCitiesAction::class));
+    }
+
+    public function loadMoreCities(): void
+    {
+        if (!$this->hasMoreCities) {
+            return;
+        }
+
+        $this->cityPage++;
+        $this->loadCityPage(resolve(FetchCitiesAction::class), true);
+    }
+
+    public function updatedRegionSearch(): void
+    {
+        $this->regionPage = 1;
+        $this->loadRegionPage(resolve(FetchRegionsAction::class));
+    }
+
+    public function loadMoreRegions(): void
+    {
+        if (!$this->hasMoreRegions) {
+            return;
+        }
+
+        $this->regionPage++;
+        $this->loadRegionPage(resolve(FetchRegionsAction::class), true);
     }
 
     public function filterStatus(): void

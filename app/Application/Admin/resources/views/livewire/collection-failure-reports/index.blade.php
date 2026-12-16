@@ -18,7 +18,7 @@
             <div class="col-md-3">
                 <select class="form-select" wire:model="status">
                     <option value="">@lang('admin::home.all_collection_failure_statuses')</option>
-                    @foreach(['open', 'retry_requested', 'return_requested', 'collection_succeeded', 'return_completed'] as $status)
+                    @foreach(['open', 'retry_requested', 'return_requested', 'driver_returned', 'collection_succeeded', 'delivery_succeeded', 'return_completed'] as $status)
                         <option value="{{ $status }}">@lang('admin::home.collection_failure_status_' . $status)</option>
                     @endforeach
                 </select>
@@ -31,6 +31,7 @@
                         <th>@lang('admin::home.collection_failure_number')</th>
                         <th>@lang('admin::home.order')</th>
                         <th>@lang('admin::home.driver_name')</th>
+                        <th>@lang('admin::home.failure_type')</th>
                         <th>@lang('admin::home.amount_due')</th>
                         <th>@lang('admin::home.collection_failure_reason')</th>
                         <th>@lang('admin::home.collection_failure_note')</th>
@@ -45,7 +46,14 @@
                             <td>CFR-{{ $report->id }}</td>
                             <td>#{{ $report->order?->code }}</td>
                             <td>{{ $report->driver?->name ?? '—' }}</td>
-                            <td>{{ number_format($report->order?->total_after_discount > 0 ? $report->order->total_after_discount : ($report->order?->total_after_vat ?? 0), 2) }} SAR</td>
+                            <td>@lang('admin::home.failure_type_' . ($report->failure_type ?? 'collection'))</td>
+                            <td>
+                                @if(($report->failure_type ?? 'collection') === 'collection')
+                                    {{ number_format($report->order?->total_after_discount > 0 ? $report->order->total_after_discount : ($report->order?->total_after_vat ?? 0), 2) }} SAR
+                                @else
+                                    —
+                                @endif
+                            </td>
                             <td>{{ \Illuminate\Support\Str::limit($report->reason_label, 90) }}</td>
                             <td>{{ \Illuminate\Support\Str::limit($report->driver_note, 90) ?: '—' }}</td>
                             <td>{{ $report->created_at?->format('Y-m-d H:i') ?? '—' }}</td>
@@ -53,7 +61,7 @@
                             <td><a class="btn btn-sm btn-primary" href="{{ route('admin:collection-failure-reports.show', $report->id) }}">@lang('admin::home.review')</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="text-center text-muted">@lang('admin::home.no_collection_failure_reports')</td></tr>
+                        <tr><td colspan="10" class="text-center text-muted">@lang('admin::home.no_collection_failure_reports')</td></tr>
                     @endforelse
                 </tbody>
             </table>

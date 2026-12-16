@@ -6,7 +6,7 @@ return [
         'pending' => 'Pending',
         'current' => 'Current',
         'confirmed' => 'Confirmed',
-        'awaiting_driver' => 'Awaiting driver',
+        'awaiting_driver' => 'Awaiting driver assignment',
         'assigned_driver_awaiting_acceptance' => 'Driver assigned, awaiting acceptance',
         'completed' => 'Completed',
         'expired' => 'Expired',

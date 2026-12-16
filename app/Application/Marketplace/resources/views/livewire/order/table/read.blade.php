@@ -21,7 +21,11 @@
     $paymentLabel = $paymentLedger['payment_label'] ?? $paymentStatus;
     $serviceName = $order->type_service?->name;
     $requiresDriver = $serviceName !== 'without_delivery' && (string) $order->service_type_id !== '2';
-    $operationalStatusLabel = $order->operational_status_label;
+    $operationalStatusLabel = $statusVal === 'confirmed' && $requiresDriver
+        ? ($order->driver_id
+            ? __('lang.order_status.assigned_driver_awaiting_acceptance')
+            : __('lang.order_status.awaiting_driver'))
+        : $order->operational_status_label;
     if ($order->driver) {
         $driverAssignmentLabel = $statusVal === 'confirmed'
             ? $operationalStatusLabel
@@ -148,7 +152,7 @@
         ['label' => 'تجهيز الطلب', 'actions' => ['employee-accept', 'start-cooking', 'marked-ready']],
         [
             'label' => $requiresDriver ? 'جاري التوصيل' : 'جاهز للاستلام',
-            'actions' => ['driver-accept', 'driver-on-way'],
+            'actions' => ['driver-on-way'],
         ],
         [
             'label' => $requiresDriver ? 'تم التسليم' : 'تم الاستلام',
@@ -625,6 +629,79 @@
                     </div>
                 @endif
             </section>
+
+            @if($collectionFailureReport)
+                @php
+                    $failureStatus = $collectionFailureReport->status;
+                    $failureStatusBadge = match ($failureStatus) {
+                        'open', 'retry_requested' => 'od-badge-amber',
+                        'collection_succeeded' => 'od-badge-green',
+                        'return_requested', 'driver_returned', 'return_completed' => 'od-badge-blue',
+                        default => 'od-badge-gray',
+                    };
+                @endphp
+                <section class="od-card">
+                    <header class="od-card-head">
+                        <h2><i class="ri-alert-line"></i> @lang('admin::home.collection_failure_report_details')</h2>
+                        <span class="od-badge {{ $failureStatusBadge }}">
+                            @lang('admin::home.collection_failure_status_' . $failureStatus)
+                        </span>
+                    </header>
+                    <div class="od-card-body">
+                        <div class="od-row">
+                            <span class="od-muted">@lang('admin::home.failure_type')</span>
+                            <strong>@lang('admin::home.failure_type_' . ($collectionFailureReport->failure_type ?? 'collection'))</strong>
+                        </div>
+                        <div class="od-row">
+                            <span class="od-muted">@lang('admin::home.collection_failure_reason')</span>
+                            <strong>{{ $collectionFailureReport->reason_label }}</strong>
+                        </div>
+                        @if($collectionFailureReport->driver_note)
+                            <div class="od-row mt-2">
+                                <span class="od-muted">@lang('admin::home.collection_failure_note')</span>
+                                <strong>{{ $collectionFailureReport->driver_note }}</strong>
+                            </div>
+                        @endif
+                        @if($collectionFailureReport->admin_instructions)
+                            <div class="od-row mt-2">
+                                <span class="od-muted">@lang('admin::home.collection_failure_instructions')</span>
+                                <strong>{{ $collectionFailureReport->admin_instructions }}</strong>
+                            </div>
+                        @endif
+                        @if($collectionFailureReport->histories->isNotEmpty())
+                            <div class="mt-3">
+                                <strong>@lang('admin::home.collection_failure_history')</strong>
+                                @foreach($collectionFailureReport->histories as $event)
+                                    <div class="od-history-item mt-2">
+                                        <span class="od-history-dot"><i class="ri-check-line"></i></span>
+                                        <span>
+                                            <span class="od-history-title">
+                                                @lang('admin::home.collection_failure_action_' . $event->action)
+                                            </span>
+                                            @if($event->note)
+                                                <span class="od-history-reason">{{ $event->note }}</span>
+                                            @endif
+                                            <span class="od-history-meta">{{ $event->created_at?->format('Y-m-d H:i') ?: '—' }}</span>
+                                        </span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                        @if(($canConfirmReturnedOrder ?? false) && $collectionFailureReport->status === 'driver_returned')
+                            <div class="alert alert-warning mt-3 mb-0">
+                                <div class="fw-semibold">@lang('admin::home.return_receipt_confirmation_required')</div>
+                                <p class="mb-2">@lang('admin::home.return_receipt_confirmation_help')</p>
+                                <button type="button" class="btn btn-success"
+                                        wire:click="confirmReturnedOrderReceived({{ $collectionFailureReport->id }})"
+                                        wire:loading.attr="disabled"
+                                        wire:target="confirmReturnedOrderReceived">
+                                    @lang('admin::home.confirm_return_receipt')
+                                </button>
+                            </div>
+                        @endif
+                    </div>
+                </section>
+            @endif
 
             @if($adminContext ?? false)
                 @if($requiresDriver)

@@ -9,6 +9,7 @@ use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Domain\Driver\Jobs\SearchForDriverJob;
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\Notification\Jobs\User\Order\NotifyAcceptedOrder;
+use App\Domain\MarketPlace\Services\CollectionFailureWorkflow;
 use App\Support\Enum\Elm\ElmOrderStatuses;
 use App\Domain\ElmApp\Actions\Order\ManuallyAssignDriverAction;
 use Domain\Driver\Models\Driver;
@@ -327,6 +328,31 @@ class Read extends Component
         $this->alert('success', __('marketplace::home.order_cancelled_successfully'));
     }
 
+    public function confirmReturnedOrderReceived(int $reportId, CollectionFailureWorkflow $workflow): void
+    {
+        $merchantActor = auth('merchant')->user() ?? auth('merchant_employee')->user();
+        if (!$merchantActor) {
+            abort(403);
+        }
+
+        $merchantId = (int) ($merchantActor->merchant_id ?? $merchantActor->id);
+        try {
+            $workflow->confirmMerchantReturn(
+                $reportId,
+                $merchantId,
+                $merchantActor
+            );
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $message = collect($exception->errors())->flatten()->first() ?: $exception->getMessage();
+            $this->alert('warning', $message);
+            return;
+        }
+
+        $this->order->refresh();
+        $this->emit('refreshDatatable');
+        $this->alert('success', __('admin::home.return_receipt_confirmed'));
+    }
+
     public function render()
     {
         $this->order->refresh();
@@ -368,6 +394,9 @@ class Read extends Component
 
         $paymentLedger = app(\App\Domain\MarketPlace\Services\OrderPaymentLedger::class)
             ->forOrder($this->order);
+        $collectionFailureReport = $this->order->collectionFailureReports()
+            ->with(['driver', 'histories.actor'])
+            ->first();
 
         return view('marketplace::livewire.order.table.read', [
             'order' => $this->order,
@@ -377,6 +406,9 @@ class Read extends Component
             'orderHistory' => $orderHistory,
             'availableDrivers' => $availableDrivers,
             'paymentLedger' => $paymentLedger,
+            'collectionFailureReport' => $collectionFailureReport,
+            'canConfirmReturnedOrder' => auth('merchant')->check() || auth('merchant_employee')->check(),
         ]);
     }
+
 }

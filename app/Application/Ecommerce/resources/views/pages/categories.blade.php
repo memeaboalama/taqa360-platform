@@ -318,30 +318,29 @@
             align-items: center;
             justify-content: center;
             width: 100%;
-            height: 150px;
+            aspect-ratio: 1 / 1;
             margin-bottom: 9px;
             overflow: hidden;
             border-radius: 6px;
-            background: #f8fafc;
+            background: #fff;
         }
 
         .product-image {
             display: block;
             width: 100%;
-            height: 100%;
+            height: auto;
             object-fit: contain;
             object-position: center;
         }
 
-        .product h3 {
-            display: -webkit-box;
-            min-height: 38px;
-            margin: 0 0 3px;
-            overflow: hidden;
-            font-size: 11px;
-            line-height: 1.7;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 2;
+        .categories-page .product-title-fixed {
+            color: #306FAA;
+        }
+
+        .categories-page .product-detail-fixed {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
         }
 
         .rating {
@@ -490,18 +489,6 @@
         }
 
         @media(max-width:560px) {
-            .product-img-wrap {
-                height: 125px;
-            }
-        }
-
-        @media(max-width:560px) {
-            .product h3 {
-                font-size: 9px
-            }
-        }
-
-        @media(max-width:560px) {
             .add-cart {
                 height: 27px;
                 font-size: 9px
@@ -596,28 +583,35 @@
                     </select>
                 </div>
                 <div class="products">@forelse($products as $product)
-                    <article class="product"><button
+                    <article class="product product-card-fixed"><button
                             type="button"
                             class="favorite{{ isset($favoriteIds[$product->id]) ? ' is-favorite' : '' }}"
                             data-product-id="{{ $product->id }}"
                             aria-label="@lang('ecommerce::ecommerce.add_to_wishlist')"><i
                                 class="{{ isset($favoriteIds[$product->id]) ? 'fa fa-heart' : 'ti-heart' }}"></i></button><a
                             class="product-img-wrap" href="{{ route('product.static', $product->id) }}"><img
-                                class="product-image" src="{{ $image($product->image_path) }}"
+                                class="product-image product-image-fixed" src="{{ $image($product->image_path) }}"
                                 alt="{{ $title($product->title) }}">@if(!$product->isInStock())<span
                                 class="product-stock-badge">@lang('ecommerce::ecommerce.out_of_stock')</span>@endif</a>
-                        <h3><a href="{{ route('product.static', $product->id) }}" style="color:inherit;text-decoration:none">{{ Str::limit($title($product->title), 38) }}</a></h3>
-                        @include('ecommerce::partials.product.rating', ['product' => $product])
-                        <div class="price">
-                            {{ \App\Domain\AppBase\Models\Setting\Currency::format((float) ($product->price ?? $product->default_price ?? 0)) }}
+                        <div class="product-detail-fixed">
+                            @include('ecommerce::partials.product.rating', ['product' => $product])
+                            <a href="{{ route('product.static', $product->id) }}" style="text-decoration:none">
+                                <h6 class="product-title-fixed">{{ Str::limit($title($product->title), 35) }}</h6>
+                            </a>
+                            <p class="product-description-fixed">
+                                {{ Str::limit($product->description ?? __('ecommerce::ecommerce.product.no_description'), 80) }}
+                            </p>
+                            <h4 class="product-price">
+                                {{ \App\Domain\AppBase\Models\Setting\Currency::format((float) ($product->price ?? $product->default_price ?? 0)) }}
+                            </h4>
+                            <form action="{{ route('cart.add') }}" method="POST" class="add-cart-form" style="margin-top:auto;padding-top:8px;">
+                                @csrf<input type="hidden" name="item_id" value="{{ $product->id }}"><input type="hidden"
+                                    name="qty" value="1">@if(!$product->isInStock())<button type="button" class="add-cart"
+                                        disabled
+                                    style="background:#e5e7eb !important;color:#9ca3af !important;cursor:not-allowed">@lang('ecommerce::ecommerce.out_of_stock')</button>@else<button
+                                    type="submit" class="add-cart"><i class="ti-shopping-cart"></i> @lang('ecommerce::ecommerce.add_to_cart')</button>@endif
+                            </form>
                         </div>
-                        <form action="{{ route('cart.add') }}" method="POST" class="add-cart-form" style="margin-top:auto;padding-top:8px;">
-                            @csrf<input type="hidden" name="item_id" value="{{ $product->id }}"><input type="hidden"
-                                name="qty" value="1">@if(!$product->isInStock())<button type="button" class="add-cart"
-                                    disabled
-                                style="background:#e5e7eb !important;color:#9ca3af !important;cursor:not-allowed">@lang('ecommerce::ecommerce.out_of_stock')</button>@else<button
-                                type="submit" class="add-cart"><i class="ti-shopping-cart"></i> @lang('ecommerce::ecommerce.add_to_cart')</button>@endif
-                        </form>
                 </article>@empty<div class="empty"><i class="fa fa-search"></i>@lang('ecommerce::ecommerce.no_matching_products')</div>@endforelse
                 </div>@if($products->hasPages())
                     <div class="pagination">@if(!$products->onFirstPage())<a

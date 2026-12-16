@@ -154,7 +154,7 @@ return [
     "Order Summary" => "Order Summary",
     "Ordered Date" => "Ordered Date",
     "Ordered Time" => "Ordered Time",
-    "Orders Statistics" => "Orders Statistics",
+    "Orders Statistics" => "Latest Orders",
     "Owner ID Or The Authorized Person" => "Owner ID Or The Authorized Person",
     "Password" => "Password",
     "Payment Method" => "Payment Method",

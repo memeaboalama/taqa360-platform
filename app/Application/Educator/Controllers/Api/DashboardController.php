@@ -5,6 +5,7 @@ namespace App\Application\Educator\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Support\Traits\Api\ApiResponseTraitV2;
 use App\Application\Project\Enums\AssignmentStatus;
+use App\Application\Project\Enums\AssignmentType;
 use App\Domain\AppBase\Models\NotificationNew;
 use App\Domain\Educator\Resource\EducatorNotificationResource;
 use Domain\Project\Models\Assignment;
@@ -160,7 +161,8 @@ class DashboardController extends Controller
     private function getPendingAssignmentsCount($educator): int
     {
         return Assignment::where('assigned_to', $educator->id)
-            ->where('status', 'pending')
+            ->where('assigned_type', AssignmentType::INVITATION->value)
+            ->where('status', AssignmentStatus::PENDING->value)
             ->whereNull('deleted_at')
             ->count();
     }

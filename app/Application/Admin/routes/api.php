@@ -37,6 +37,7 @@ Route::group(['prefix' => 'v1/admin/','middleware' => 'auth:admin-api'],function
     require __DIR__ . '/Modules/Admin/educator.php';
     require __DIR__ . '/Modules/Admin/user.php';
     require __DIR__ . '/Modules/Admin/notification.php';
+    require __DIR__ . '/Modules/Admin/finance.php';
 
     Route::get('dashboard/pending-product-orders-count', [DashboardController::class, 'pendingProductOrdersCount']);
 });

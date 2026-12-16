@@ -1,7 +1,7 @@
 <div>
     <div class="hstack gap-2 fs-15">
         <a
-            class="btn btn-icon btn-sm btn-info-transparent rounded-pill btn-data-loading-nav"
+            class="btn btn-icon btn-sm btn-info-transparent rounded-pill"
             href="{{ route('marketplace:showOrder', $row->id) }}"
             title="@lang('marketplace::home.show')" ><i class="ri-eye-2-line"></i></a>
 

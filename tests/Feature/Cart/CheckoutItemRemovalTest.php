@@ -89,6 +89,12 @@ class CheckoutItemRemovalTest extends TestCase
             ->assertOk()
             ->assertSee('checkout-back-link', false)
             ->assertSee(__('ecommerce::ecommerce.back_to_cart'))
+            ->assertSee('order-items-table', false)
+            ->assertSee(__('ecommerce::ecommerce.unit_price'))
+            ->assertSee(__('ecommerce::ecommerce.quantity'))
+            ->assertSee(__('ecommerce::ecommerce.total'))
+            ->assertSee(__('ecommerce::product_page.product_reference'))
+            ->assertSee((string) $this->itemToRemove->id)
             ->assertSee('checkout-item-remove', false)
             ->assertSee('form="remove-checkout-item-0"', false);
 

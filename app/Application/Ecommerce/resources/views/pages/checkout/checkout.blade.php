@@ -224,66 +224,107 @@
             gap: 14px
         }
 
-        .product-row {
-            display: grid;
-            grid-template-columns: 52px minmax(0, 1fr) 68px 120px auto;
-            gap: 14px;
+        .order-items-table-wrap {
+            overflow-x: auto;
+        }
+
+        .order-items-table {
+            width: 100%;
+            min-width: 580px;
+            border-collapse: collapse;
+            text-align: start;
+        }
+
+        .order-items-table th {
+            padding: 11px 12px;
+            background: #f8fafc;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .order-items-table td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f2f5;
+            vertical-align: middle;
+        }
+
+        .order-items-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .checkout-product {
+            display: flex;
+            min-width: 220px;
             align-items: center;
-            padding: 12px 0;
-            border-bottom: 1px solid #f0f2f5
+            gap: 10px;
         }
 
-        .product-row:last-child {
-            border-bottom: none
-        }
-
-        .product-row img {
-            width: 52px;
-            height: 52px;
-            border-radius: 8px;
+        .checkout-product img {
+            flex: 0 0 48px;
+            width: 48px;
+            height: 48px;
+            border-radius: 7px;
             object-fit: cover;
-            background: #f5f5f5
+            background: #f5f5f5;
+        }
+
+        .checkout-product-info {
+            min-width: 0;
+            flex: 1;
         }
 
         .product-name {
             margin: 0 0 4px;
-            font-size: 15px;
-            color: #222
+            font-size: 13px;
+            color: #222;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .product-meta {
             color: var(--muted);
-            font-size: 12px
+            font-size: 11px
         }
 
-        .product-qty {
+        .order-item-qty {
             font-weight: 700;
-            color: #626c77
+            color: #626c77;
+            text-align: center;
+        }
+
+        .order-item-price {
+            white-space: nowrap;
+        }
+
+        .order-item-actions {
+            width: 52px;
+            text-align: center;
         }
 
         .product-price {
             font-weight: 700;
             color: #111;
-            text-align: end;
-            direction: ltr;
-            unicode-bidi: isolate
+            white-space: nowrap;
         }
 
         .checkout-item-remove {
             display: inline-flex;
-            width: auto;
-            min-width: auto;
-            height: 36px;
+            flex: 0 0 30px;
+            width: 30px;
+            min-width: 30px;
+            height: 30px;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            padding: 0 9px;
+            margin: 0;
+            padding: 0;
             border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            background: #fff;
+            border-radius: 50%;
+            background: #fff !important;
             color: #64748b;
-            font-size: 12px;
-            white-space: nowrap;
+            box-shadow: none;
             transition: background-color .15s, border-color .15s, color .15s, transform .15s
         }
 
@@ -760,36 +801,8 @@
         }
 
         @media(max-width:560px) {
-            .product-row {
-                grid-template-columns: 44px minmax(0, 1fr) auto;
-                gap: 8px 10px
-            }
-
-            .product-row img {
-                grid-column: 1;
-                grid-row: 1 / span 2;
-                width: 44px;
-                height: 44px
-            }
-
-            .product-row>div {
-                grid-column: 2;
-                grid-row: 1
-            }
-
-            .product-qty {
-                grid-column: 2;
-                grid-row: 2
-            }
-
-            .product-price {
-                grid-column: 3;
-                grid-row: 2
-            }
-
-            .checkout-item-remove {
-                grid-column: 3;
-                grid-row: 1
+            .order-items-table {
+                min-width: 540px;
             }
         }
     </style>
@@ -828,29 +841,55 @@
                     <div class="checkout-form">
                         <section class="checkout-section">
                             <h2 class="section-heading">@lang('ecommerce::ecommerce.order_items')</h2>
-                            <div class="section-content">
-                                @foreach ($cart->cartItems as $item)
-                                    <div class="product-row">
-                                        <img src="{{ $item->item?->image_path ?: asset($platformBrand['logo']) }}"
-                                            alt="{{ $item->item?->title ?? 'Product' }}">
-                                        <div>
-                                            <strong class="product-name">{{ $item->item?->title ?? '#' }}</strong>
-                                            <div class="product-meta">@lang('ecommerce::ecommerce.product_label')</div>
-                                        </div>
-                                        <span class="product-qty">x {{ $item->qty }}</span>
-                                        <strong
-                                            class="product-price">{{ \App\Domain\AppBase\Models\Setting\Currency::format($item->subtotal) }}</strong>
-                                        <button type="submit" form="remove-checkout-item-{{ $loop->index }}"
-                                            class="checkout-item-remove" aria-label="@lang('ecommerce::ecommerce.remove')"
-                                            title="@lang('ecommerce::ecommerce.remove')">
-                                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
-                                                fill="none" stroke="currentColor" stroke-width="1.8"
-                                                stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M3 6h18M8 6V4h8v2m2 0-.8 14H6.8L6 6m4 4v6m4-6v6" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                @endforeach
+                            <div class="order-items-table-wrap">
+                                <table class="order-items-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">@lang('ecommerce::ecommerce.product_label')</th>
+                                            <th scope="col">@lang('ecommerce::ecommerce.unit_price')</th>
+                                            <th scope="col">@lang('ecommerce::ecommerce.quantity')</th>
+                                            <th scope="col">@lang('ecommerce::ecommerce.total')</th>
+                                            <th scope="col">@lang('ecommerce::ecommerce.actions')</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($cart->cartItems as $item)
+                                            <tr>
+                                                <td>
+                                                    <div class="checkout-product">
+                                                        <img src="{{ $item->item?->image_path ?: asset($platformBrand['logo']) }}"
+                                                            alt="{{ $item->item?->title ?? 'Product' }}">
+                                                        <div class="checkout-product-info">
+                                                            <strong class="product-name">{{ $item->item?->title ?? '#' }}</strong>
+                                                            <div class="product-meta">
+                                                                @lang('ecommerce::product_page.product_reference')
+                                                                {{ $item->item_id }}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="order-item-price">
+                                                    @include('ecommerce::partials.currency-price', ['amount' => $item->price])
+                                                </td>
+                                                <td class="order-item-qty">{{ $item->qty }}</td>
+                                                <td class="product-price">
+                                                    @include('ecommerce::partials.currency-price', ['amount' => $item->subtotal])
+                                                </td>
+                                                <td class="order-item-actions">
+                                                    <button type="submit" form="remove-checkout-item-{{ $loop->index }}"
+                                                        class="checkout-item-remove" aria-label="@lang('ecommerce::ecommerce.remove')"
+                                                        title="@lang('ecommerce::ecommerce.remove')">
+                                                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
+                                                            fill="none" stroke="currentColor" stroke-width="1.8"
+                                                            stroke-linecap="round" stroke-linejoin="round">
+                                                            <path d="M3 6h18M8 6V4h8v2m2 0-.8 14H6.8L6 6m4 4v6m4-6v6" />
+                                                        </svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
                             </div>
                         </section>
 
@@ -1033,27 +1072,27 @@
                             <div class="sidebar-group">
                                 <div class="summary-row">
                                     <span>@lang('ecommerce::ecommerce.subtotal')</span>
-                                    <strong>{{ \App\Domain\AppBase\Models\Setting\Currency::format($cart->subtotal ?? 0) }}</strong>
+                                    <strong>@include('ecommerce::partials.currency-price', ['amount' => $cart->subtotal ?? 0])</strong>
                                 </div>
                                 @if ($cart->promocode && $cart->discount > 0)
                                     <div class="summary-row">
                                         <span>@lang('ecommerce::ecommerce.discount') ({{ $cart->promocode }})</span>
-                                        <strong>-{{ \App\Domain\AppBase\Models\Setting\Currency::format($cart->discount) }}</strong>
+                                        <strong>-@include('ecommerce::partials.currency-price', ['amount' => $cart->discount])</strong>
                                     </div>
                                 @endif
                                 @if ($cart->tax > 0)
                                     <div class="summary-row">
                                         <span>@lang('ecommerce::ecommerce.vat_added_separately') ({{ $checkoutVatLabel }}%)</span>
-                                        <strong>{{ \App\Domain\AppBase\Models\Setting\Currency::format($cart->tax) }}</strong>
+                                        <strong>@include('ecommerce::partials.currency-price', ['amount' => $cart->tax])</strong>
                                     </div>
                                 @endif
                                 <div class="summary-row">
                                     <span>@lang('ecommerce::ecommerce.delivery_fee')</span>
-                                    <strong>{{ \App\Domain\AppBase\Models\Setting\Currency::format($checkoutDeliveryFee) }}</strong>
+                                    <strong>@include('ecommerce::partials.currency-price', ['amount' => $checkoutDeliveryFee])</strong>
                                 </div>
                                 <div class="summary-row total">
                                     <span>@lang('ecommerce::ecommerce.total')</span>
-                                    <strong>{{ \App\Domain\AppBase\Models\Setting\Currency::format($cart->total_after_vat ?? 0) }}</strong>
+                                    <strong>@include('ecommerce::partials.currency-price', ['amount' => $cart->total_after_vat ?? 0])</strong>
                                 </div>
                                 @if ($checkoutVatRate > 0)
                                     <p class="small text-muted mt-2 mb-0">
