@@ -66,7 +66,9 @@ class OrderController extends Controller
         if ($order->driver_id != null) {
             return $this->errorResponse('400', 'can not assign this order already assigned');
         } elseif ($order->status == MerchantOrderStatuses::UPCOMING) {
-            $manuallyAssignDriverAction->handle($order_id, $data, auth()->user());
+            if (!$manuallyAssignDriverAction->handle($order_id, $data, auth()->user())) {
+                return $this->errorResponse('409', 'Order or driver is no longer available');
+            }
         } else {
             return $this->errorResponse('400', 'can not assign this order');
         }

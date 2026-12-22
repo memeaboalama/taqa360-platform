@@ -48,6 +48,7 @@ class CommissionCalculate extends Command
             mo.commission_amount = derived.commission,
             mo.commission_rate = derived.commission_rate,
             mo.package_id = derived.package_id
+        WHERE mo.commission_rate IS NULL AND mo.commission_amount IS NULL AND mo.package_id IS NULL
     ");
     
             $this->info('Commission Calculate successfully.');

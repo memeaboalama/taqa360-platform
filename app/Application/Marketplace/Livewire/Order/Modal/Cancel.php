@@ -14,8 +14,20 @@ class Cancel extends Component
     public int|null $element_id = null;
     protected $listeners = ['cancelOrder'];
 
+    private function authorizeCancellation(int $id): void
+    {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['cancel_orders']), 403);
+        $employee = auth('merchant_employee')->user();
+        $merchantId = auth('merchant')->id() ?? $employee?->merchant_id;
+        abort_unless($merchantId, 403);
+        \App\Domain\MarketPlace\Models\MerchantOrder::where('merchant_id', $merchantId)
+            ->when($employee, fn ($query) => $query->forMerchantEmployee($employee))
+            ->findOrFail($id);
+    }
+
     public function cancelOrder($id): void
     {
+        $this->authorizeCancellation((int) $id);
         $this->element_id = $id;
         $this->emit('openModal', '#cancelOrder');
     }
@@ -24,6 +36,7 @@ class Cancel extends Component
     {
         if (!$this->element_id) return;
 
+        $this->authorizeCancellation($this->element_id);
         DB::beginTransaction();
         $cancelOrderAction->handle($this->element_id);
 

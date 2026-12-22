@@ -22,6 +22,7 @@ class FilesRegister extends Component
 
     public function mount($id, FetchSingleDriversRegistersAction $fetchSingleDriverAction)
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_driver files', 'edit_driver files']), 403);
         $this->driver = $fetchSingleDriverAction->handle($id);
         if (!$this->driver) {
             abort(404);

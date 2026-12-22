@@ -19,8 +19,8 @@
         @endAdminHasRole
 
         @AdminHasRole(['delete_merchant coupons'])
-        @if($row->status->value == \App\Support\Enum\StatusEnum::ACTIVE->value)
-            <a href="javascript:void(0);" class="btn btn-icon btn-sm btn-danger-transparent rounded-pill" title="trash" wire:click="$emit('deletePromocode',{{ $row->id }})" ><i class="ri-delete-bin-line"></i></a>
+        @if($row->status?->value == \App\Support\Enum\StatusEnum::ACTIVE->value)
+            <a href="javascript:void(0);" class="btn btn-icon btn-sm btn-danger-transparent rounded-pill" title="{{ __('admin::home.deactivate') }}" wire:click="$emit('deletePromocode',{{ $row->id }})" ><i class="ri-toggle-line"></i></a>
         @endif
         @endAdminHasRole
     </div>

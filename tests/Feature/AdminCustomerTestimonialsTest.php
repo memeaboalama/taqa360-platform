@@ -36,7 +36,7 @@ class AdminCustomerTestimonialsTest extends TestCase
 
     public function test_testimonial_can_be_created_edited_deactivated_and_deleted(): void
     {
-        Cache::put('home_page_data_storefront_v5_ar', 'stale');
+        Cache::put('home_page_data_storefront_v7_ar', 'stale');
 
         Livewire::test(Index::class)
             ->set('name', 'عميل')
@@ -49,7 +49,7 @@ class AdminCustomerTestimonialsTest extends TestCase
             ->assertHasNoErrors();
 
         $testimonial = CustomerTestimonial::query()->firstOrFail();
-        $this->assertFalse(Cache::has('home_page_data_storefront_v5_ar'));
+        $this->assertFalse(Cache::has('home_page_data_storefront_v7_ar'));
         $this->assertSame('رأي باللغة العربية', $testimonial->getTranslation('content', 'ar'));
         $this->assertSame('Review in English', $testimonial->getTranslation('content', 'en'));
 

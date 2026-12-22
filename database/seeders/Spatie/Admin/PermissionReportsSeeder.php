@@ -36,12 +36,12 @@ class PermissionReportsSeeder extends Seeder
 
             [
                 'en'=> 'show driver order report',
-                'ar'=> 'عرض تقرير طلبات السائقيين'
+                'ar'=> 'عرض تقرير طلبات السائقين'
             ],
 
             [
                 'en'=> 'export driver order report',
-                'ar'=> 'تصدير تقرير طلبات السائقيين'
+                'ar'=> 'تصدير تقرير طلبات السائقين'
             ],
 
             [

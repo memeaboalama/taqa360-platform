@@ -12,7 +12,6 @@ use App\Domain\MarketPlace\Actions\Dashboard\Branch\FetchSingleBranchAction;
 use App\Domain\MarketPlace\Actions\Dashboard\Employee\FetchEmployessAction;
 use App\Domain\MarketPlace\Actions\Dashboard\Employee\FetchSingleEmployeeAction;
 use Domain\Admin\Actions\Dashboard\Merchant\FetchMerchants;
-use Illuminate\Support\Collection;
 use Livewire\Component;
 use App\Support\Enum\StatusEnum;
 
@@ -40,7 +39,6 @@ class Filter extends Component
     public string $districtSearch = '';
     public int $districtPage = 1;
     public bool $hasMoreDistricts = false;
-    public Collection $statuses;
     public $branches, $employees, $districts, $merchants;
     public array $cities = [];
     public array $filters = [];
@@ -59,7 +57,6 @@ class Filter extends Component
         FetchCitiesAction $fetchCitiesAction, FetchBranchAction $fetchBranchAction)
     {
         $this->date_condition = "equal";
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         $this->branches = $fetchBranchAction->handle(resolve('_InitialMerchant'));
         $this->employees = collect();
         $this->cities = [];
@@ -159,7 +156,6 @@ class Filter extends Component
 
     public function selectCity($cityId): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         $this->city_id = $cityId ?: null;
         $this->district_id = null;
         $this->district_name = null;
@@ -177,29 +173,29 @@ class Filter extends Component
 
     public function filterStatus(): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
-        $this->filters['status'] =  $this->status;
+        if (!array_key_exists((string) $this->status, MerchantOrderStatuses::filterOptions())) {
+            $this->removeStatusFilter();
+            return;
+        }
+        $this->filters['status'] = $this->status;
         $this->emit('refreshOrders', $this->filters);
     }
 
     public function removeStatusFilter(): void
     {
         $this->status = null;
-        $this->statuses = collect(MerchantOrderStatuses::cases());
-        $this->filters['status'] = null;
+        unset($this->filters['status']);
         $this->emit('refreshOrders', $this->filters);
     }
 
     public function filterCode(): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         $this->filters['code'] =  $this->code;
         $this->emit('refreshOrders', $this->filters);
     }
 
     public function removeCodeFilter(): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         $this->code = null;
         $this->filters['code'] = null;
         $this->emit('refreshOrders', $this->filters);
@@ -207,7 +203,6 @@ class Filter extends Component
 
     public function filterBranch(FetchSingleBranchAction $fetchSingleBranchAction): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         if ($this->branch_id == "")
         {
             $this->branch_id = null;
@@ -231,7 +226,6 @@ class Filter extends Component
 
     public function filterCity(FetchSingleCityAction $fetchSingleCityAction): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         if ($this->city_id == "")
         {
             $this->city_id = null;
@@ -248,7 +242,6 @@ class Filter extends Component
 
     public function removeCityFilter(): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         $this->city_id = null;
         $this->city_name = null;
         $this->citySearch = '';
@@ -267,7 +260,6 @@ class Filter extends Component
 
     public function filterDistrict(FetchSingleDistrictAction $fetchSingleDistrictAction): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         if ($this->district_id == "")
         {
             $this->district_id = null;
@@ -285,7 +277,6 @@ class Filter extends Component
 
     public function removeDistrictFilter(): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         $this->district_id = null;
         $this->district_name = null;
         $this->districtSearch = '';
@@ -297,7 +288,6 @@ class Filter extends Component
 
     public function filterDate(): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         $this->filters['date_condition'] =  $this->date_condition;
         $this->filters['date'] =  $this->date;
         $this->filters['to_date'] =  $this->to_date;
@@ -306,7 +296,6 @@ class Filter extends Component
 
     public function removeDateFilter(): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         $this->date_condition = "equal";
         $this->date = null;
         $this->to_date = null;
@@ -318,7 +307,6 @@ class Filter extends Component
 
     public function getBetweenDates(): void
     {
-        $this->statuses = collect(MerchantOrderStatuses::cases());
         if ($this->date_condition == "between")
         {
             $this->to_date_visible = true;

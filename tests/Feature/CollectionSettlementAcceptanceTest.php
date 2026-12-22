@@ -23,6 +23,7 @@ use App\Domain\MarketPlace\Services\OrderPaymentLedger;
 use App\Domain\MarketPlace\Services\RefundExecutionWorkflow;
 use App\Domain\MarketPlace\Services\SettlementWorkflow;
 use App\Domain\MarketPlace\Actions\Order\OrderAction;
+use App\Domain\MarketPlace\Actions\Dashboard\Order\CancelOrderAction;
 use App\Domain\MarketPlace\Actions\Dashboard\Order\FetchSingleOrderAction;
 use Application\Admin\Livewire\RefundPayment\Modal\Create as AdminRefundCreate;
 use Application\Admin\Livewire\RefundPayment\Table\All as AdminRefundTable;
@@ -86,6 +87,175 @@ class CollectionSettlementAcceptanceTest extends TestCase
             'type' => 'admin',
             'status' => 1,
         ]);
+    }
+
+    public function test_open_retry_allows_another_order_but_return_instruction_blocks_assignment(): void
+    {
+        $order = $this->createOrder($this->driver, [
+            'status' => MerchantOrderStatuses::ON_WAY->value,
+        ]);
+        $this->driver->logOrderHistory()->create([
+            'order_id' => $order->id,
+            'action' => MerchantOrderHistoryStatuses::DRIVER_ACCEPT->value,
+            'reason' => 'Test driver accepted order',
+        ]);
+        $workflow = app(CollectionFailureWorkflow::class);
+        $report = $workflow->report(
+            $order->id,
+            $this->driver->id,
+            'unable_to_contact',
+            null,
+            $this->driver
+        );
+
+        $this->assertFalse($this->driver->acceptedActiveOrders()->exists());
+
+        $workflow->decide($report->id, 'retry_requested', 'أعد المحاولة', $this->admin);
+        $this->assertFalse($this->driver->acceptedActiveOrders()->exists());
+
+        $workflow->decide($report->id, 'return_requested', 'أعد الطلب للتاجر', $this->admin);
+        $this->assertTrue($this->driver->acceptedActiveOrders()->exists());
+    }
+
+    public function test_dashboard_cancellation_restores_tracked_stock_once(): void
+    {
+        $merchant = $this->createMerchant();
+        $user = User::factory()->create();
+        $item = Item::query()->create([
+            'title' => ['ar' => 'منتج', 'en' => 'Test item'],
+            'description' => 'Test item description',
+            'status' => 'active', 'merchant_id' => $merchant->id,
+            'default_price' => 10, 'stock' => 8,
+        ]);
+        $order = $this->createOrder($this->driver, [
+            'user_id' => $user->id, 'merchant_id' => $merchant->id,
+            'status' => MerchantOrderStatuses::PENDING->value,
+        ]);
+        $order->orderItems()->create([
+            'item_name' => $item->title, 'qty' => 2, 'item_total' => 20, 'price' => 10,
+            'merchant_id' => $merchant->id, 'user_id' => $user->id, 'item_id' => $item->id,
+        ]);
+        $item->decrement('stock', 2);
+        $this->assertSame(6, $item->fresh()->stock);
+
+        $action = app(CancelOrderAction::class);
+        $action->handle($order->id);
+        $this->assertSame(8, $item->fresh()->stock);
+        $this->assertValidationFailure(fn () => $action->handle($order->id));
+        $this->assertSame(8, $item->fresh()->stock);
+    }
+
+    public function test_admin_cancels_active_order_safely_but_not_during_return_workflow(): void
+    {
+        $order = $this->createOrder($this->driver, [
+            'status' => MerchantOrderStatuses::ON_WAY->value,
+        ]);
+        app(CollectionFailureWorkflow::class)->report(
+            $order->id,
+            $this->driver->id,
+            'unable_to_contact',
+            null,
+            $this->driver
+        );
+        $cancelAction = app(CancelOrderAction::class);
+
+        $this->assertValidationFailure(
+            fn () => $cancelAction->handle($order->id)
+        );
+        $this->assertSame(MerchantOrderStatuses::ON_WAY, $order->fresh()->status);
+    }
+
+    public function test_admin_can_cancel_active_order_without_open_failure_and_clears_assignment(): void
+    {
+        $order = $this->createOrder($this->driver, [
+            'status' => MerchantOrderStatuses::READY->value,
+        ]);
+
+        app(CancelOrderAction::class)->handle($order->id);
+
+        $this->assertSame(MerchantOrderStatuses::CANCELLED, $order->fresh()->status);
+        $this->assertNull($order->fresh()->driver_id);
+    }
+
+    public function test_return_decision_can_follow_a_failed_retry_and_accepts_new_delivery_semantics(): void
+    {
+        $this->assertTrue(CollectionFailureWorkflow::canTransition('retry_requested', 'return_requested'));
+        $this->assertTrue(CollectionFailureWorkflow::canTransition('retry_requested', 'open'));
+        $this->assertFalse(CollectionFailureWorkflow::canTransition('return_requested', 'open'));
+        $this->assertTrue(CollectionFailureWorkflow::canTransition('return_requested', 'driver_returned'));
+    }
+
+    public function test_driver_replacement_enforces_radius_availability_and_stale_assignment(): void
+    {
+        $merchant = $this->createMerchant();
+        $branch = $this->createMerchantBranch($merchant);
+        $branch->update(['latitude'=>24.7, 'longitude'=>46.7]);
+        \Illuminate\Support\Facades\DB::table('general_settings')->update(['driver_search_capacity'=>5]);
+        $order = $this->createOrder($this->driver, ['merchant_id'=>$merchant->id, 'merchant_branch_id'=>$branch->id, 'status'=>'ready']);
+        $new = $this->otherDriver;
+        $new->update(['is_complete'=>1, 'network_status'=>1, 'city_id'=>$branch->city_id,
+            'location'=>new \MatanYadaev\EloquentSpatial\Objects\Point(24.7, 47.7, 4326)]);
+        $workflow = app(\App\Domain\MarketPlace\Services\DriverAssignment::class);
+        $this->assertFalse($workflow::candidates($order)->whereKey($new->id)->exists());
+        $new->update(['location'=>new \MatanYadaev\EloquentSpatial\Objects\Point(24.7, 46.71, 4326)]);
+        $this->assertTrue($workflow::candidates($order)->whereKey($new->id)->exists());
+        $workflow->replace($order->id, $this->driver->id, $new->id, $this->admin);
+        $this->assertSame(MerchantOrderStatuses::READY, $order->fresh()->status);
+        $this->expectException(ValidationException::class);
+        $workflow->replace($order->id, $this->driver->id, $new->id, $this->admin);
+    }
+
+    public function test_admin_replaces_driver_before_pickup_and_invalidates_previous_acceptance(): void
+    {
+        $merchant = $this->createMerchant();
+        $branch = $this->createMerchantBranch($merchant);
+        \Illuminate\Support\Facades\DB::table('general_settings')->update(['driver_search_capacity'=>null]);
+        $this->otherDriver->update(['name'=>'Replacement Driver', 'city_id'=>$branch->city_id, 'network_status'=>1, 'is_complete'=>1]);
+        $this->driver->update(['city_id'=>$branch->city_id, 'network_status'=>1, 'is_complete'=>1]);
+        $order = $this->createOrder($this->driver, [
+            'status'=>'started-work', 'merchant_id'=>$merchant->id, 'merchant_branch_id'=>$branch->id,
+            'commission_from_driver'=>7, 'user_id'=>User::factory()->create()->id,
+        ]);
+        $workflow = app(\App\Domain\MarketPlace\Services\DriverAssignment::class);
+        $this->assertNotNull($workflow->accept($order->id, $this->driver));
+        $this->assertTrue($order->fresh()->isAcceptedByDriver($this->driver->id));
+        $order->temp_orders()->create(['driver_id'=>$this->driver->id,'status'=>'confirmed','has_accept'=>true]);
+        Auth::guard('admin')->setUser($this->admin);
+        $component = Livewire::test(AdminOrderDetails::class, [
+            'order'=>$order->fresh(), 'orderServices'=>$order->services, 'orderUser'=>$order->user, 'address'=>$order->address,
+        ])->assertSee('تغيير السائق')->call('openDriverChange')->assertSee('Replacement Driver')
+            ->set('replacementId', $this->otherDriver->id)->assertSee('تأكيد التغيير');
+        $this->otherDriver->update(['network_status'=>0]);
+        $component->call('confirmDriverChange')->assertHasErrors('replacementId');
+        $this->assertEquals($this->driver->id, $order->fresh()->driver_id);
+        $this->otherDriver->update(['network_status'=>1]);
+        $component->call('confirmDriverChange')->assertHasNoErrors()->assertSee('بانتظار قبول السائق');
+        $order->refresh();
+        $this->assertEquals($this->otherDriver->id, $order->driver_id);
+        $this->assertSame(MerchantOrderStatuses::CURRENT, $order->status);
+        $this->assertEquals(7, $order->commission_from_driver);
+        $this->assertEquals(100, $order->total_after_vat);
+        $this->assertFalse($order->temp_orders()->exists());
+        $this->assertFalse($order->isAcceptedByDriver($this->driver->id));
+        $this->assertFalse($order->isAcceptedByDriver($this->otherDriver->id));
+        $this->assertTrue($workflow::available()->whereKey($this->driver->id)->exists());
+        $this->assertFalse($workflow::available()->whereKey($this->otherDriver->id)->exists());
+        $this->assertNull($workflow->accept($order->id, $this->driver));
+        $history = $order->orders_history()->latest('id')->first();
+        $this->assertEquals($this->admin->id, $history->changeable_id);
+        foreach ([$this->driver, $this->otherDriver, $this->admin] as $person) {
+            $this->assertStringContainsString($person->name, $history->reason);
+        }
+        $this->assertSame(1, $this->driver->notifications()->count());
+        $this->assertSame(1, $this->otherDriver->notifications()->count());
+        $order->update(['status'=>'ready']);
+        $this->assertFalse($workflow->start($order->id, $this->driver));
+        $this->assertFalse($workflow->start($order->id, $this->otherDriver));
+        $this->assertNotNull($workflow->accept($order->id, $this->otherDriver));
+        $this->assertTrue($workflow->start($order->id, $this->otherDriver));
+        $this->assertFalse($workflow::eligible($order->fresh()));
+        $this->expectException(ValidationException::class);
+        $workflow->replace($order->id, $this->otherDriver->id, $this->driver->id, $this->admin);
     }
 
     public function test_driver_must_accept_assigned_orders_before_starting_delivery(): void
@@ -152,6 +322,20 @@ class CollectionSettlementAcceptanceTest extends TestCase
             ->assertSee(__('ecommerce::ecommerce.amount_due_on_delivery'))
             ->assertSee(__('ecommerce::ecommerce.order_details'))
             ->assertSee(route('account.order', ['id' => $codOrder->id]), false);
+
+        $codOrder->update(['status' => MerchantOrderStatuses::CANCELLED->value,
+            'total_after_vat' => 138, 'total_after_discount' => 138]);
+        $this->get(route('checkout.success', ['orderId' => $codOrder->id]))
+            ->assertOk()
+            ->assertSee(__('ecommerce::ecommerce.checkout_confirmation_title_cancelled'))
+            ->assertSee(__('ecommerce::ecommerce.checkout_confirmation_state_cancelled'))
+            ->assertSee(__('ecommerce::ecommerce.original_order_amount'))
+            ->assertSee('138.00')
+            ->assertSee($codOrder->fresh()->status_label)
+            ->assertDontSee(__('ecommerce::ecommerce.checkout_confirmation_state_cod_pending'))
+            ->assertDontSee(__('ecommerce::ecommerce.amount_due_on_delivery'))
+            ->assertDontSee(__('ecommerce::ecommerce.checkout_confirmation_title_cod_pending'));
+        $this->assertSame(__('ecommerce::ecommerce.checkout_confirmation_state_cancelled'), $codOrder->fresh()->payment_label);
 
         $otherUser = User::factory()->create();
         $this->actingAs($otherUser)
@@ -314,6 +498,27 @@ class CollectionSettlementAcceptanceTest extends TestCase
             fn () => $workflow->confirmCollection($report->id, $this->driver->id, $this->driver)
         );
         $this->assertSame(1, $this->paymentCount($order));
+    }
+
+    public function test_driver_can_report_either_failure_on_cod_without_changing_payment_or_delivery(): void
+    {
+        Auth::guard('driver')->setUser($this->driver);
+        foreach (['Collection'=>'payment_refused', 'Delivery'=>'customer_unavailable'] as $type=>$reason) {
+            $order = $this->createOrder($this->driver, ['status'=>MerchantOrderStatuses::ON_WAY->value]);
+            Livewire::test(DriverOrderShow::class)
+                ->call($type === 'Collection' ? 'showCollectionFailure' : 'showOrderDetails', $order->id)
+                ->set('show'.$type.'FailureForm', true)
+                ->set(lcfirst($type).'FailureReason', $reason)
+                ->call('report'.$type.'Failure')
+                ->assertHasNoErrors()
+                ->assertSet('show'.$type.'FailureForm', false);
+            $report = $order->collectionFailureReports()->sole();
+            $this->assertSame(strtolower($type), $report->failure_type);
+            $this->assertSame($reason, $report->reason);
+            $this->assertSame(1, $report->histories()->count());
+            $this->assertSame(MerchantOrderStatuses::ON_WAY, $order->refresh()->status);
+            $this->assertFalse($order->payment()->exists());
+        }
     }
 
     public function test_driver_reports_on_way_cod_failure_without_collection_and_confirms_only_after_admin_retry(): void
@@ -616,6 +821,12 @@ class CollectionSettlementAcceptanceTest extends TestCase
         $this->assertSame(MerchantOrderStatuses::ON_WAY, $order->fresh()->status);
         $this->assertSame(5, $item->fresh()->stock);
 
+        Auth::guard('driver')->setUser($this->driver);
+        Livewire::test(\Application\Driver\Livewire\Home\AssignedOrders::class)
+            ->assertSee(__('driver::home.collection_failure_status_driver_returned'))
+            ->assertDontSee(__('driver::home.confirm_delivery'))
+            ->assertDontSee(__('driver::home.confirm_delivery_and_collection'));
+
         $workflow->confirmMerchantReturn($report->id, $merchant->id, $merchant);
         $this->assertSame('return_completed', $report->fresh()->status);
         $this->assertSame(MerchantOrderStatuses::CANCELLED, $order->fresh()->status);
@@ -691,11 +902,8 @@ class CollectionSettlementAcceptanceTest extends TestCase
             ],
         ]);
         $component = Livewire::test(DriverOrderShow::class)
-            ->set('order', [
-                'id' => $order->id,
-                'payment_method' => 'cod',
-                'settlement_history' => [],
-            ])
+            ->call('showOrderDetails', $order->id)
+            ->assertDontSee('إرسال التوريد للمراجعة')
             ->set('settlementMethod', 'cash')
             ->call('submitSettlement')
             ->assertHasNoErrors();
@@ -703,7 +911,7 @@ class CollectionSettlementAcceptanceTest extends TestCase
         $this->assertSame(0, OrderSettlement::query()->where('order_id', $order->id)->count());
         $this->assertSame(0, $this->paymentCount($order));
 
-        $component->call('confirmCashCollection')->assertHasNoErrors();
+        $component->call('confirmCashCollection')->assertHasNoErrors()->assertSee('إرسال التوريد للمراجعة');
         $this->assertSame(1, $this->paymentCount($order));
         $ledger = app(OrderPaymentLedger::class)->forOrder($order);
         $this->assertSame('paid', $ledger['payment_status']);
@@ -721,13 +929,47 @@ class CollectionSettlementAcceptanceTest extends TestCase
         $component->assertSet('order.settlement_id', $settlement->id);
 
         app(SettlementWorkflow::class)->returnForCompletion($settlement->id, $this->admin, 'أضف المرجع');
-        $component->call('submitSettlement')->assertHasNoErrors();
+        Livewire::test(DriverSettlementCreate::class)
+            ->call('resubmitDriverSettlementBatch', $settlement->batch_number)
+            ->assertSet('returnedBatchId', $settlement->batch_number)
+            ->assertSee(__('driver::home.complete_same_settlement', ['number' => 'STL-' . $settlement->batch_number]));
+        $component->call('showOrderDetails', $order->id)->call('submitSettlement')->assertHasNoErrors();
 
         $this->assertSame($settlement->id, $order->settlement()->value('id'));
         $this->assertSame('pending_review', $settlement->fresh()->status);
         $this->assertSame($payment->id, $order->payment()->value('id'));
         $this->assertSame(1, $this->paymentCount($order));
         $this->assertSame(100.0, app(DriverCustodyLedger::class)->balanceForOrder($order->id, $this->driver->id));
+    }
+
+    public function test_rejected_settlement_can_be_resubmitted_as_new_history_without_duplicate_collection(): void
+    {
+        $configuration = [
+            'recipient' => 'platform',
+            'enabled_methods' => ['cash'],
+            'methods' => ['cash' => ['recipient_name' => 'Platform cash desk', 'instructions' => 'Cash handover']],
+        ];
+        $order = $this->createOrder($this->driver, ['collection_config' => $configuration]);
+        $payment = $this->createCollection($order);
+        $workflow = app(\App\Domain\MarketPlace\Services\DriverSettlementSubmissionWorkflow::class);
+        $args = [$this->driver->id, [$payment->id], 'cash', null, null, today()->toDateString(), $this->driver];
+
+        $firstBatchId = $workflow->submit(...$args)['batch_id'];
+        $first = OrderSettlement::query()->where('batch_id', $firstBatchId)->firstOrFail();
+        app(SettlementWorkflow::class)->reject($firstBatchId, $this->admin, 'Please correct the supply details.');
+        $this->assertNull($payment->fresh()->settlement_id);
+        $this->assertSame(100.0, app(DriverCustodyLedger::class)->balanceForOrder($order->id, $this->driver->id));
+
+        $secondBatchId = $workflow->submit(...$args)['batch_id'];
+        $second = OrderSettlement::query()->where('batch_id', $secondBatchId)->firstOrFail();
+
+        $this->assertNotSame($firstBatchId, $secondBatchId);
+        $this->assertSame('rejected', $first->fresh()->status);
+        $this->assertSame('pending_review', $second->status);
+        $this->assertSame(2, OrderSettlement::query()->where('order_id', $order->id)->count());
+        $this->assertSame(1, $this->paymentCount($order));
+        $this->assertSame(100.0, app(DriverCustodyLedger::class)->balanceForOrder($order->id, $this->driver->id));
+        $this->assertSame(100.0, app(OrderPaymentLedger::class)->forOrder($order)['collected']);
     }
 
     public function test_driver_submits_and_admin_reviews_a_multi_order_settlement_as_one_batch(): void
@@ -789,12 +1031,16 @@ class CollectionSettlementAcceptanceTest extends TestCase
         Auth::guard('admin')->setUser($this->admin);
         Livewire::test(AdminSettlementReviewShow::class, ['settlement' => $settlements->first()])
             ->assertSee('STL-' . $batchId)
-            ->assertSee('200.00 SAR')
+            ->assertSee('200.00 ' . __('admin::home.SARR'))
+            ->assertSee('مراجعة التسوية')
+            ->assertSee('حالة التسوية')
+            ->assertSee('سجل إجراءات التسوية')
+            ->assertDontSee('admin::home.')
             ->assertSee($firstOrder->code)
             ->assertSee($secondOrder->code);
         Livewire::test(AdminSettlementReviewIndex::class)
             ->assertSee('STL-' . $batchId)
-            ->assertSee('200.00 SAR')
+            ->assertSee('200.00 ' . __('admin::home.SARR'))
             ->assertSee('2');
 
         $workflow = app(SettlementWorkflow::class);
@@ -856,6 +1102,10 @@ class CollectionSettlementAcceptanceTest extends TestCase
             ->value('batch_id');
         $this->assertNotSame($rejectedBatchId, $newBatchId);
         $this->assertSame('rejected', OrderSettlement::batchQuery($rejectedBatchId)->firstOrFail()->status);
+        $this->assertSame(2, OrderSettlement::query()->where('order_id', $rejectedOrder->id)->count());
+        $this->assertSame(100.0, app(DriverCustodyLedger::class)
+            ->balanceForOrder($rejectedOrder->id, $this->driver->id));
+        $this->assertSame(1, $this->paymentCount($rejectedOrder));
     }
 
     public function test_driver_cannot_combine_different_recipients_or_submit_without_configured_settings(): void
@@ -1187,6 +1437,8 @@ class CollectionSettlementAcceptanceTest extends TestCase
         ]);
         $order = $this->createOrder($this->driver, [
             'address_id' => $address->id,
+            'client_lat' => 0,
+            'client_long' => 0,
             'user_id' => $user->id,
         ]);
         $component = new DriverOrderShow();
@@ -1197,6 +1449,12 @@ class CollectionSettlementAcceptanceTest extends TestCase
             'Riyadh local test street، Al Nada، Riyadh، Saudi Arabia',
             $component->order['address']
         );
+        parse_str(parse_url($component->order['map_url'], PHP_URL_QUERY), $query);
+        $this->assertSame([24.7, 46.6], array_map('floatval', explode(',', $query['destination'])));
+
+        $address->update(['latitude' => 0, 'longitude' => 0]);
+        $component->showOrderDetails($order->id);
+        $this->assertNull($component->order['map_url']);
     }
 
     public function test_driver_cannot_complete_delivery_before_starting_it(): void
@@ -1213,7 +1471,10 @@ class CollectionSettlementAcceptanceTest extends TestCase
 
     public function test_cod_delivery_requires_both_acknowledgements_and_records_delivery_and_collection_together(): void
     {
-        $order = $this->createOrder($this->driver, ['status' => MerchantOrderStatuses::ON_WAY->value]);
+        $order = $this->createOrder($this->driver, [
+            'status' => MerchantOrderStatuses::ON_WAY->value,
+            'collection_config' => ['recipient' => 'platform', 'enabled_methods' => ['cash']],
+        ]);
         $response = $this->actingAs($this->driver, 'driver')
             ->post(route('driver:orders.updateStatus', $order->id), ['status' => 'completed']);
 
@@ -1230,6 +1491,8 @@ class CollectionSettlementAcceptanceTest extends TestCase
             ->assertSet('collectionAcknowledged', false)
             ->assertSet('order.collection_remaining', 100.0)
             ->assertSee('تأكيد التسليم والتحصيل')
+            ->assertSee(__('driver::home.delivery_location_missing'))
+            ->assertDontSee('إرسال التوريد للمراجعة')
             ->call('confirmDeliveryAndCollection')
             ->assertHasErrors(['deliveryAcknowledged', 'collectionAcknowledged']);
 
@@ -1543,6 +1806,29 @@ class CollectionSettlementAcceptanceTest extends TestCase
             ->assertEmitted('openModal', '#driverSettlementSubmissionModal');
     }
 
+    public function test_cancelled_cod_displays_original_amount_without_pending_collection(): void
+    {
+        $order = $this->createOrder($this->driver, [
+            'merchant_id' => $this->createMerchant()->id,
+            'status' => MerchantOrderStatuses::CANCELLED->value,
+            'total_after_vat' => 138,
+            'total_after_discount' => 138,
+        ]);
+        $ledger = app(OrderPaymentLedger::class)->forOrder($order);
+        $this->assertSame(138.0, $ledger['due']);
+        $this->assertSame(0.0, $ledger['remaining']);
+        $html = Livewire::test(MerchantOrderDetails::class, [
+            'order' => $order->fresh(),
+            'orderServices' => $order->services,
+            'orderUser' => $order->user,
+            'address' => $order->address,
+        ])->assertSee('التحصيل غير مطلوب')
+            ->assertDontSee('بانتظار التحصيل')
+            ->assertSee('قيمة الطلب الأصلية')
+            ->assertSee('138.00')->lastRenderedDom;
+        $this->assertMatchesRegularExpression('~المتبقي للتحصيل</span>\s*<strong>0\.00~u', $html);
+    }
+
     public function test_merchant_payment_card_uses_shared_payment_and_remittance_statuses(): void
     {
         $order = $this->createOrder($this->driver);
@@ -1616,6 +1902,39 @@ class CollectionSettlementAcceptanceTest extends TestCase
         $this->assertSame(-10.0, app(DriverCustodyLedger::class)->balanceForOrder($order->id, $this->driver->id));
     }
 
+    public function test_partial_driver_refund_leaves_only_the_net_amount_to_remit(): void
+    {
+        Auth::guard('admin')->setUser($this->admin);
+        $user = User::factory()->create();
+        $order = $this->createOrder($this->driver, [
+            'user_id' => $user->id, 'client_name' => $user->name,
+            'collection_config' => [
+                'recipient' => 'platform', 'enabled_methods' => ['cash'],
+                'methods' => ['cash' => ['recipient_name' => 'Platform', 'instructions' => 'Cash']],
+            ],
+        ]);
+        $payment = $this->createCollection($order);
+        $refunds = app(RefundExecutionWorkflow::class);
+        $submission = app(\App\Domain\MarketPlace\Services\DriverSettlementSubmissionWorkflow::class);
+        $refund = $refunds->request($order->id, $payment->id, '20.25', 'Partial refund', 'driver', 'company', $this->admin);
+        $this->assertFalse($submission->eligibleCollections($this->driver->id)->contains('payment_id', $payment->id));
+        $refunds->execute($refund->id, $this->admin);
+        $args = [$this->driver->id, [$payment->id], 'cash', null, null, today()->toDateString(), $this->driver];
+        $batch = $submission->submit(...$args)['batch_id'];
+        $workflow = app(SettlementWorkflow::class);
+        $this->assertSame(79.75, (float) $order->settlement()->firstOrFail()->amount);
+        $this->assertValidationFailure(fn () => $workflow->approve($batch, $this->admin, $this->receipt()));
+        $workflow->returnForCompletion($batch, $this->admin, 'Verify net amount');
+        $submission->submit(...[...$args, $batch]);
+        $workflow->approve($batch, $this->admin, ['received_amount' => 79.75] + $this->receipt());
+        Auth::guard('driver')->setUser($this->driver);
+        Livewire::test(DriverOrderShow::class)->call('showOrderDetails', $order->id)
+            ->assertSet('order.settlement_custody', __('ecommerce::ecommerce.platform'))
+            ->assertSee('79.75')->assertSee('20.25');
+        $this->assertSame(0.0, app(DriverCustodyLedger::class)->balanceForOrder($order->id, $this->driver->id));
+        $this->assertSame(100.0, app(OrderPaymentLedger::class)->forOrder($order)['collected']);
+    }
+
     public function test_refund_request_reserves_amount_without_execution_and_can_only_execute_once(): void
     {
         Auth::guard('admin')->setUser($this->admin);
@@ -1637,6 +1956,8 @@ class CollectionSettlementAcceptanceTest extends TestCase
         $available = $workflow->availableForCollection($order, $payment);
         $this->assertSame('pending', $refund->status);
         $this->assertSame(80.0, $available['pending_amount']);
+        $this->assertValidationFailure(fn () => app(FinancialMovementCorrectionWorkflow::class)
+            ->request($order->id, 'collection', $payment->id, '79.99', 'Below reserved amount', $this->admin));
         $this->assertSame(20.0, $available['available_amount']);
         $this->assertSame(0, WalletTransaction::query()->where('user_id', $user->id)->count());
         $this->assertSame(0, (int) $payment->fresh()->refunded);
@@ -1832,6 +2153,7 @@ class CollectionSettlementAcceptanceTest extends TestCase
 
         $this->assertSame(10000, (int) $payment->fresh()->captured);
         $this->assertSame(90.0, app(OrderPaymentLedger::class)->forOrder($order)['collected']);
+        $this->assertSame(90.0, app(RefundExecutionWorkflow::class)->availableForCollection($order, $payment)['available_amount']);
         $this->assertSame(-10.0, app(DriverCustodyLedger::class)->balanceForOrder($order->id, $this->driver->id));
         $this->assertSame(0, RefundPayment::query()->where('order_id', $order->id)->count());
         $this->assertSame($settlement->id, $request->fresh()->settlement_id);
@@ -1922,6 +2244,10 @@ class CollectionSettlementAcceptanceTest extends TestCase
             'merchant_branch_id' => $otherBranch->id,
         ]);
 
+        setPermissionsTeamId($merchant->id);
+        $employee->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate(
+            'show_financial reports', 'merchant_employee'
+        ));
         Auth::guard('merchant_employee')->setUser($employee);
         app()->instance('_InitialMerchant', $merchant->id);
 
@@ -1984,6 +2310,10 @@ class CollectionSettlementAcceptanceTest extends TestCase
         $this->createCollection($otherOrder);
         $this->createSettlement($pendingSettlementOrder, $this->driver);
 
+        setPermissionsTeamId($merchant->id);
+        $employee->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate(
+            'settlements_financial reports', 'merchant_employee'
+        ));
         Auth::guard('merchant_employee')->setUser($employee);
         app()->instance('_InitialMerchant', $merchant->id);
 
@@ -1992,7 +2322,7 @@ class CollectionSettlementAcceptanceTest extends TestCase
             ->assertSee($uncollectedOrder->code)
             ->assertDontSee($otherOrder->code)
             ->assertSee('100.00')
-            ->assertSee(__('marketplace::home.merchant_due_undefined'))
+            ->assertDontSee(__('marketplace::home.merchant_due_undefined'))
             ->assertSee(__('marketplace::home.payment_fee') . ': 0.00')
             ->assertSee(__('marketplace::home.not_remitted'))
             ->assertSee(__('marketplace::home.payout_not_recorded'))

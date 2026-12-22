@@ -21,11 +21,13 @@ class SalesAgentController extends Controller
 
     public function index()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_sales agent']), 403);
         return view('admin::pages.salesagent.index');
     }
 
     public function show(int $id): \Illuminate\Contracts\View\View|\Illuminate\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\Foundation\Application|RedirectResponse
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_sales agent']), 403);
         $salesAgent = $this->salesAgentRepository->findById($id);
         if (!$salesAgent) {
             return $this->flash(
@@ -45,6 +47,7 @@ class SalesAgentController extends Controller
 
     public function getPending(): \Illuminate\Contracts\View\View|\Illuminate\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\Foundation\Application
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_sales agent']), 403);
         return view('admin::pages.salesagent.pending.index');
     }
 }

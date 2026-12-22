@@ -16,12 +16,14 @@ class Delete extends Component
 
     public function deleteCashBack($id): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['delete_merchant cashbacks']), 403);
         $this->element_id = $id;
         $this->emit('openModal', '#deleteCashBack');
     }
 
     public function destroy(DestroyCashBackAction $destroyCashBackAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['delete_merchant cashbacks']), 403);
         DB::beginTransaction();
         $destroyCashBackAction->handle($this->element_id);
         $this->emit('closeModal', '#deleteCashBack');

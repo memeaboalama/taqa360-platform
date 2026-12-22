@@ -39,6 +39,9 @@ class GeneralSetting extends Model
         'moyasar_url',
         'support_email',
         'support_phone',
+        'invoice_issuer_name',
+        'invoice_issuer_address',
+        'invoice_issuer_tax_number',
     ];
 
     public function getAuthPageImagePathAttribute()

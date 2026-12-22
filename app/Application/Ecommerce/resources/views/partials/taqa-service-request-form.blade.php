@@ -853,6 +853,14 @@
                                 </div>
                             </div>
 
+                            <div class="taqa-request-field" data-taqa-field="title">
+                                <label for="taqa_title">@lang('ecommerce::ecommerce.sr_request_title') <span class="text-danger">*</span></label>
+                                <input class="form-control" type="text" id="taqa_title" name="title" maxlength="255"
+                                    required placeholder="@lang('ecommerce::ecommerce.sr_title_placeholder')">
+                                <span class="taqa-request-help">@lang('ecommerce::ecommerce.sr_form_title_help')</span>
+                                <small class="taqa-request-error" data-taqa-error hidden></small>
+                            </div>
+
                             <div class="taqa-request-field" data-taqa-field="service_id">
                                 <label for="taqa_service_id">@lang('ecommerce::ecommerce.sr_form_service_label') <span class="text-danger">*</span></label>
                                 <select class="form-select" id="taqa_service_id" name="service_id"
@@ -895,14 +903,6 @@
                                 <textarea class="form-control" id="taqa_description" name="description" rows="5"
                                     required placeholder="@lang('ecommerce::ecommerce.sr_description_placeholder')"></textarea>
                                 <span class="taqa-request-help">@lang('ecommerce::ecommerce.sr_form_description_help')</span>
-                                <small class="taqa-request-error" data-taqa-error hidden></small>
-                            </div>
-
-                            <div class="taqa-request-field" data-taqa-field="title">
-                                <label for="taqa_title">@lang('ecommerce::ecommerce.sr_request_title')</label>
-                                <input class="form-control" type="text" id="taqa_title" name="title" maxlength="255"
-                                    placeholder="@lang('ecommerce::ecommerce.sr_title_placeholder')">
-                                <span class="taqa-request-help">@lang('ecommerce::ecommerce.sr_form_title_help')</span>
                                 <small class="taqa-request-error" data-taqa-error hidden></small>
                             </div>
 
@@ -1271,6 +1271,7 @@
             selectService: @json(__('ecommerce::ecommerce.sr_select_service')),
             noServices: @json(__('ecommerce::ecommerce.sr_no_services')),
             loadError: @json(__('ecommerce::ecommerce.sr_catalog_load_error')),
+            titleRequired: @json(__('ecommerce::ecommerce.sr_title_required')),
             descriptionRequired: @json(__('ecommerce::ecommerce.sr_description_required')),
             budgetInvalid: @json(__('ecommerce::ecommerce.sr_budget_invalid')),
             connectionError: @json(__('ecommerce::ecommerce.sr_connection_error')),
@@ -1738,8 +1739,12 @@
             clearErrors();
             let firstInvalid = null;
             if (step === 1) {
+                const title = form.querySelector('[name="title"]');
+                if (!title.value.trim()) {
+                    firstInvalid = showFieldError('title', messages.titleRequired);
+                }
                 if (!serviceSelect.value) {
-                    firstInvalid = showFieldError('service_id', servicesFailed ? messages.loadError : messages.selectService);
+                    firstInvalid = firstInvalid || showFieldError('service_id', servicesFailed ? messages.loadError : messages.selectService);
                 }
                 const description = form.querySelector('[name="description"]');
                 if (!description.value.trim()) {

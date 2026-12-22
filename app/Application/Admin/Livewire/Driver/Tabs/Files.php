@@ -25,6 +25,7 @@ class Files extends Component
 
     public function mount($id, FetchSingleDriverAction $fetchSingleDriverAction)
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_driver files', 'edit_driver files']), 403);
         $this->driver = $fetchSingleDriverAction->handle($id);
         $this->fillData($this->driver);
     }
@@ -42,6 +43,7 @@ class Files extends Component
 
     public function updateFiles(UpdateDriverFilesAction $updateDriverFilesAction)
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_driver files']), 403);
         $data['files'] = $this->validate();
         DB::beginTransaction();
         try {

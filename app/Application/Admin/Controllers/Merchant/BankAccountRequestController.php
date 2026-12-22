@@ -11,11 +11,13 @@ class BankAccountRequestController extends Controller
 {
     public function index()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_bank accounts', 'review_bank accounts']), 403);
         return view('admin::pages.merchants.bank-accounts.index');
     }
 
     public function show(int $id)
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_bank accounts', 'review_bank accounts']), 403);
         $bankRequest = MerchantBankAccountRequest::with([
             'merchant',
             'previousIban',
@@ -28,6 +30,7 @@ class BankAccountRequestController extends Controller
 
     public function certificate(int $id): StreamedResponse
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_bank accounts', 'review_bank accounts']), 403);
         $bankRequest = MerchantBankAccountRequest::findOrFail($id);
         $disk = $bankRequest->iban_file_disk ?: 'local';
 

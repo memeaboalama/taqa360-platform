@@ -89,8 +89,8 @@ class Create extends Component
             'status' => 'required|string|in:active,inactive',
             'package_type_services' => 'array|required',
             'package_type_services.*.type_service_id' => 'required|numeric|distinct',
-            'package_type_services.*.commission' => 'required|numeric',
-            'package_type_services.*.discount_rate' => 'required|numeric',
+            'package_type_services.*.commission' => 'required|numeric|between:0,100',
+            'package_type_services.*.discount_rate' => 'required|numeric|between:0,100',
             'package_type_services.*.desc' => '',
             'package_type_services.*.status' => 'required',
         ];

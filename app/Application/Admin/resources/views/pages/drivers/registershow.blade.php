@@ -20,6 +20,7 @@
                 </div>
             </div>
         </div>
+        @AdminHasRole(['show_driver files', 'edit_driver files'])
         <div class="col-xxl-5 col-xl-5">
             <div class="card custom-card">
                 <div class="card-header bg-white">
@@ -30,5 +31,6 @@
                 </div>
             </div>
         </div>
+        @endAdminHasRole
     </div>
 @endsection

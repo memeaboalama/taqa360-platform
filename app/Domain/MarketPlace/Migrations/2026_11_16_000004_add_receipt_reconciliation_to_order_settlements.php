@@ -21,8 +21,10 @@ return new class extends Migration
             Schema::table('order_settlements', fn (Blueprint $table) => $table->boolean('receipt_confirmed')->default(false));
         }
 
-        Schema::table('order_settlements', fn (Blueprint $table) => $table->dropForeign(['order_id']));
-        Schema::table('order_settlements', fn (Blueprint $table) => $table->dropUnique('order_settlements_order_id_unique'));
+        Schema::table('order_settlements', function (Blueprint $table): void {
+            $table->dropForeign(['order_id']);
+            $table->dropUnique('order_settlements_order_id_unique');
+        });
         Schema::table('order_settlements', function (Blueprint $table) {
             $table->foreign('order_id')->references('id')->on('merchant_orders')->cascadeOnDelete();
         });

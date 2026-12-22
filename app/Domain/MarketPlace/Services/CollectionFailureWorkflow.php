@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class CollectionFailureWorkflow
 {
-    public const OPEN_STATUSES = ['open', 'retry_requested', 'return_requested', 'driver_returned'];
+    public const OPEN_STATUSES = DriverCollectionFailureReport::OPEN_STATUSES;
     public const REASONS = ['payment_refused', 'insufficient_amount', 'unable_to_contact', 'other'];
     public const DELIVERY_REASONS = ['customer_unavailable', 'address_issue', 'customer_refused', 'other'];
 
@@ -621,7 +621,7 @@ class CollectionFailureWorkflow
         $transitions = [
             null => ['open'],
             'open' => ['retry_requested', 'return_requested'],
-            'retry_requested' => ['collection_succeeded', 'delivery_succeeded', 'open'],
+            'retry_requested' => ['collection_succeeded', 'delivery_succeeded', 'return_requested', 'open'],
             'return_requested' => ['driver_returned'],
             'driver_returned' => ['return_completed'],
         ];

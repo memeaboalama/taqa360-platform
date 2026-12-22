@@ -273,12 +273,14 @@
                                         </button>
                                     </li>
 
-                                    <li class="nav-item" role="presentation">
+                                    @AdminHasRole(['show_driver files', 'edit_driver files'])
+                                <li class="nav-item" role="presentation">
                                         <button class="nav-link" id="files-tab" data-bs-toggle="tab"
                                                 data-bs-target="#files-tab-pane" type="button" role="tab"
                                                 aria-controls="files-tab-pane" aria-selected="false"><i
                                                 class="ri-file-3-fill me-1 align-middle d-inline-block"></i>{{ __('admin::home.Files') }}</button>
                                     </li>
+                                @endAdminHasRole
 
                                 </ul>
                             </div>
@@ -294,10 +296,12 @@
                                     <livewire:admin::driver.tabs.info :id="$id"/>
                                 </div>
 
+                                @AdminHasRole(['show_driver files', 'edit_driver files'])
                                 <div class="tab-pane fade p-0 border-0" id="files-tab-pane"
                                      role="tabpanel" aria-labelledby="files-tab" tabindex="0" wire:ignore.self>
                                     <livewire:admin::driver.tabs.files :id="$id"/>
                                 </div>
+                                @endAdminHasRole
 
                             </div>
                         </div>

@@ -4,6 +4,8 @@ namespace Tests\Feature\Driver;
 
 use App\Domain\Otp\Actions\CheckOtpAction;
 use App\Domain\Otp\Actions\InvalidateOldOtpAction;
+use App\Domain\Admin\Actions\Dashboard\Driver\StoreDriverAction;
+use App\Domain\Driver\Repositories\DriverRepository;
 use Application\Driver\Livewire\Auth\Password\Reset;
 use Application\Driver\Livewire\Auth\Password\Verify;
 use Domain\Driver\Models\Driver;
@@ -48,6 +50,28 @@ class PasswordRecoveryTest extends TestCase
 
         Livewire::test(Reset::class)
             ->assertRedirect(route('driver:verifyOTP'));
+    }
+
+    public function test_approved_driver_can_log_in_with_the_password_from_the_registration_request(): void
+    {
+        $plainPassword = 'approved-driver-password';
+        $registrationPasswordHash = Hash::make($plainPassword);
+        $storeDriverAction = new StoreDriverAction(new DriverRepository(new Driver()));
+
+        $driver = $storeDriverAction->handle([
+            'name' => 'Approved Driver',
+            'email' => 'approved-driver@example.test',
+            'password' => $registrationPasswordHash,
+            'status' => 'active',
+            'is_complete' => 1,
+        ], true);
+
+        $this->assertNotNull($driver);
+        $this->assertTrue(Hash::check($plainPassword, $driver->password));
+        $this->assertTrue(Auth::guard('driver')->attempt([
+            'email' => $driver->email,
+            'password' => $plainPassword,
+        ]));
     }
 
     public function test_verified_driver_can_reset_password_and_recovery_session_is_cleared(): void

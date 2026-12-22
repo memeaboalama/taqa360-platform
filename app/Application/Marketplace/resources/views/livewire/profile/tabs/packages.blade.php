@@ -31,7 +31,7 @@
                                                             <button wire:click="$emit('selectPackage',{{ $package->id }})"
                                                                 class="btn btn-primary btn-wave"> @lang('marketplace::home.Selected')</button>
                                                         @else
-                                                            @MerchantHasRole(['edit packages_profile'])
+                                                            @MerchantHasRole(['choose packages_profile'])
                                                             @if(!$selected_package)
                                                             <button wire:click="$emit('selectPackage',{{ $package->id }})"
                                                                     class="btn btn-primary-light btn-wave"> @lang('marketplace::home.Select')</button>

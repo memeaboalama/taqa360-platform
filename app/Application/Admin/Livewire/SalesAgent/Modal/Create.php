@@ -103,6 +103,7 @@ class Create extends Component
 
     public function store(StoreSalesAgentAction $storeSalesAgentAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_sales agent']), 403);
         $data = $this->validate();
         $created = DB::transaction(fn () => $storeSalesAgentAction->handle($data));
         if (!$created) {

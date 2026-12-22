@@ -6,6 +6,8 @@ use App\Domain\AppBase\Models\Car\CarsType;
 use App\Domain\AppBase\Models\Location\City;
 use App\Domain\AppBase\Models\Location\Distract;
 use App\Domain\AppBase\Models\Location\Region;
+use App\Application\Marketplace\Enums\MerchantOrderHistoryStatuses;
+use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\MarketPlace\Models\MerchantOrderHistory;
 use App\Domain\Provider\Models\Company;
@@ -139,6 +141,41 @@ class Driver extends Authenticatable
     public function orders(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(MerchantOrder::class, 'driver_id','id');
+    }
+
+    public function acceptedActiveOrders(): HasMany
+    {
+        $orders = $this->orders();
+        $orderTable = $orders->getRelated()->getTable();
+
+        return $orders
+            ->whereIn('status', [
+                MerchantOrderStatuses::CURRENT->value,
+                MerchantOrderStatuses::READY->value,
+                MerchantOrderStatuses::ON_WAY->value,
+                MerchantOrderStatuses::WILL_BE_LATE->value,
+            ])
+            ->whereHas('orders_history', fn ($history) => $history
+                ->where('action', MerchantOrderHistoryStatuses::DRIVER_ACCEPT->value)
+                ->where('changeable_type', $this->getMorphClass())
+                ->whereColumn('changeable_id', $orderTable . '.driver_id')
+                ->whereNotExists(function ($laterActions) use ($orderTable): void {
+                    $laterActions
+                        ->selectRaw('1')
+                        ->from('merchant_order_history as later_assignment')
+                        ->whereColumn('later_assignment.order_id', $orderTable . '.id')
+                        ->whereColumn('later_assignment.id', '>', 'merchant_order_history.id')
+                        ->whereIn('later_assignment.action', [
+                            MerchantOrderHistoryStatuses::DRIVER_ACCEPT->value,
+                            MerchantOrderHistoryStatuses::DRIVER_ASSIGNED_MANUALLY->value,
+                        ])
+                        ->whereNull('later_assignment.deleted_at');
+                }))
+            ->whereDoesntHave('collectionFailureReports', fn ($reports) => $reports
+                ->whereIn(
+                    'status',
+                    \App\Domain\MarketPlace\Models\DriverCollectionFailureReport::RETRY_ALLOWING_STATUSES
+                ));
     }
 
     public function bank_info(): \Illuminate\Database\Eloquent\Relations\HasOne

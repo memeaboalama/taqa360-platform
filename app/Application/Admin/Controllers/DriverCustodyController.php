@@ -43,9 +43,7 @@ class DriverCustodyController extends Controller
     {
         abort_unless(
             auth('admin')->check()
-                && (CollectionSetting::adminCan('review')
-                    || CollectionSetting::adminCan('approve')
-                    || CollectionSetting::adminCan('correct')),
+                && (CollectionSetting::adminCan('settlements')),
             403
         );
     }
@@ -60,7 +58,6 @@ class DriverCustodyController extends Controller
         setPermissionsTeamId(1);
         abort_unless(
             $admin->type === 'admin'
-                || $admin->hasAnyPermission(['admin', 'show delivery fees_settings', 'edit delivery fees_settings'])
                 || CollectionSetting::adminCan('view'),
             403
         );

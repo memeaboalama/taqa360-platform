@@ -30,10 +30,10 @@
                                             </div>
 
                                             <div class="col-xl-4">
-                                                <label for="type" class="form-label text-black">{{__('admin::home.Usage Lift')}} <span class="text-danger">*</span></label>
-                                                <input type="number" step="1" min="0" class="form-control @error("usages_left") is-invalid @enderror"
-                                                       id="usages_left"
-                                                       placeholder="0" wire:model.defer="usages_left">
+                                                <label for="create_usages_left" class="form-label text-black">{{__('marketplace::home.coupon_total_uses')}} <span class="text-danger">*</span></label>
+                                                <input type="number" step="1" min="1" required class="form-control @error("usages_left") is-invalid @enderror"
+                                                       id="create_usages_left"
+                                                       placeholder="0" wire:model.lazy="usages_left">
 
                                                 @error("usages_left") <span
                                                     class="text-danger d-block mt-2">{{ $message }}</span> @enderror
@@ -41,10 +41,11 @@
                                             </div>
 
                                             <div class="col-xl-4">
-                                                <label for="type" class="form-label text-black">{{__('admin::home.limit per user')}} <span class="text-danger">*</span></label>
+                                                <label for="create_limit_per_user" class="form-label text-black">{{__('marketplace::home.coupon_user_limit')}} <span class="text-danger">*</span></label>
                                                 <input type="number" step="1" min="1" class="form-control @error("limit_per_user") is-invalid @enderror"
-                                                       id="limit_per_user"
-                                                       placeholder="0" wire:model.defer="limit_per_user">
+                                                       id="create_limit_per_user"
+                                                       placeholder="0" wire:model.defer="limit_per_user" required
+                                                       @if(is_numeric($usages_left) && $usages_left > 0) max="{{ $usages_left }}" @endif>
 
                                                 @error("limit_per_user") <span
                                                     class="text-danger d-block mt-2">{{ $message }}</span> @enderror

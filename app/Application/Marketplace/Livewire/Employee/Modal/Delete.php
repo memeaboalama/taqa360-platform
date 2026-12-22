@@ -9,6 +9,7 @@ use Livewire\Component;
 
 class Delete extends Component
 {
+    use AuthorizesEmployees;
 
     use LivewireAlert;
 
@@ -17,12 +18,14 @@ class Delete extends Component
 
     public function deleteEmployee($id): void
     {
+        $this->employeeMerchant('delete', $id);
         $this->element_id = $id;
         $this->emit('openModal', '#deleteEmployee');
     }
 
     public function destroy(DestroyEmployeeAction $destroyEmployeeAction): void
     {
+        $this->employeeMerchant('delete', $this->element_id);
         DB::beginTransaction();
         $destroyEmployeeAction->handle($this->element_id);
         $this->emit('closeModal', '#deleteEmployee');

@@ -450,8 +450,18 @@ class MerchantOrderRepository extends EloquentMainRepository
         if (isset($filters['user_id']))
             $query->where('user_id', $filters['user_id']);
 
-        if (isset($filters['status']))
-            $query->where('status', $filters['status']);
+        $status = $filters['status'] ?? null;
+        if (in_array($status, [MerchantOrderStatuses::AWAITING_DRIVER, MerchantOrderStatuses::AWAITING_ACCEPTANCE], true)) {
+            $query->where('status', MerchantOrderStatuses::UPCOMING->value)
+                ->where(fn (Builder $delivery) => $delivery->whereNull('service_type_id')->orWhere('service_type_id', '!=', 2));
+            if ($status === MerchantOrderStatuses::AWAITING_DRIVER) {
+                $query->where(fn (Builder $driver) => $driver->whereNull('driver_id')->orWhere('driver_id', 0));
+            } else {
+                $query->where('driver_id', '>', 0);
+            }
+        } elseif (filled($status)) {
+            $query->where('status', $status);
+        }
 
         if (isset($filters['cash_back_id']))
             $query->where('cash_back_id', $filters['cash_back_id']);

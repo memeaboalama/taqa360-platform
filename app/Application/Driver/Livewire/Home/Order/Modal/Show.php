@@ -5,11 +5,10 @@ namespace Application\Driver\Livewire\Home\Order\Modal;
 use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Domain\MarketPlace\Models\OrderSettlement;
 use App\Domain\MarketPlace\Services\CollectionFailureWorkflow;
-use App\Domain\MarketPlace\Services\SettlementWorkflow;
+use App\Domain\MarketPlace\Services\DriverSettlementSubmissionWorkflow;
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\MarketPlace\Services\OrderPaymentLedger;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -61,6 +60,9 @@ class Show extends Component
         })->find($orderId);
 
         if (!$order) {
+            $this->order = [];
+            $this->items = [];
+            $this->alert('warning', 'لم يعد هذا الطلب متاحًا لك.');
             return;
         }
 
@@ -85,11 +87,18 @@ class Show extends Component
             ->map(fn (string $part) => trim($part))
             ->unique()
             ->implode('، ');
-        $clientLat = $order->client_lat ?? $order->address?->latitude;
-        $clientLong = $order->client_long ?? $order->address?->longitude;
-        $mapUrl = is_numeric($clientLat) && is_numeric($clientLong)
-            ? 'https://www.google.com/maps/dir/?api=1&destination=' . urlencode($clientLat . ',' . $clientLong)
-            : ($fullAddress ? 'https://maps.google.com/?q=' . urlencode($fullAddress) : null);
+        $mapUrl = null;
+        foreach ([
+            [$order->client_lat, $order->client_long],
+            [$addressInOrder->latitude ?? null, $addressInOrder->longitude ?? null],
+            [$order->address?->latitude, $order->address?->longitude],
+        ] as [$lat, $lng]) {
+            if (is_numeric($lat) && is_numeric($lng) && abs($lat) <= 90 && abs($lng) <= 180
+                && ($lat != 0 || $lng != 0)) {
+                $mapUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . urlencode($lat . ',' . $lng);
+                break;
+            }
+        }
 
         $this->order = [
             'id' => $order->id,
@@ -114,7 +123,7 @@ class Show extends Component
             'discount' => $order->discount,
             'total_after_vat' => $order->total_after_vat,
             'total_after_discount' => $order->total_after_discount,
-            'delivery_distance' => $order->delivery_distance,
+            'delivery_distance' => $mapUrl && $order->delivery_distance > 0 ? $order->delivery_distance : null,
             'payment_method' => $order->payment_method,
             'payment_status' => $paymentLedger['payment_status'],
             'payment_label' => $paymentLedger['payment_label'],
@@ -125,7 +134,9 @@ class Show extends Component
             'collection_config' => $order->collection_config ?? [],
             'settlement_status' => $order->settlement?->status,
             'settlement_method' => $order->settlement?->method,
-            'settlement_custody' => $order->settlement ? 'لدى السائق' : null,
+            'settlement_custody' => $paymentLedger['custody'],
+            'driver_refunded' => $paymentLedger['driver_refunded'],
+            'driver_refund_pending' => $paymentLedger['driver_refund_pending'],
             'settlement_id' => $order->settlement?->batch_number,
             'settlement_reference' => $order->settlement?->reference,
             'settlement_amount' => $order->settlement?->amount,
@@ -226,7 +237,9 @@ class Show extends Component
         $this->requiresCollectionConfirmation = $paymentLedger['payment_status'] !== 'paid';
         $this->order['settlement_status'] = $order->settlement?->status;
         $this->order['settlement_method'] = $order->settlement?->method;
-        $this->order['settlement_custody'] = $order->settlement ? 'لدى السائق' : null;
+        $this->order['settlement_custody'] = $paymentLedger['custody'];
+        $this->order['driver_refunded'] = $paymentLedger['driver_refunded'];
+        $this->order['driver_refund_pending'] = $paymentLedger['driver_refund_pending'];
         $this->order['settlement_reference'] = $order->settlement?->reference;
         $this->order['settlement_amount'] = $order->settlement?->amount;
         $this->order['settlement_id'] = $order->settlement?->batch_number;
@@ -500,7 +513,7 @@ class Show extends Component
         $this->alert('success', 'تم توثيق اكتمال إرجاع الطلب وإغلاق البلاغ دون إنشاء استرداد مالي.');
     }
 
-    public function submitSettlement(SettlementWorkflow $workflow): void
+    public function submitSettlement(DriverSettlementSubmissionWorkflow $workflow): void
     {
         $orderId = $this->order['id'] ?? null;
         $driverId = auth()->guard('driver')->id();
@@ -522,30 +535,14 @@ class Show extends Component
             $this->alert('warning', 'لا يمكن إرسال هذه التسوية مرة أخرى في حالتها الحالية.');
             return;
         }
-        $existingPayment = $order->payment()->latest('id')->first();
-        $paymentLedger = app(OrderPaymentLedger::class)->forOrder($order);
-        $latestFailureReport = $order->collectionFailureReports()->latest('id')->first();
-        if (in_array($latestFailureReport?->status, ['open', 'retry_requested', 'return_requested', 'driver_returned', 'return_completed'], true)) {
-            $this->alert('warning', 'أكمل معالجة بلاغ تعذر التحصيل قبل إرسال التسوية.');
+        $returnedBatch = $isResubmission ? $existingSettlement->batch_number : null;
+        if ($isResubmission && OrderSettlement::batchQuery($returnedBatch)->count() > 1) {
+            $this->alert('warning', 'أعد إرسال المجموعة كاملة من صفحة التسويات.');
             return;
         }
-        $existingDriverCollection = $existingPayment
-            && $existingPayment->source_message === MerchantOrder::COD_COLLECTION_CONFIRMATION_MESSAGE
-            && MerchantOrder::resolvePaymentStatus($existingPayment, 'unpaid', $order->payment_method) === 'paid';
-        if (!$existingDriverCollection) {
-            $this->alert('warning', 'أكد استلام المبلغ قبل إرسال التوريد.');
-            return;
-        }
-        if ($paymentLedger['payment_status'] !== 'paid') {
-            $this->alert('warning', 'قيمة التحصيل المصححة لا تطابق المستحق؛ أوقف إرسال التوريد للمراجعة.');
-            return;
-        }
-
-        $amount = round((float) ($order->total_after_discount > 0
-            ? $order->total_after_discount
-            : $order->total_after_vat), 2);
-        if ($amount <= 0) {
-            $this->alert('error', 'لا يمكن تسجيل توريد لطلب بقيمة صفرية.');
+        $collections = $workflow->eligibleCollections($driverId, $returnedBatch, [$order->id]);
+        if ($collections->isEmpty()) {
+            $this->alert('warning', 'لا يوجد رصيد متاح للتوريد. راجع التحصيل والاستردادات والبلاغات المفتوحة.');
             return;
         }
 
@@ -583,104 +580,16 @@ class Show extends Component
         }
 
         try {
-            $settlementId = DB::transaction(function () use (
-                $order,
+            $result = $workflow->submit(
                 $driverId,
-                $config,
-                $methodData,
-                $validated,
+                $collections->pluck('payment_id')->all(),
+                $validated['settlementMethod'],
+                $validated['settlementReference'] ?? null,
                 $proofPath,
-                $workflow
-            ): ?int {
-            $lockedOrder = MerchantOrder::where('driver_id', $driverId)
-                ->whereKey($order->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-            if ($lockedOrder->status !== MerchantOrderStatuses::PREVIOUS
-                || !MerchantOrder::isCashOnDeliveryMethod($lockedOrder->payment_method)) {
-                return null;
-            }
-
-            $settlement = $lockedOrder->settlement()->lockForUpdate()->first();
-            $latestFailureReport = $lockedOrder->collectionFailureReports()
-                ->lockForUpdate()
-                ->latest('id')
-                ->first();
-            if (in_array($latestFailureReport?->status, ['open', 'retry_requested', 'return_requested', 'driver_returned', 'return_completed'], true)) {
-                return null;
-            }
-            $resubmitting = $settlement?->status === 'returned';
-            $newAfterRejection = $settlement?->status === 'rejected';
-            if ($settlement && !$resubmitting && !$newAfterRejection) {
-                return null;
-            }
-
-            $amount = round((float) ($lockedOrder->total_after_discount > 0
-                ? $lockedOrder->total_after_discount
-                : $lockedOrder->total_after_vat), 2);
-            if ($amount <= 0) {
-                return null;
-            }
-
-            $existingPayment = $lockedOrder->payment()->latest('id')->first();
-            $existingDriverCollection = $existingPayment
-                && $existingPayment->source_message === MerchantOrder::COD_COLLECTION_CONFIRMATION_MESSAGE
-                && MerchantOrder::resolvePaymentStatus($existingPayment, 'unpaid', $lockedOrder->payment_method) === 'paid';
-            $lockedPaymentLedger = app(OrderPaymentLedger::class)->forOrder($lockedOrder);
-            if (!$existingDriverCollection || $lockedPaymentLedger['payment_status'] !== 'paid') {
-                return null;
-            }
-            if ($resubmitting || $newAfterRejection) {
-                if ((int) $settlement->driver_id !== (int) $driverId) {
-                    return null;
-                }
-            }
-
-            $previousStatus = $resubmitting ? $settlement->status : null;
-            if ($resubmitting && !SettlementWorkflow::canTransition($settlement->status, 'pending_review')) {
-                return null;
-            }
-            $settlementAttributes = [
-                'driver_id' => $driverId,
-                'recipient' => $config['recipient'],
-                'method' => $validated['settlementMethod'],
-                'recipient_name' => $methodData['recipient_name'],
-                'instructions' => $methodData['instructions'],
-                'account_data' => $methodData['account_data'] ?? null,
-                'amount' => $amount,
-                'reference' => $validated['settlementReference'] ?? null,
-                'proof_path' => $proofPath,
-                'status' => 'pending_review',
-                'reviewed_by' => null,
-                'reviewed_at' => null,
-                'approved_by' => null,
-                'approved_at' => null,
-            ];
-            if ($resubmitting) {
-                $settlement->update($settlementAttributes);
-            } else {
-                $settlement = $lockedOrder->settlement()->create($settlementAttributes);
-            }
-
-            $workflow->recordSubmission(
-                $settlement,
+                today()->toDateString(),
                 auth('driver')->user(),
-                $resubmitting ? 'resubmitted' : 'submitted',
-                $previousStatus,
-                [
-                    'method' => $settlement->method,
-                    'reference' => $settlement->reference,
-                    'amount' => $settlement->amount,
-                    'recipient' => $settlement->recipient,
-                    'recipient_name' => $settlement->recipient_name,
-                    'instructions' => $settlement->instructions,
-                    'account_data' => $settlement->account_data,
-                    'proof_path' => $settlement->proof_path,
-                ]
+                $returnedBatch
             );
-
-                return $settlement->id;
-            });
         } catch (\Throwable $exception) {
             if ($proofPath) {
                 Storage::disk('settlement_proofs')->delete($proofPath);
@@ -688,21 +597,15 @@ class Show extends Component
             throw $exception;
         }
 
-        if (!$settlementId) {
-            if ($proofPath) {
-                Storage::disk('settlement_proofs')->delete($proofPath);
-            }
-            $this->alert('warning', 'تغيرت حالة الطلب أو تم تسجيل التوريد مسبقًا.');
-            return;
-        }
+        $settlement = $order->settlement()->whereKey($result['batch_id'])->firstOrFail();
 
         $this->settlementProof = null;
         $this->settlementReference = null;
         $this->order['settlement_status'] = 'pending_review';
-        $this->order['settlement_id'] = $settlementId;
+        $this->order['settlement_id'] = $settlement->id;
         $this->order['settlement_method'] = $this->settlementMethod;
-        $this->order['settlement_reference'] = $this->settlementReference;
-        $this->order['settlement_amount'] = $amount;
+        $this->order['settlement_reference'] = $settlement->reference;
+        $this->order['settlement_amount'] = (float) $settlement->amount;
         $this->order['settlement_custody'] = 'لدى السائق';
         $this->order['settlement_history'][] = [
             'action' => $isResubmission ? 'resubmitted' : 'submitted',

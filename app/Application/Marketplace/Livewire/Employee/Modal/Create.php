@@ -11,6 +11,7 @@ use Livewire\Component;
 
 class Create extends Component
 {
+    use AuthorizesEmployees;
 
     use LivewireAlert;
 
@@ -26,7 +27,7 @@ class Create extends Component
     protected function rules(): array
     {
         return [
-            'role' => 'required|exists:roles,id',
+            'role' => $this->employeeRoleRules(),
             'name' => 'required|string|min:6|max:120',
             'email' => 'required|string|min:8|max:200|unique:merchant_employees,email',
             'phone'    =>  ['required','numeric','digits_between:9,10',new isValidPhone, 'unique:merchant_employees,phone'],
@@ -43,6 +44,7 @@ class Create extends Component
 
     public function store(StoreEmployeeAction $storeEmployeeAction): void
     {
+        $this->merchantId = $this->employeeMerchant('create');
         $data = $this->validate();
         DB::beginTransaction();
         $data['merchant_id'] = $this->merchantId;

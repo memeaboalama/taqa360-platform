@@ -73,6 +73,8 @@ class Export extends Component
 
     public function export()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['show_financial reports']), 403);
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['export_financial reports']), 403);
         $this->merchantId = $this->getMerchantId();
         $this->filters['merchant_id'] = $this->merchantId;
         $this->orderRepository = new MerchantOrderRepository(new MerchantOrder());
@@ -89,7 +91,7 @@ class Export extends Component
             return;
         }
 
-        return Excel::download(new MerchantOrderExport($ordersQuery->get())
+        return Excel::download(new MerchantOrderExport($ordersQuery->get(), merchantReport: true)
             , 'Financial Reports.xlsx');
     }
 

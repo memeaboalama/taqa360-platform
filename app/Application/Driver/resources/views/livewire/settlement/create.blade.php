@@ -137,7 +137,7 @@
                     @else
                         @if($returnedBatchId)
                             <div class="alert alert-warning">
-                                @lang('driver::home.complete_same_settlement', ['number' => 'STL-' . $returnedBatchId])
+                                {{ __('driver::home.complete_same_settlement', ['number' => 'STL-' . $returnedBatchId]) }}
                             </div>
                         @else
                             <p class="text-muted">@lang('driver::home.settlement_select_collections')</p>

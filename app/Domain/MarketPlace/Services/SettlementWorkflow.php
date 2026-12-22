@@ -2,6 +2,7 @@
 
 namespace App\Domain\MarketPlace\Services;
 
+use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\MarketPlace\Models\OrderSettlement;
 use App\Domain\MarketPlace\Models\OrderSettlementHistory;
@@ -61,6 +62,10 @@ class SettlementWorkflow
             $collectedTotalMinor = 0;
             foreach ($settlements as $item) {
                 $order = MerchantOrder::query()->lockForUpdate()->findOrFail($item->order_id);
+                if ($order->displayStatus() !== MerchantOrderStatuses::PREVIOUS
+                    || (int) $order->driver_id !== (int) $item->driver_id) {
+                    throw ValidationException::withMessages(['settlement' => 'تغيّرت حالة الطلب أو السائق المسؤول عن العهدة.']);
+                }
                 if (!MerchantOrder::isCashOnDeliveryMethod($order->payment_method)) {
                     throw ValidationException::withMessages([
                         'settlement' => 'طريقة الدفع لأحد الطلبات لا تسمح باعتماد توريد عهدة السائق.',
@@ -97,7 +102,13 @@ class SettlementWorkflow
                     ->where('status', 'approved')
                     ->sum('adjustment_amount') * 100);
 
-                if ($payments->isEmpty()
+                $ledger = app(OrderPaymentLedger::class)->forOrder($order);
+                $refundedMinor = (int) round($ledger['driver_refunded'] * 100);
+                $expectedMinor -= $refundedMinor;
+                $collectedMinor -= $refundedMinor;
+                $custody = app(DriverCustodyLedger::class)->balanceForOrder($order->id, $item->driver_id);
+                if ($ledger['driver_refund_pending'] || (int) round($custody * 100) !== $expectedMinor
+                    || $payments->isEmpty()
                     || !self::amountsMatch($expectedMinor, $settlementMinor, $collectedMinor, $expectedMinor)) {
                     throw ValidationException::withMessages([
                         'settlement' => 'توجد فروقات في أحد الطلبات بين الإجمالي والتحصيل والتسوية؛ أوقف الاعتماد للمطابقة.',

@@ -22,6 +22,7 @@ class Delete extends Component
 
     public function destroy(DestroySpecificationAction $destroySpecificationAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['delete_specifications']), 403);
         DB::beginTransaction();
         $destroySpecificationAction->handle($this->element_id);
         $this->emit('closeModal', '#deleteSpecification');

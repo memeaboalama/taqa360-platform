@@ -543,6 +543,9 @@
                         name="main_category" value="{{ $activeMainId ?? 'all' }}"><input type="hidden" name="sub_category"
                         value="{{ $activeSubId ?? 'all' }}"><input type="hidden" name="child_category"
                         value="{{ $activeChildId ?? 'all' }}">
+                    @if(request()->filled('q'))
+                        <input type="hidden" name="q" value="{{ request('q') }}">
+                    @endif
                     <div class="box">
                         <div class="box-title"><span>@lang('ecommerce::ecommerce.categories.categories')</span><i class="fa fa-angle-up"></i></div>
                         <ul class="subcats">

@@ -1,5 +1,7 @@
 <?php
 
+$isHuloolcom = config('app.brand') === 'huloolcom';
+
 return [
     'site_name' => config('brand.brands.' . config('app.brand') . '.name.ar'),
     'remaining_stock' => 'الكمية المتوفرة من هذا المنتج :count فقط',
@@ -101,7 +103,7 @@ return [
 
     'renewable_energy_experts' => 'خبراء الطاقة المتجددة',
     'renewable_energy_experts_store' => 'متجر خبراء الطاقة المتجددة',
-    'merchant_bio' => 'شريكك الموثوق لجميع منتجات وحلول الطاقة المتجددة.',
+    'merchant_bio' => $isHuloolcom ? 'اكتشف المنتجات والخدمات التعليمية التي تناسب احتياجاتك.' : 'شريكك الموثوق لجميع منتجات وحلول الطاقة المتجددة.',
     'branch' => 'الفرع',
     'main_branch_riyadh' => 'الفرع الرئيسي - الرياض',
     'store_categories' => 'أقسام المتجر',
@@ -433,8 +435,8 @@ return [
     'order_items' => 'عناصر الطلب',
     'wishlist_message' => 'المنتجات التي اخترتها لتعود إليها في أي وقت.',
     'image' => 'الصورة',
-    'footer_description' => 'حلول طاقة شمسية موثوقة، لمستقبل أكثر استدامة.',
-    'copyright' => 'جميع الحقوق محفوظة © 2024 طاقة',
+    'footer_description' => $isHuloolcom ? 'منتجات وخدمات تعليمية تدعم رحلتك الدراسية.' : 'حلول طاقة شمسية موثوقة، لمستقبل أكثر استدامة.',
+    'copyright' => $isHuloolcom ? 'جميع الحقوق محفوظة © ' . date('Y') . ' ' . config('brand.brands.huloolcom.name.ar') : 'جميع الحقوق محفوظة © 2024 طاقة',
     'server_error' => 'حدث خطأ في الاتصال بالخادم',
     'confirm_delete_item' => 'هل تريد حذف هذا المنتج من السلة؟',
     'confirm_clear_cart' => 'هل تريد تفريغ السلة بالكامل؟',
@@ -518,7 +520,7 @@ return [
     'brush_cutters' => 'قاطعات الفرشاة',
 
     // Home Page Sections
-    'best_machine_tools' => 'أفضل أدوات الآلات',
+    'best_machine_tools' => $isHuloolcom ? 'منتجات وخدمات تعليمية' : 'أفضل أدوات الآلات',
     'shop_now' => 'تسوق الآن',
     'featured_products' => 'المنتجات المميزة',
     'new_products' => 'منتجات جديدة',
@@ -871,6 +873,10 @@ return [
     'place_order' => 'إتمام الطلب',
     'order_placed_successfully' => 'تم الطلب بنجاح',
     'checkout_confirmation_title' => 'تأكيد الطلب والدفع',
+    'checkout_confirmation_title_cancelled' => 'تم إلغاء الطلب',
+    'checkout_confirmation_message_cancelled' => 'أُلغي الطلب رقم :order. لا يلزم دفع أي مبلغ إضافي.',
+    'checkout_confirmation_state_cancelled' => 'التحصيل غير مطلوب',
+    'original_order_amount' => 'قيمة الطلب الأصلية',
     'checkout_confirmation_title_cod_pending' => 'تم تسجيل طلبك بنجاح',
     'checkout_confirmation_state_paid' => 'مدفوع',
     'checkout_confirmation_state_cod_pending' => 'بانتظار التحصيل',
@@ -1228,6 +1234,8 @@ return [
     'sr_page_new_request_help' => 'وضّح احتياجك، وسنساعدك على تحديد الخطوة المناسبة.',
     'sr_page_intro' => 'أكمل بيانات طلبك خطوة بخطوة، ثم أرسله للمراجعة.',
     'sr_page_step_basics' => 'تفاصيل الاحتياج',
+    'sr_academic_details' => 'تفاصيل الطلب والميزانية',
+    'sr_academic_details_help' => 'حدّد الميزانية والأولوية، ثم اكتب وصف الطلب وأي ملاحظات إضافية.',
     'sr_page_step_details' => 'الموقع والموعد',
     'sr_page_step_files' => 'مراجعة وإرسال',
     'sr_page_summary_title' => 'ملخص الطلب',
@@ -1247,7 +1255,7 @@ return [
     'sr_form_latitude' => 'خط العرض',
     'sr_form_longitude' => 'خط الطول',
     'address_placeholder' => 'الحي والشارع وأقرب معلم',
-    'sr_form_title_help' => 'اختياري؛ سيُقترح عنوان تلقائي من الخدمة والمدينة عند تركه فارغاً.',
+    'sr_form_title_help' => 'اكتب عنواناً واضحاً ومختصراً يلخص طلبك.',
     'sr_form_description_help' => 'اذكر المطلوب والنتيجة التي تتوقعها من الخدمة.',
     'sr_form_questions' => 'تفاصيل تساعد على فهم احتياجك',
     'sr_form_delivery_mode' => 'طريقة تقديم الخدمة',
@@ -1442,14 +1450,14 @@ return [
     'cart_service_unavailable' => 'خدمة السلة غير متاحة حالياً',
     'go_to_login' => 'الانتقال لتسجيل الدخول؟',
     'showing_products_count' => 'عرض :count منتج من :total',
-    'account_hero_desc' => 'تابع بيانات حسابك وطلباتك وخدمات الطاقة من مكان واحد.',
+    'account_hero_desc' => $isHuloolcom ? 'أدر بيانات حسابك وتابع طلباتك وخدماتك الأكاديمية من مكان واحد.' : 'تابع بيانات حسابك وطلباتك وخدمات الطاقة من مكان واحد.',
     'no_orders_message' => 'لا توجد طلبات حتى الآن.',
     'no_service_requests_message' => 'لا توجد طلبات خدمة حتى الآن.',
     'no_addresses_message' => 'لا توجد عناوين محفوظة حتى الآن.',
     'academic_major_label' => 'التخصص',
     'home_hero_aria' => 'العروض الرئيسية',
-    'home_hero_title' => 'كل ما تحتاجه - لمستقبل طاقة أفضل',
-    'home_hero_subtitle' => 'اكتشف منظومة الألواح الشمسية بتقنية عالية الجودة، لأن رحلتك نحو المستقبل تبدأ من هنا',
+    'home_hero_title' => $isHuloolcom ? 'كل ما تحتاجه لتعلّم أفضل' : 'كل ما تحتاجه - لمستقبل طاقة أفضل',
+    'home_hero_subtitle' => $isHuloolcom ? 'كتب وأدوات تعليمية وقرطاسية عالية الجودة' : 'اكتشف منظومة الألواح الشمسية بتقنية عالية الجودة، لأن رحلتك نحو المستقبل تبدأ من هنا',
     'home_category_fallback' => 'تصنيف',
     'home_banner_fallback' => 'عرض مميز',
     'home_banner2_fallback' => 'اكتشف أدوات تساعدك على التعلم بذكاء',

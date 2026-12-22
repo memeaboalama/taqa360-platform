@@ -59,13 +59,28 @@ class CollectionSetting extends Model
             return true;
         }
 
+        $permissions = match ($ability) {
+            'view' => ['show_driver custody'],
+            'settlements' => ['show_settlements', 'review_settlements', 'approve_settlements', 'correct_settlements'],
+            'review' => ['review_settlements'],
+            'approve' => ['approve_settlements'],
+            'correct' => ['correct_settlements'],
+            'failures' => ['show_collection failures', 'resolve_collection failures'],
+            'resolve' => ['resolve_collection failures'],
+            default => [],
+        };
+        if ($permissions && $admin->hasAnyPermission($permissions)) {
+            return true;
+        }
+
         $setting = static::current();
         $roleIds = match ($ability) {
-            'view' => array_values(array_unique(array_merge(
+            'view', 'settlements' => array_values(array_unique(array_merge(
                 $setting?->review_role_ids ?? [],
                 $setting?->approval_role_ids ?? [],
                 $setting?->correction_role_ids ?? []
             ))),
+            'failures', 'resolve' => array_merge($setting?->review_role_ids ?? [], $setting?->approval_role_ids ?? []),
             'review' => $setting?->review_role_ids ?? [],
             'approve' => $setting?->approval_role_ids ?? [],
             'correct' => $setting?->correction_role_ids ?? [],

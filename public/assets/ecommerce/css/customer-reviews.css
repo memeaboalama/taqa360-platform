@@ -1,0 +1,46 @@
+.cr-wrap{--gold:#f4a900;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start;margin:28px 0;color:var(--ink,#14314d);text-align:start;scroll-margin-top:110px}
+.cr-card{background:#fff;border:1px solid #dee6ee;border-radius:16px;padding:clamp(16px,2vw,28px);min-width:0;scroll-margin-top:110px;overflow-wrap:anywhere}
+.cr-saved{padding:12px 16px;border-radius:10px;background:#eaf8f1;color:#126143;font-weight:700;line-height:1.8;margin:0 0 12px}
+.cr-card h2{font-size:20px;font-weight:800;margin:0 0 12px;color:inherit}
+.cr-summary{display:grid;grid-template-columns:1fr 2fr;gap:20px;align-items:center;padding:10px 0 18px}
+.cr-score{text-align:center;display:grid;justify-items:center;gap:4px;font-size:13px}
+.cr-score strong{font-size:38px;line-height:1.25}
+.cr-stars{position:relative;display:inline-block;color:#dce4eb;font:20px/1.5 Arial,sans-serif;white-space:nowrap}
+.cr-stars:before{position:absolute;content:'★★★★★';inset-inline-start:0;width:var(--score);overflow:hidden;color:var(--gold)}
+.cr-bar{display:grid;grid-template-columns:36px 1fr 30px;align-items:center;gap:8px;font-size:13px;line-height:2}
+.cr-bar b{color:var(--gold)}
+.cr-bar progress{width:100%;height:9px;appearance:none;border:0;border-radius:12px;background:#e8eff3;overflow:hidden;accent-color:var(--gold)}
+.cr-bar progress::-webkit-progress-bar{background:#e8eff3}
+.cr-bar progress::-webkit-progress-value{background:var(--gold);border-radius:12px}
+.cr-bar progress::-moz-progress-bar{background:var(--gold)}
+.cr-entry{padding:16px 0;border-top:1px solid #e4ebf1}
+.cr-entry p{white-space:pre-wrap;margin:6px 0;text-align:start}
+.cr-row,.cr-intro{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cr-row small,.cr-row time,.cr-card output{font-size:12px;color:#586e81}
+.cr-verified{color:#087965;font-weight:700}
+.cr-intro{justify-content:flex-start;border-bottom:1px solid #e4ebf1;padding-bottom:16px;margin-bottom:16px}
+.cr-intro h2{margin-bottom:4px}
+.cr-intro img{object-fit:cover;border-radius:10px}
+.cr-choice{border:none;margin:18px 0;padding:0;text-align:center;min-width:0}
+.cr-choice legend,.cr-row label{font-size:15px;font-weight:700;float:none;margin:0}
+.cr-options{display:flex;justify-content:center;position:relative;padding-bottom:26px}
+.cr-options label{cursor:pointer;display:block;margin:0}
+.cr-options input{position:absolute;opacity:0;width:1px;height:1px}
+.cr-options span{display:block;font:38px/48px Arial,sans-serif;width:44px;color:#ccd6e0}
+.cr-options b{display:none;position:absolute;bottom:0;inset-inline:0;font-size:14px;color:#925500}
+.cr-options input:checked~b{display:block}
+.cr-options input:focus-visible+span{outline:2px solid #1969ad;border-radius:6px}
+.cr-options label:has(:checked) span,.cr-options label:has(~ label :checked) span{color:var(--gold)}
+@media(hover:hover){.cr-options:has(label:hover) label span{color:#ccd6e0}.cr-options:has(label:hover) label:hover span,.cr-options:has(label:hover) label:has(~ label:hover) span{color:var(--gold)}}
+.cr-card textarea{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid #cddae4;border-radius:9px;resize:vertical;background:#f9fbfd;font:inherit;color:inherit}
+.cr-card output{display:block;text-align:left;margin:4px 0 12px}
+.cr-card button[type=submit]{width:100%;padding:12px;border-radius:10px;background:var(--yellow,#ffc527);color:#192b3d;font:inherit;font-weight:800;border:0;cursor:pointer}
+.cr-card [role=alert]{color:#ae2525}
+@media(max-width:800px){.cr-wrap{grid-template-columns:minmax(0,1fr)}.cr-summary{gap:10px}.cr-options span{width:min(44px,14vw)}}
+
+.cr-login-note,.cr-login-note+.cr-card{grid-column:1/-1}
+.cr-login-note{display:flex;align-items:center;gap:12px;border:1px solid color-mix(in srgb,var(--yellow,#f5b61c) 38%,white);background:color-mix(in srgb,var(--yellow,#f5b61c) 10%,white);border-radius:14px;padding:12px 18px;font-size:14px;font-weight:600;line-height:1.8}
+.cr-login-star{font-size:21px;color:var(--yellow-deep,#c57c00)}
+.cr-login-note a{margin-inline-start:auto;background:var(--yellow,#ffc527);color:var(--cr-button-text,#162941);padding:7px 18px;border-radius:9px;white-space:nowrap;text-decoration:none;font-weight:800}
+.cr-login-note a:hover,.cr-login-note a:focus-visible{box-shadow:0 0 0 2px currentColor}
+@media(max-width:540px){.cr-login-note{display:grid;grid-template-columns:auto 1fr;gap:8px 12px}.cr-login-note a{grid-column:2;margin:0;justify-self:start}}

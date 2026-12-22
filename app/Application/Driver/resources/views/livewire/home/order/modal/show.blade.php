@@ -84,7 +84,9 @@
                     <h6 class="modal-title" id="showOrderDetailsModalLabel">
                         {{ __('driver::home.Order Details') }} -
                         <span class="text-primary">#{{ $order['code'] ?? '' }}</span>
-                        @if(!empty($order['status_value']))
+                        @if(in_array($order['collection_failure_report']['status'] ?? null, \App\Domain\MarketPlace\Models\DriverCollectionFailureReport::RETURN_BLOCKING_STATUSES, true))
+                            <span class="ms-2 badge bg-warning text-dark">{{ __('driver::home.collection_failure_status_' . $order['collection_failure_report']['status']) }}</span>
+                        @elseif(!empty($order['status_value']))
                             <span class="ms-2 badge {{ $order['status_color'] }}">{{ $order['status_trans'] }}</span>
                         @endif
                     </h6>
@@ -186,10 +188,15 @@
                                                 <span class="fw-semibold">{{ __('driver::home.Client Phone') }} : </span>{{ $order['client_phone'] }}
                                             </p>
                                         @endif
-                                        @if(!empty($order['address']))
+                                        @if(array_key_exists('map_url', $order))
                                             <p class="mb-0">
                                                 <span class="fw-semibold">{{ __('driver::home.address') }} : </span>
-                                                <a href="{{ $order['map_url'] }}" target="_blank" rel="noopener" style="color:#0b5ee7">{{ $order['address'] }}</a>
+                                                @if(!empty($order['map_url']))
+                                                    <a href="{{ $order['map_url'] }}" target="_blank" rel="noopener" style="color:#0b5ee7">{{ $order['address'] ?: __('driver::home.address') }}</a>
+                                                @else
+                                                    {{ $order['address'] }}
+                                                    <small class="d-block text-warning">@lang('driver::home.delivery_location_missing')</small>
+                                                @endif
                                             </p>
                                         @endif
                                     </div>
@@ -402,6 +409,7 @@
                                                     </div>
                                                 </form>
                                             @endif
+                                            @php($netRemittance = round(($order['prepaid_amount'] ?? 0) - ($order['driver_refunded'] ?? 0), 2))
                                             @if(!empty($order['settlement_status']))
                                                 <p class="mb-1">
                                                     <span class="fw-semibold">حالة الدفع:</span>
@@ -411,7 +419,7 @@
                                                 </p>
                                                 <p class="mb-1">
                                                     <span class="fw-semibold">مكان المبلغ:</span> {{ $order['settlement_custody'] ?? 'لدى السائق' }}
-                                                    ({{ number_format($collectionDue, 2) }} SAR)
+                                                    ({{ number_format($netRemittance, 2) }} SAR)
                                                 </p>
                                                 <p class="mb-0">
                                                     <span class="fw-semibold">حالة التوريد:</span>
@@ -439,23 +447,28 @@
                                                     {{ $order['payment_source_name'] ?? 'تم تسجيله مسبقًا' }}
                                                 </p>
                                             @endif
+                                            @if(!empty($order['driver_refund_pending']))
+                                                <p class="text-warning">التوريد معلّق لحين معالجة طلب الاسترداد من عهدة السائق.</p>
+                                            @elseif(($order['driver_refunded'] ?? 0) > 0)
+                                                <p>المسترد من عهدة السائق: {{ number_format($order['driver_refunded'], 2) }} SAR</p>
+                                            @endif
                                             @if(!empty($order['has_driver_cod_collection'])
                                                 && ($order['payment_status'] ?? null) !== 'paid')
                                                 <p class="text-warning mb-0">تم تعديل قيمة التحصيل؛ أوقف التوريد حتى مراجعة التصحيح ومطابقة الرصيد.</p>
                                             @endif
                                             @if((empty($order['settlement_status']) || in_array($order['settlement_status'], ['returned', 'rejected'], true))
-                                                && (empty($order['has_driver_cod_collection']) || ($order['payment_status'] ?? null) === 'paid')
+                                                && ($order['status_value'] ?? null) === \App\Application\Marketplace\Enums\MerchantOrderStatuses::PREVIOUS->value
+                                                && !empty($order['driver_cod_collection']) && $netRemittance > 0
+                                                && empty($order['driver_refund_pending'])
                                                 && (empty($failureReport) || in_array($failureReport['status'], ['collection_succeeded'], true) || in_array($order['settlement_status'] ?? null, ['returned', 'rejected'], true)))
-                                                @if(($order['payment_status'] ?? null) === 'paid' && empty($order['settlement_status']) && empty($order['driver_cod_collection']))
-                                                    <p class="text-warning mb-0">تم تسجيل التحصيل مسبقًا ولا يمكن إنشاء توريد جديد من عهدة السائق.</p>
-                                                @elseif(!empty($order['collection_config']['enabled_methods']))
+                                                @if(!empty($order['collection_config']['enabled_methods']))
                                                 <p class="text-muted">
                                                     @if(($order['settlement_status'] ?? null) === 'returned')
                                                         استكمل ملاحظات الإدارة وأعد إرسال التسوية نفسها (STL-{{ $order['settlement_id'] }}).
                                                     @elseif(($order['settlement_status'] ?? null) === 'rejected')
                                                         أُتيحت التحصيلات لطلب توريد جديد؛ سيُحفظ كسجل تسوية جديد دون تكرار التحصيل.
                                                     @else
-                                                        سجّل توريد كامل قيمة الطلب ({{ number_format($collectionDue, 2) }} SAR). تسجيل التحصيل لا يعني اعتماد التوريد.
+                                                        صافي المبلغ المتاح للتوريد ({{ number_format($netRemittance, 2) }} SAR). تسجيل التحصيل لا يعني اعتماد التوريد.
                                                     @endif
                                                 </p>
                                                 <form wire:submit.prevent="submitSettlement">
@@ -532,9 +545,9 @@
                                                 <label class="form-label" for="deliveryFailureReason">@lang('driver::home.delivery_failure_reason')</label>
                                                 <select class="form-select mb-2" id="deliveryFailureReason" wire:model="deliveryFailureReason" required>
                                                     <option value="">@lang('driver::home.select_delivery_failure_reason')</option>
-                                                    <option value="customer_unavailable">@lang('driver::home.delivery_failure_reason_customer_unavailable')</option>
-                                                    <option value="address_issue">@lang('driver::home.delivery_failure_reason_address_issue')</option>
-                                                    <option value="customer_refused">@lang('driver::home.delivery_failure_reason_customer_refused')</option>
+                                                    <option value="customer_unavailable">@lang('driver::home.collection_failure_reason_customer_unavailable')</option>
+                                                    <option value="address_issue">@lang('driver::home.collection_failure_reason_address_issue')</option>
+                                                    <option value="customer_refused">@lang('driver::home.collection_failure_reason_customer_refused')</option>
                                                     <option value="other">@lang('driver::home.collection_failure_reason_other')</option>
                                                 </select>
                                                 @error('deliveryFailureReason') <span class="text-danger">{{ $message }}</span> @enderror
@@ -568,7 +581,7 @@
                                     <div class="alert alert-info mb-0">
                                         <strong>@lang('driver::home.delivery_failure_report')</strong>
                                         <div>@lang('driver::home.collection_failure_status'): @lang('driver::home.collection_failure_status_' . $failureReport['status'])</div>
-                                        @php($deliveryReasonKey = 'driver::home.delivery_failure_reason_' . $failureReport['reason'])
+                                        @php($deliveryReasonKey = 'driver::home.collection_failure_reason_' . $failureReport['reason'])
                                         <div>@lang('driver::home.delivery_failure_reason'): {{ \Illuminate\Support\Facades\Lang::has($deliveryReasonKey) ? __($deliveryReasonKey) : $failureReport['reason'] }}</div>
                                         @if(!empty($failureReport['admin_instructions']))
                                             <div class="mt-1"><strong>@lang('driver::home.collection_failure_instructions'):</strong> {{ $failureReport['admin_instructions'] }}</div>
@@ -692,6 +705,7 @@
                 <div class="modal-footer">
                     @if(in_array($order['status_value'] ?? null, [
                         \App\Application\Marketplace\Enums\MerchantOrderStatuses::UPCOMING->value,
+                        \App\Application\Marketplace\Enums\MerchantOrderStatuses::CURRENT->value,
                         \App\Application\Marketplace\Enums\MerchantOrderStatuses::READY->value,
                     ], true) && empty($order['is_accepted_by_driver']))
                         <form action="{{ route('driver:orders.accept', $order['id']) }}" method="POST" class="d-inline" id="acceptOrderForm">

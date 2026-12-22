@@ -177,9 +177,20 @@ class TaqaServiceRequestConfiguration
             return $config;
         }
 
-        // Question fields come only from saved service configuration, never code defaults.
-        $serviceDefaults['fields'] = [];
+        $defaultFields = $serviceDefaults['fields'] ?? [];
+        $configuredFields = $config['fields'] ?? [];
+        $configuredByKey = collect($configuredFields)->keyBy('key');
+        $mergedFields = [];
+        foreach ($defaultFields as $field) {
+            $custom = $configuredByKey->pull($field['key']);
+            $mergedFields[] = $custom ? array_replace($field, $custom) : $field;
+        }
+        foreach ($configuredByKey as $custom) {
+            $mergedFields[] = $custom;
+        }
+
         $config = array_merge($serviceDefaults, $config);
+        $config['fields'] = $mergedFields;
 
         return $config;
     }

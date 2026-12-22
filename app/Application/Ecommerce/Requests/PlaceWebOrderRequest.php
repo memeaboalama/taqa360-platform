@@ -41,8 +41,18 @@ class PlaceWebOrderRequest extends FormRequest
             'client_name' => ['nullable', 'required_with:client_phone', 'string', 'max:255'],
 
             'address_id' => ['required', function ($attribute, $value, $fail) {
-                if ($value !== 'new' && !auth()->user()->addresses()->where('id', $value)->exists()) {
+                if ($value === 'new') {
+                    return;
+                }
+
+                $address = auth()->user()->addresses()->where('id', $value)->first();
+                if (!$address) {
                     $fail(__('ecommerce::ecommerce.invalid_address'));
+                } elseif (validator([
+                    'latitude' => $address->latitude,
+                    'longitude' => $address->longitude,
+                ], AddressLocation::rules($address->longitude))->fails()) {
+                    $fail(__('ecommerce::ecommerce.location_selection_required'));
                 }
             }],
         ];
@@ -59,8 +69,7 @@ class PlaceWebOrderRequest extends FormRequest
             $rules['new_address_district_id'] = ['nullable'];
             $rules['new_address_district_name'] = ['nullable', 'string', 'max:255'];
             $rules['new_address_address'] = ['required', 'string', 'max:500'];
-            $rules['new_address_latitude'] = ['required', 'numeric', 'between:-90,90'];
-            $rules['new_address_longitude'] = ['required', 'numeric', 'between:-180,180'];
+            $rules += AddressLocation::rules($this->input('new_address_longitude'), 'new_address_');
         }
 
         return $rules;

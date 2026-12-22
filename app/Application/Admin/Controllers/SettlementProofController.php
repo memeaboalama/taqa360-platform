@@ -13,9 +13,7 @@ class SettlementProofController extends Controller
     public function show(OrderSettlement $settlement)
     {
         abort_unless(
-            CollectionSetting::adminCan('review')
-                || CollectionSetting::adminCan('approve')
-                || CollectionSetting::adminCan('correct'),
+            CollectionSetting::adminCan('settlements'),
             403
         );
         abort_unless($settlement->proof_path, 404);
@@ -27,9 +25,7 @@ class SettlementProofController extends Controller
     public function showHistory(OrderSettlement $settlement, OrderSettlementHistory $history)
     {
         abort_unless(
-            CollectionSetting::adminCan('review')
-                || CollectionSetting::adminCan('approve')
-                || CollectionSetting::adminCan('correct'),
+            CollectionSetting::adminCan('settlements'),
             403
         );
         abort_unless((int) $history->settlement_id === (int) $settlement->id, 404);

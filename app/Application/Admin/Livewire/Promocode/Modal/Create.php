@@ -66,6 +66,7 @@ class Create extends Component
 
     public function store(StorePromocodeAction $storePromocodeAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_coupons']), 403);
         $data = $this->validate();
         DB::beginTransaction();
         $storePromocodeAction->handle($data);

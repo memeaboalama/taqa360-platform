@@ -271,7 +271,7 @@
             @if($transactions->hasPages())
                 <div class="mt-4">
                     <div class="content_detail__pagination cdp">
-                        {{ $transactions->appends(request()->query())->links('vendor.pagination.custom') }}
+                        {{ $transactions->appends(request()->query())->links(view()->exists('vendor.pagination.custom') ? 'vendor.pagination.custom' : 'pagination::bootstrap-4') }}
                     </div>
                 </div>
                 <script>

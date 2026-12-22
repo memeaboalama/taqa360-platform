@@ -26,6 +26,7 @@ class Approve extends Component
 
     public function accept(ApproveSalesAgentAction $approveSalesAgentAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['approve_sales agent']), 403);
         if (!$this->sales_agent_id) {
             $this->alert('error', __('admin::home.something_went_wrong'));
             return;

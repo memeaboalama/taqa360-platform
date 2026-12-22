@@ -56,50 +56,12 @@ class TechnicalSupport extends Component
 
     private function canViewSettings(): bool
     {
-        $admin = auth('admin')->user();
-        if (!$admin) {
-            return false;
-        }
-
-        if ($admin->type === 'admin') {
-            return true;
-        }
-
-        setPermissionsTeamId(1);
-
-        return $admin->hasAnyPermission([
-            'admin',
-            'show profile_settings',
-            'show login/ register page content_settings',
-            'show search capacity_settings',
-            'show delivery fees_settings',
-            'edit profile_settings',
-            'edit login/ register page content_settings',
-            'edit search capacity_settings',
-            'edit delivery fees_settings',
-        ]);
+        return \Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_technical support', 'edit_technical support']);
     }
 
     private function canEditSettings(): bool
     {
-        $admin = auth('admin')->user();
-        if (!$admin) {
-            return false;
-        }
-
-        if ($admin->type === 'admin') {
-            return true;
-        }
-
-        setPermissionsTeamId(1);
-
-        return $admin->hasAnyPermission([
-            'admin',
-            'edit profile_settings',
-            'edit login/ register page content_settings',
-            'edit search capacity_settings',
-            'edit delivery fees_settings',
-        ]);
+        return \Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_technical support']);
     }
 
     public function render(): \Illuminate\Contracts\View\View|\Illuminate\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\Foundation\Application

@@ -94,7 +94,7 @@ class All extends DataTableComponent
                     echo number_format($value, 2) . ' '. __('admin::home.SAR');
                 })
                 ->footer(function($rows) {
-                    return __('admin::home.totalOrder') .' : '. $rows->sum('delivery_fee');
+                    return __('admin::home.totalOrder') .' : '. number_format($rows->sum('delivery_fee'), 2);
                 })
                 ->searchable(),
 

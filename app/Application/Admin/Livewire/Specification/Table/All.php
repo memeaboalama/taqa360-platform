@@ -31,6 +31,7 @@ class All extends Component
 
     public function export()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_specifications']), 403);
         $this->validateFilters();
 
         $specifications = $this->filteredSpecifications()

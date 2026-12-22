@@ -78,7 +78,7 @@ class Register extends Component
     {
         return [
             'name' => 'required|string|min:2|max:120',
-            'email' => 'required|string|min:2|max:200|unique:admins,email',
+            'email' => 'required|email|min:2|max:200|unique:admins,email|unique:drivers,email|unique:drivers_registers,email',
             'phone' => 'required|string|min:2|max:200|unique:drivers,phone',
             'password' => 'required|string|min:6',
             'company_id' => 'required',
@@ -88,7 +88,7 @@ class Register extends Component
             'district_id' => 'nullable',
             'IdentityTypeId' => 'nullable',
             'region_id' => 'nullable',
-            'dateOfBirth' => 'nullable',
+            'dateOfBirth' => ['required', new \App\Rules\DriverBirthDate()],
             'car_type_id' => 'nullable',
             'carNumber' => 'nullable',
             'vehicleSequenceNumber' => 'nullable',
@@ -150,7 +150,7 @@ class Register extends Component
         Log::debug($data);
         DB::beginTransaction();
         try {
-        $res=$storeDriverAction->handle($data);
+        $res=$storeDriverAction->handle($data, true);
         $typeDoc='Domain\Driver\Models\Driver';
         $dataToInsert = DB::table('driver_register_files')
     ->select('file_name', 'original_name', 'mime_type', 'collection_name', 'type',

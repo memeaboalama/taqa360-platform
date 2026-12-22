@@ -3,6 +3,7 @@
 use Application\Merchant\Controllers\MerchantController;
 use App\Application\Admin\Controllers\Api\Auth\AuthController;
 use App\Application\Admin\Controllers\Api\DashboardController;
+use App\Application\Admin\Controllers\Api\ReportsController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -40,4 +41,5 @@ Route::group(['prefix' => 'v1/admin/','middleware' => 'auth:admin-api'],function
     require __DIR__ . '/Modules/Admin/finance.php';
 
     Route::get('dashboard/pending-product-orders-count', [DashboardController::class, 'pendingProductOrdersCount']);
+    Route::get('reports/summary', [ReportsController::class, 'summary']);
 });

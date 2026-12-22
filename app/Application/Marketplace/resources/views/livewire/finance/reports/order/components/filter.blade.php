@@ -130,9 +130,8 @@
                             <label for="status-filter" class="form-label">{{ __('marketplace::home.status') }}</label>
                             <select class="form-control" id="status-filter" wire:model.defer="status">
                                 <option selected value="">-- {{ __('marketplace::home.Select') }} --</option>
-                                @foreach($this->statuses as $value)
-                                    @php($statusValue = $value instanceof \App\Application\Marketplace\Enums\MerchantOrderStatuses ? $value->value : (string) $value)
-                                    <option value="{{ $statusValue }}">{{ \App\Application\Marketplace\Enums\MerchantOrderStatuses::tryFrom($statusValue)?->trans() ?? $statusValue }}</option>
+                                @foreach(\App\Application\Marketplace\Enums\MerchantOrderStatuses::filterOptions() as $statusValue => $statusText)
+                                    <option value="{{ $statusValue }}">{{ $statusText }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -153,8 +152,8 @@
             @if($status != null)
                 <a
                     class="btn btn-sm btn-outline-success rounded-pill btn-wave waves-effect waves-light"
-                    wire:click="$emit('removeStatusFilter')">
-                    {{ __('marketplace::home.status') }} | {{ $status }} <span><i class="ri-close-circle-line"></i></span>
+                    wire:click="removeStatusFilter">
+                    {{ __('marketplace::home.status') }} | {{ \App\Application\Marketplace\Enums\MerchantOrderStatuses::filterOptions()[$status] ?? '—' }} <span><i class="ri-close-circle-line"></i></span>
                 </a>
             @endif
 
@@ -354,5 +353,9 @@
                     {{ __('marketplace::home.District') }} | {{ $district_name }} <span><i class="ri-close-circle-line"></i></span>
                 </a>
             @endif
+            <button type="button" class="btn btn-outline-secondary rounded-pill"
+                    wire:click="clearFilters" wire:loading.attr="disabled">
+                @lang('marketplace::home.clear_filters')
+            </button>
         </div>
 </div>

@@ -38,6 +38,11 @@ class Create extends Component
     public MerchantOrder  $orderNew;
     public $messageFlag = false;
 
+    public function boot(): void
+    {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_refundpayments']), 403);
+    }
+
     public function mount(MerchantOrder $order)
     {
         if ($order)

@@ -13,7 +13,7 @@ use Livewire\Component;
 class Create extends Component
 {
     use LivewireAlert;
-    public $permissions, $permissionsShow;
+    public $permissions = [], $permissionsShow;
     public $name = null;
     public $merchantId;
     public PermissionRepository $permissionRepository;
@@ -30,14 +30,20 @@ class Create extends Component
         return [
             'name' => 'required',
             'permissions' => 'nullable|array',
+            'permissions.*' => ['integer', 'distinct', \Illuminate\Validation\Rule::exists('permissions', 'id')
+                ->where('guard_name', 'merchant_employee')->where('team_type', Merchant::class)],
         ];
     }
 
     public function store(StoreRoleAction $storeRoleAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['create_roles']), 403);
+        $this->merchantId = auth('merchant')->id() ?? auth('merchant_employee')->user()?->merchant_id;
+        abort_unless($this->merchantId, 403);
         $data = $this->validate();
         $data['team_id'] = $this->merchantId;
         $data['guard_name'] = 'merchant_employee';
+        $data['permissions'] = array_map('intval', $data['permissions'] ?? []);
         DB::beginTransaction();
         $storeRoleAction->handle($data);
         $this->emit('refreshDatatable');

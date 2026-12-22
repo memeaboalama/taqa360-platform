@@ -11,7 +11,7 @@
                         <livewire:admin::sales-agent.table.filter/>
                     </div>
 
-                    @AdminHasRole('add_salesagents')
+                    @AdminHasRole(['create_sales agent'])
                     <div class="prism-toggle">
                         <button
                             class="btn btn-primary-light m-1"

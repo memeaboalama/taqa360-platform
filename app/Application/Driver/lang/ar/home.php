@@ -49,7 +49,7 @@ return [
     "choose_supply_method" => "اختر وسيلة التوريد",
     "settlement_method_unavailable" => "لا توجد وسيلة توريد مشتركة ومفعلة للتحصيلات المحددة.",
     "select_collection_before_method" => "حدد التحصيلات أولًا لعرض وسائل التوريد المتاحة.",
-    "complete_same_settlement" => "استكمل بيانات التسوية المعادة ({number}) لإعادة إرسالها بالرقم نفسه.",
+    "complete_same_settlement" => "استكمل بيانات التسوية المعادة (:number) لإعادة إرسالها بالرقم نفسه.",
     "settlement_order" => "الطلب",
     "settlement_amount" => "المبلغ",
     "supply_method" => "وسيلة التوريد",
@@ -129,6 +129,7 @@ return [
     "collection_failure_action_collection_succeeded" => "تم تأكيد التحصيل",
     "collection_failure_action_delivery_succeeded" => "تم تأكيد التسليم بعد إعادة المحاولة",
     "collection_failure_action_return_completed" => "تم توثيق اكتمال الإرجاع",
+    'delivery_location_missing' => 'موقع التسليم غير محدد. تواصل مع العميل لتأكيد الموقع.',
     "delivery_failure_report" => "بلاغ تعذر التسليم",
     "delivery_failure_reason" => "سبب تعذر التسليم",
     "select_delivery_failure_reason" => "اختر سبب تعذر التسليم",
@@ -454,6 +455,6 @@ return [
     "Client Name" => "اسم العميل",
     "Client Phone" => "رقم هاتف العميل",
     "Records Per Page" => "عدد السجلات",
-
-
+    'assignment_withdrawn_title' => 'إلغاء إسناد الطلب',
+    'assignment_withdrawn_body' => 'تم إسناد الطلب رقم :code إلى سائق آخر. لا يلزمك استلامه أو توصيله.',
 ];

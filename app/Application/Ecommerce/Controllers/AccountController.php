@@ -8,6 +8,7 @@ use App\Application\Educational\Enums\EducationalRequestStatus;
 use Domain\EducationalRequest\Models\EducationalRequest;
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\MarketPlace\Services\OrderPaymentLedger;
+use App\Application\Ecommerce\Requests\AddressLocation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -90,7 +91,7 @@ class AccountController extends Controller
     {
         $user = Auth::user();
         $order = $user->orders()->findOrFail($id);
-        $statusVal = $order->status instanceof \UnitEnum ? $order->status->value : $order->status;
+        $statusVal = $order->displayStatus()?->value;
 
         $forbiddenStatuses = [
             MerchantOrderStatuses::READY->value,
@@ -101,7 +102,7 @@ class AccountController extends Controller
             MerchantOrderStatuses::CURRENT->value
         ];
 
-        if (in_array($statusVal, $forbiddenStatuses)) {
+        if ($statusVal === null || in_array($statusVal, $forbiddenStatuses, true)) {
             return back()->with('error', __('ecommerce::ecommerce.cannot_cancel_order_in_progress'));
         }
 
@@ -433,8 +434,10 @@ class AccountController extends Controller
                     ->where('status', 'active'),
             ],
             'address' => 'required|string',
-            'latitude' => 'nullable|numeric|between:-90,90',
-            'longitude' => 'nullable|numeric|between:-180,180',
+            ...AddressLocation::rules($request->input('longitude')),
+        ], [
+            'latitude.required' => __('ecommerce::ecommerce.location_selection_required'),
+            'longitude.required' => __('ecommerce::ecommerce.location_selection_required'),
         ]);
 
         $user = Auth::user();
@@ -450,8 +453,8 @@ class AccountController extends Controller
             'distract_id' => $request->input('distract_id'),
             'district_name' => null,
             'address' => $request->address,
-            'latitude' => $request->filled('latitude') ? $request->input('latitude') : '0',
-            'longitude' => $request->filled('longitude') ? $request->input('longitude') : '0',
+            'latitude' => $request->input('latitude'),
+            'longitude' => $request->input('longitude'),
             'is_default' => $request->is_default ?? false,
         ]);
 
@@ -530,8 +533,10 @@ class AccountController extends Controller
                     ->where('status', 'active'),
             ],
             'address' => 'required|string',
-            'latitude' => 'nullable|numeric|between:-90,90',
-            'longitude' => 'nullable|numeric|between:-180,180',
+            ...AddressLocation::rules($request->input('longitude')),
+        ], [
+            'latitude.required' => __('ecommerce::ecommerce.location_selection_required'),
+            'longitude.required' => __('ecommerce::ecommerce.location_selection_required'),
         ]);
 
         if ($request->is_default) {
@@ -545,8 +550,8 @@ class AccountController extends Controller
             'distract_id' => $request->input('distract_id'),
             'district_name' => null,
             'address' => $request->address,
-            'latitude' => $request->filled('latitude') ? $request->input('latitude') : $address->latitude,
-            'longitude' => $request->filled('longitude') ? $request->input('longitude') : $address->longitude,
+            'latitude' => $request->input('latitude'),
+            'longitude' => $request->input('longitude'),
             'is_default' => $request->is_default ?? false,
         ]);
 

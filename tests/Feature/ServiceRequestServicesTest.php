@@ -55,6 +55,24 @@ class ServiceRequestServicesTest extends TestCase
         return Service::create(['name' => ['ar' => 'خدمة تجريبية', 'en' => 'Test service'], 'status' => $status]);
     }
 
+    public function test_taqa_request_form_shows_required_title_before_other_fields(): void
+    {
+        config(['app.brand' => 'taqa360']);
+        app()->setLocale('ar');
+
+        $html = view('ecommerce::partials.taqa-service-request-form')->render();
+        $titlePosition = strpos($html, 'data-taqa-field="title"');
+        $servicePosition = strpos($html, 'data-taqa-field="service_id"');
+        $descriptionPosition = strpos($html, 'data-taqa-field="description"');
+
+        $this->assertNotFalse($titlePosition);
+        $this->assertNotFalse($servicePosition);
+        $this->assertNotFalse($descriptionPosition);
+        $this->assertLessThan($servicePosition, $titlePosition);
+        $this->assertLessThan($descriptionPosition, $servicePosition);
+        $this->assertMatchesRegularExpression('/<input[^>]*name="title"[^>]*required[^>]*>/', $html);
+    }
+
     public function test_storefront_can_load_service_options_without_admin_authentication(): void
     {
         $service = $this->service();

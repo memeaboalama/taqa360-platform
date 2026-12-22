@@ -71,6 +71,7 @@ public function deletePer($index): void
     }
     public function store(StoreSpecificationAction $storeSpecificationAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_specifications']), 403);
         $data = $this->validate();
         DB::beginTransaction();
         $storeSpecificationAction->handle($data);

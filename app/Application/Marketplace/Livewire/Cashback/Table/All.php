@@ -38,6 +38,7 @@ class All extends DataTableComponent
 
    public function builder(): Builder
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['show_cashbacks']), 403);
         if($this->emp)
         return $this->cashbackRepository->builder(condition:['merchant_id' => $this->emp->merchant_id], order:'desc');
         return $this->cashbackRepository->builder(order:'desc')->where('merchant_id','=',$this->merchant->id);

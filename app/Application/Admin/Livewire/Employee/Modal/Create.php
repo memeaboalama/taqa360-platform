@@ -11,6 +11,11 @@ use Livewire\Component;
 
 class Create extends Component
 {
+    public function boot(): void
+    {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_employees']), 403);
+    }
+
     use LivewireAlert;
 
     public $name, $email, $password, $password_confirmation, $status = 'active';
@@ -25,7 +30,8 @@ class Create extends Component
     protected function rules(): array
     {
         return [
-            'role' => 'required|exists:roles,id',
+            'role' => ['required', 'integer', \Illuminate\Validation\Rule::exists('roles', 'id')
+                ->where('guard_name', 'admin')->where('team_id', 1)],
             'name' => 'required|string|min:6|max:120',
             'email' => 'required|string|min:8|max:200|unique:admins,email',
             'password' => 'required|string|min:6|max:50|confirmed',

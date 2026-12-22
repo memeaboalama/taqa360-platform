@@ -14,11 +14,12 @@ use Illuminate\Validation\ValidationException;
 
 class DriverSettlementSubmissionWorkflow
 {
-    public function eligibleCollections(int $driverId, ?int $returnedBatchId = null): Collection
+    public function eligibleCollections(int $driverId, ?int $returnedBatchId = null, ?array $orderIds = null): Collection
     {
         $paymentRows = Payment::query()
             ->join('merchant_orders as orders', 'orders.id', '=', 'payments.payable_id')
             ->where('orders.driver_id', $driverId)
+            ->when($orderIds !== null, fn ($query) => $query->whereIn('orders.id', $orderIds))
             ->where('orders.status', MerchantOrderStatuses::PREVIOUS->value)
             ->whereIn('payments.payable_type', [
                 (new MerchantOrder())->getMorphClass(),
@@ -77,8 +78,10 @@ class DriverSettlementSubmissionWorkflow
             }
 
             $paymentLedger = $ledger->forOrder($order);
+            $netDue = round($paymentLedger['due'] - $paymentLedger['driver_refunded'], 2);
             if ($paymentLedger['payment_status'] !== 'paid'
-                || abs($custody->balanceForOrder($order->id, $driverId) - $paymentLedger['due']) > 0.009) {
+                || $paymentLedger['driver_refund_pending'] || $netDue <= 0
+                || abs($custody->balanceForOrder($order->id, $driverId) - $netDue) > 0.009) {
                 continue;
             }
 
@@ -107,7 +110,8 @@ class DriverSettlementSubmissionWorkflow
                 }
 
                 $movement = collect($paymentLedger['movements'])->first(
-                    fn (array $candidate): bool => (int) $candidate['record_id'] === (int) $payment->id
+                    fn (array $candidate): bool => $candidate['type'] === 'collection'
+                        && (int) $candidate['record_id'] === (int) $payment->id
                 );
                 if (!$movement) {
                     continue;
@@ -118,9 +122,9 @@ class DriverSettlementSubmissionWorkflow
                     'payment_number' => $payment->payment_id,
                     'order_id' => (int) $order->id,
                     'order_code' => $order->code,
-                    'amount' => (float) $movement['amount'],
-                    'due' => (float) $paymentLedger['due'],
-                    'collected' => (float) $paymentLedger['collected'],
+                    'amount' => $movement['remittable'],
+                    'due' => $netDue,
+                    'collected' => round($paymentLedger['collected'] - $paymentLedger['driver_refunded'], 2),
                     'occurred_at' => $payment->capturedAt ?: $payment->created_at,
                     'recipient' => $config['recipient'] ?? null,
                     'enabled_methods' => $config['enabled_methods'] ?? [],
@@ -202,7 +206,7 @@ class DriverSettlementSubmissionWorkflow
                 $this->reject('selectedCollectionIds', 'بعض التحصيلات لا تخص حساب السائق الحالي.');
             }
 
-            $candidates = $this->eligibleCollections($driverId, $returnedBatchId)->keyBy('payment_id');
+            $candidates = $this->eligibleCollections($driverId, $returnedBatchId, $orderIds->all())->keyBy('payment_id');
             foreach ($paymentIds as $paymentId) {
                 if (!$candidates->has($paymentId)) {
                     $this->reject('selectedCollectionIds', 'تغيرت أهلية بعض التحصيلات. حدّث الصفحة ثم أعد الاختيار.');
@@ -213,6 +217,12 @@ class DriverSettlementSubmissionWorkflow
             foreach ($selected->groupBy('order_id') as $orderId => $orderCollections) {
                 $availableIds = $candidates->where('order_id', (int) $orderId)->pluck('payment_id')->sort()->values();
                 $selectedIds = $orderCollections->pluck('payment_id')->sort()->values();
+                $amount = $orderCollections->first()['due'];
+                if (abs($orderCollections->sum('amount') - $amount) > 0.009
+                    || abs($orderCollections->first()['collected'] - $amount) > 0.009
+                    || $orderCollections->min('amount') < 0) {
+                    $this->reject('selectedCollectionIds', 'يجب أن يطابق صافي التحصيل المبلغ المطلوب توريده.');
+                }
                 if ($availableIds->all() !== $selectedIds->all()) {
                     $this->reject('selectedCollectionIds', 'يجب اختيار جميع حركات التحصيل للطلب نفسه دون تجزئة.');
                 }
@@ -278,7 +288,7 @@ class DriverSettlementSubmissionWorkflow
                         'recipient_name' => $methodData['recipient_name'],
                         'instructions' => $methodData['instructions'],
                         'account_data' => $methodData['account_data'] ?? null,
-                        'amount' => $items->get($settlement->order_id)->sum('due'),
+                        'amount' => $items->get($settlement->order_id)->first()['due'],
                         'reference' => $reference,
                         'proof_path' => $proofPath,
                         'supply_date' => $supplyDate,
@@ -315,12 +325,6 @@ class DriverSettlementSubmissionWorkflow
             $created = collect();
             foreach ($items as $orderId => $orderCollections) {
                 $amount = round((float) $orderCollections->first()['due'], 2);
-                $collectionTotal = round((float) $orderCollections->sum('amount'), 2);
-                if (abs($collectionTotal - $amount) > 0.009
-                    || $orderCollections->contains(fn (array $collection) =>
-                        abs($collection['collected'] - $amount) > 0.009)) {
-                    $this->reject('selectedCollectionIds', 'يجب أن يطابق مجموع التحصيل كامل مستحق الطلب.');
-                }
 
                 $created->push(OrderSettlement::query()->create([
                     'order_id' => (int) $orderId,

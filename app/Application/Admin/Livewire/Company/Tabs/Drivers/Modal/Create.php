@@ -44,7 +44,7 @@ class Create extends Component
             'district_id' => '',
             'IdentityTypeId' => 'required',
             'region_id' => 'required',
-            'dateOfBirth' => 'required',
+            'dateOfBirth' => ['required', new \App\Rules\DriverBirthDate()],
             'car_type_id' => 'required',
             'carNumber' => 'required',
             'vehicleSequenceNumber' => 'required',

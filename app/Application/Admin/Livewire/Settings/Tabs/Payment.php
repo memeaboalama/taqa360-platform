@@ -4,6 +4,7 @@ namespace Application\Admin\Livewire\Settings\Tabs;
 
 use App\Domain\AppBase\Actions\GeneralSetting\FetchGeneralSettingsAction;
 use App\Domain\AppBase\Actions\GeneralSetting\UpdateGeneralSettingAction;
+use App\Domain\MarketPlace\Services\GatewayFees;
 use Illuminate\Support\Facades\DB;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Component;
@@ -12,7 +13,11 @@ class Payment extends Component
 {
     use LivewireAlert;
     public $visa_commission, $master_commission, $mada_commission, $apple_commission, $stc_commission;
-    public $moyasar_key, $moyasar_secret, $moyasar_url;
+
+    public function boot(): void
+    {
+        abort_unless(auth('admin')->user()?->type === 'admin', 403);
+    }
 
     public function mount(FetchGeneralSettingsAction $fetchGeneralSettingsAction)
     {
@@ -22,9 +27,6 @@ class Payment extends Component
             'mada_commission',
             'apple_commission',
             'stc_commission',
-            'moyasar_key',
-            'moyasar_secret',
-            'moyasar_url',
         ]));
     }
 
@@ -36,9 +38,6 @@ class Payment extends Component
             'mada_commission' => 'required|numeric|min:0|max:100',
             'apple_commission' => 'nullable|numeric|min:0|max:100',
             'stc_commission' => 'nullable|numeric|min:0|max:100',
-            'moyasar_key' => 'nullable|string',
-            'moyasar_secret' => 'nullable|string',
-            'moyasar_url' => 'nullable|string',
         ];
     }
 
@@ -50,16 +49,16 @@ class Payment extends Component
             'mada_commission' => trans('admin::home.Mada'),
             'apple_commission' => trans('admin::home.Apple Pay'),
             'stc_commission' => trans('admin::home.STC Pay'),
-            'moyasar_key' => trans('admin::home.moyasar_key'),
-            'moyasar_secret' => trans('admin::home.moyasar_secret'),
-            'moyasar_url' => trans('admin::home.moyasar_url'),
         ];
     }
 
     public function updatePaymentSettings(UpdateGeneralSettingAction $updateGeneralSettingAction): void
     {
         $data = $this->validate(attributes: $this->nickNames());
-        $settings = DB::transaction(fn () => $updateGeneralSettingAction->handle($data));
+        $settings = DB::transaction(function () use ($updateGeneralSettingAction, $data) {
+            GatewayFees::preserveCurrentRates();
+            return $updateGeneralSettingAction->handle($data);
+        });
         $this->fillData($settings);
         $this->alert('success', __('admin::home.data_updated_successfully'));
     }
@@ -71,9 +70,6 @@ class Payment extends Component
         $this->mada_commission = $settings?->mada_commission;
         $this->apple_commission = $settings?->apple_commission;
         $this->stc_commission = $settings?->stc_commission;
-        $this->moyasar_key = $settings?->moyasar_key;
-        $this->moyasar_secret = $settings?->moyasar_secret;
-        $this->moyasar_url = $settings?->moyasar_url ?? 'https://api.moyasar.com';
     }
 
     public function render(): \Illuminate\Contracts\View\View|\Illuminate\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\Foundation\Application

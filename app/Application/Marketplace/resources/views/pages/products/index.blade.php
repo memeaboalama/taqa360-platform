@@ -11,7 +11,7 @@
                         <livewire:marketplace::product.table.filter/>
                     </div>
 
-                    {{-- @AdminHasRole('add_products') --}}
+                    @MerchantHasRole(['create_products'])
                     <div class="prism-toggle">
                         <button
                             class="btn btn-primary-light m-1"
@@ -20,31 +20,29 @@
                             {{ __('admin::main.actions.create') }} <i class="bi bi-plus-lg ms-2"></i>
                         </button>
                     </div>
-                    {{-- @endAdminHasRole --}}
+                    @endMerchantHasRole
                 </div>
 
                 <div class="card-body">
                     <div class="table-responsive">
-                        {{-- @AdminHasRole('show_products') --}}
+                        @MerchantHasRole(['show_products'])
                         <livewire:marketplace::product.table.all/>
-                        {{-- @endAdminHasRole --}}
+                        @endMerchantHasRole
                     </div>
                 </div>
 
-                {{-- @AdminHasRole('add_products') --}}
+                @MerchantHasRole(['create_products'])
                 <livewire:marketplace::product.modal.create />
-                {{-- @endAdminHasRole --}}
+                @endMerchantHasRole
 
-                {{-- @AdminHasRole('edit_products') --}}
-                {{-- @endAdminHasRole --}}
 
-                {{-- @AdminHasRole('view_products') --}}
+                @MerchantHasRole(['show_products'])
                 <livewire:marketplace::product.modal.show />
-                {{-- @endAdminHasRole --}}
+                @endMerchantHasRole
 
-                {{-- @AdminHasRole('delete_products') --}}
+                @MerchantHasRole(['delete_products'])
                 <livewire:marketplace::product.modal.delete/>
-                {{-- @endAdminHasRole --}}
+                @endMerchantHasRole
             </div>
         </div>
     </div>

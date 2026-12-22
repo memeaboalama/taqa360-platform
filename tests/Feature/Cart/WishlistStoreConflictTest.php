@@ -6,6 +6,9 @@ use App\Domain\MarketPlace\Models\Favorite;
 use App\Domain\User\Models\User;
 use Domain\MarketPlace\Models\Item;
 use Domain\MarketPlace\Models\Merchant;
+use App\Domain\AppBase\Models\Setting\Currency;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class WishlistStoreConflictTest extends TestCase
@@ -15,6 +18,8 @@ class WishlistStoreConflictTest extends TestCase
     private Item $itemB;
     private Merchant $merchantA;
     private Merchant $merchantB;
+    private int $countryId;
+    private int $currencyId;
 
     protected function setUp(): void
     {
@@ -22,8 +27,17 @@ class WishlistStoreConflictTest extends TestCase
 
         $this->user = User::factory()->create();
 
-        $this->merchantA = Merchant::create(['country_id' => 1, 'status' => 'active']);
-        $this->merchantB = Merchant::create(['country_id' => 1, 'status' => 'active']);
+        $currency = Currency::create(['title' => ['en' => 'Wishlist test currency', 'ar' => 'عملة اختبار'], 'iso' => 'wlt']);
+        $this->currencyId = (int) $currency->id;
+        $this->countryId = DB::table('countries')->insertGetId([
+            'title' => json_encode(['en' => 'Wishlist test country', 'ar' => 'بلد اختبار']),
+            'iso' => 'wlt', 'uuid' => (string) Str::uuid(), 'currency_id' => $this->currencyId,
+            'vat' => 0, 'status' => 'active', 'priority' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->merchantA = Merchant::create(['country_id' => $this->countryId, 'status' => 'active']);
+        $this->merchantB = Merchant::create(['country_id' => $this->countryId, 'status' => 'active']);
+        $this->createActiveBranch($this->merchantA->id);
+        $this->createActiveBranch($this->merchantB->id);
 
         $this->itemA = Item::create([
             'title' => 'Wishlist conflict item A',
@@ -57,12 +71,25 @@ class WishlistStoreConflictTest extends TestCase
         }
         if (isset($this->itemA)) {
             \DB::table('items')->whereIn('id', [$this->itemA->id, $this->itemB->id])->delete();
+            \DB::table('merchant_branches')->whereIn('merchant_id', [$this->merchantA->id, $this->merchantB->id])->delete();
         }
         if (isset($this->merchantA)) {
             \DB::table('merchants')->whereIn('id', [$this->merchantA->id, $this->merchantB->id])->delete();
+            \DB::table('countries')->where('id', $this->countryId)->delete();
+            \DB::table('currencies')->where('id', $this->currencyId)->delete();
         }
 
         parent::tearDown();
+    }
+
+    private function createActiveBranch(int $merchantId): void
+    {
+        DB::statement('SET FOREIGN_KEY_CHECKS=0');
+        DB::table('merchant_branches')->insert([
+            'merchant_id' => $merchantId, 'city_id' => 1, 'distract_id' => 1,
+            'status' => 1, 'type' => 'fixed', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::statement('SET FOREIGN_KEY_CHECKS=1');
     }
 
     public function test_conflict_returns_json_payload_for_ajax_requests(): void

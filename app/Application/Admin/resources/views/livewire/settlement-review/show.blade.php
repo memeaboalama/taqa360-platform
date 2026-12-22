@@ -14,7 +14,7 @@
                         <dd class="col-sm-8">
                             @foreach($settlements as $item)
                                 <a class="d-block" href="{{ route('admin:merchant.orders.showOrder', $item->order_id) }}">
-                                    #{{ $item->order?->code }} — {{ number_format($item->amount, 2) }} SAR
+                                    #{{ $item->order?->code }} — {{ number_format($item->amount, 2) }} @lang('admin::home.SARR')
                                 </a>
                             @endforeach
                         </dd>
@@ -23,11 +23,11 @@
                         <dt class="col-sm-4">@lang('admin::home.recipient')</dt>
                         <dd class="col-sm-8">{{ __('admin::home.' . ($settlement->recipient === 'merchant' ? 'merchant_recipient' : 'platform_recipient')) }} — {{ $settlement->recipient_name }}</dd>
                         <dt class="col-sm-4">@lang('admin::home.total_amount')</dt>
-                        <dd class="col-sm-8 fw-bold">{{ number_format($batchAmount, 2) }} SAR</dd>
+                        <dd class="col-sm-8 fw-bold">{{ number_format($batchAmount, 2) }} @lang('admin::home.SARR')</dd>
                         <dt class="col-sm-4">@lang('admin::home.supply_date')</dt>
                         <dd class="col-sm-8">{{ $settlement->supply_date?->toDateString() ?? '—' }}</dd>
                         <dt class="col-sm-4">@lang('admin::home.collected_amount')</dt>
-                        <dd class="col-sm-8">{{ number_format($collectedAmount, 2) }} SAR</dd>
+                        <dd class="col-sm-8">{{ number_format($collectedAmount, 2) }} @lang('admin::home.SARR')</dd>
                         <dt class="col-sm-4">@lang('admin::home.payment_number')</dt>
                         <dd class="col-sm-8">{{ $collections->pluck('payment_id')->filter()->implode(', ') ?: '—' }}</dd>
                         <dt class="col-sm-4">@lang('admin::home.supply_method')</dt>
@@ -38,7 +38,7 @@
                         <dd class="col-sm-8">@lang('admin::home.settlement_status_' . $settlement->status)</dd>
                         @if($batchReceivedAmount > 0)
                             <dt class="col-sm-4">@lang('admin::home.actual_received_amount')</dt>
-                            <dd class="col-sm-8">{{ number_format($batchReceivedAmount, 2) }} SAR</dd>
+                            <dd class="col-sm-8">{{ number_format($batchReceivedAmount, 2) }} @lang('admin::home.SARR')</dd>
                             <dt class="col-sm-4">@lang('admin::home.received_at')</dt>
                             <dd class="col-sm-8">{{ $settlement->received_at?->format('Y-m-d H:i') ?? '—' }}</dd>
                             <dt class="col-sm-4">@lang('admin::home.received_by')</dt>
@@ -78,7 +78,7 @@
                                     <tr>
                                         <td>#{{ $collection->order_code ?? '—' }}</td>
                                         <td>{{ $collection->payment_id }}</td>
-                                        <td>{{ number_format((float) ($collection->captured ?: $collection->amount) / 100, 2) }} SAR</td>
+                                        <td>{{ number_format((float) ($collection->captured ?: $collection->amount) / 100, 2) }} @lang('admin::home.SARR')</td>
                                         <td>{{ $collection->source_name ?: '—' }}</td>
                                         <td>{{ $collection->capturedAt ?: $collection->created_at?->format('Y-m-d H:i') ?: '—' }}</td>
                                     </tr>
@@ -144,7 +144,7 @@
                         <div class="card-body">
                             <div class="alert alert-light border">
                                 <div><strong>@lang('admin::home.original_movement'):</strong> STL-{{ $settlement->id }}</div>
-                                <div><strong>@lang('admin::home.original_amount'):</strong> {{ number_format($correctionPreview['original_amount'] ?? $settlement->amount, 2) }} SAR</div>
+                                <div><strong>@lang('admin::home.original_amount'):</strong> {{ number_format($correctionPreview['original_amount'] ?? $settlement->amount, 2) }} @lang('admin::home.SARR')</div>
                             </div>
                             <form wire:submit.prevent="submitCorrectionRequest">
                                 <label class="form-label">@lang('admin::home.corrected_amount')</label>
@@ -156,13 +156,13 @@
                                         <div class="col-md-6">
                                             <div class="border rounded p-2">
                                                 @lang('admin::home.balance_before_correction'):
-                                                <strong>{{ number_format($correctionPreview['balance_before'], 2) }} SAR</strong>
+                                                <strong>{{ number_format($correctionPreview['balance_before'], 2) }} @lang('admin::home.SARR')</strong>
                                             </div>
                                         </div>
                                         <div class="col-md-6">
                                             <div class="border rounded p-2">
                                                 @lang('admin::home.balance_after_correction'):
-                                                <strong>{{ number_format($correctionPreview['balance_after'], 2) }} SAR</strong>
+                                                <strong>{{ number_format($correctionPreview['balance_after'], 2) }} @lang('admin::home.SARR')</strong>
                                             </div>
                                         </div>
                                     </div>
@@ -197,8 +197,8 @@
                                     @lang('admin::home.correction_requester'): {{ $request->requestedBy?->name ?? '—' }} ·
                                     {{ $request->created_at?->format('Y-m-d H:i') ?? '—' }}
                                 </div>
-                                <div>@lang('admin::home.original_amount'): {{ number_format($request->original_amount ?? 0, 2) }} SAR</div>
-                                <div>@lang('admin::home.corrected_amount'): {{ number_format($request->corrected_amount ?? 0, 2) }} SAR</div>
+                                <div>@lang('admin::home.original_amount'): {{ number_format($request->original_amount ?? 0, 2) }} @lang('admin::home.SARR')</div>
+                                <div>@lang('admin::home.corrected_amount'): {{ number_format($request->corrected_amount ?? 0, 2) }} @lang('admin::home.SARR')</div>
                                 <div>@lang('admin::home.correction_reason'): {{ $request->reason }}</div>
                                 @if($request->status === 'approved')
                                     <div class="small text-muted">

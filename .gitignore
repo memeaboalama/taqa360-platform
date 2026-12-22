@@ -60,3 +60,9 @@ public/assets/react-app/
 
 # Sensitive environment file without a leading dot
 /env
+
+# Reviewed deployment patches only
+!/database/sql/
+/database/sql/*
+!/database/sql/2026-12-21-taqa360-fixes.sql
+!/database/sql/2026-12-21-huloolcom-fixes.sql

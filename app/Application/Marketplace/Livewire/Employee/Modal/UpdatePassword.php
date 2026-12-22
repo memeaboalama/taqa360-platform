@@ -9,6 +9,7 @@ use Livewire\Component;
 
 class UpdatePassword extends Component
 {
+    use AuthorizesEmployees;
 
     use LivewireAlert;
 
@@ -17,6 +18,7 @@ class UpdatePassword extends Component
 
     public function updatePasswordEmployee($id): void
     {
+        $this->employeeMerchant('edit', $id);
         $this->element_id = $id;
         $this->reset('password', 'password_confirmation');
         $this->emit('openModal', '#updatePasswordEmployee');
@@ -31,6 +33,7 @@ class UpdatePassword extends Component
 
     public function store(UpdateEmployeePasswordAction $updateEmployeePasswordAction): void
     {
+        $this->employeeMerchant('edit', $this->element_id);
         $data = $this->validate();
         DB::beginTransaction();
         $updateEmployeePasswordAction->handle($this->element_id, $data['password']);

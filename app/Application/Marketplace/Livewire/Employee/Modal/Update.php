@@ -12,6 +12,7 @@ use Livewire\Component;
 
 class Update extends Component
 {
+    use AuthorizesEmployees;
 
     use LivewireAlert;
 
@@ -30,6 +31,7 @@ class Update extends Component
     public function updateEmployee($id, FetchSingleEmployeeAction $fetchSingleEmployeeAction): void
     {
 
+        $this->merchantId = $this->employeeMerchant('edit', $id);
         $employee = $fetchSingleEmployeeAction->handle($id, $this->merchantId);
 
         if ($employee) {
@@ -46,8 +48,8 @@ class Update extends Component
     protected function rules(): array
     {
         return [
-            'role' => 'required|exists:roles,id',
-            'name' => 'required|string|min:8|max:120',
+            'role' => $this->employeeRoleRules(),
+            'name' => 'required|string|min:6|max:120',
             'email' => 'required|string|min:8|max:200|unique:merchant_employees,email,' . $this->element_id,
             'phone'    =>  ['required','numeric','digits_between:9,10',new isValidPhone, 'unique:merchant_employees,phone,' . $this->element_id],
             'password' => 'sometimes|string|min:6|max:50|confirmed|nullable',
@@ -62,6 +64,7 @@ class Update extends Component
 
     public function store(UpdateEmployeeAction $updateEmployeeAction): void
     {
+        $this->employeeMerchant('edit', $this->element_id);
         $data = $this->validate();
         DB::beginTransaction();
         $updateEmployeeAction->handle($this->element_id, $data);

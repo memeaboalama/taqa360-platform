@@ -553,6 +553,7 @@ class Create extends Component
 
     public function save()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', [$this->mode === 'edit' ? 'edit_specifications' : 'create_specifications']), 403);
         try {
             return $this->saveTemplate();
         } catch (QueryException $exception) {

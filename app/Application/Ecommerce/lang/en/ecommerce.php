@@ -1,5 +1,7 @@
 <?php
 
+$isHuloolcom = config('app.brand') === 'huloolcom';
+
 return [
     'site_name' => config('brand.brands.' . config('app.brand') . '.name.en'),
     'remaining_stock' => 'Only :count left in stock for this product',
@@ -103,7 +105,7 @@ return [
     'merchants'                         => 'Merchants',
     'renewable_energy_experts'          => 'Renewable Energy Experts',
     'renewable_energy_experts_store'    => 'Renewable Energy Experts Store',
-    'merchant_bio'                      => 'Your trusted partner for all renewable energy products and solutions.',
+    'merchant_bio' => $isHuloolcom ? 'Explore educational products and services that meet your needs.' : 'Your trusted partner for all renewable energy products and solutions.',
     'branch'                            => 'Branch',
     'main_branch_riyadh'                => 'Main Branch - Riyadh',
     'store_categories'                  => 'Store Categories',
@@ -436,8 +438,8 @@ return [
     'order_items' => 'Order items',
     'wishlist_message' => 'Products you saved to return to at any time.',
     'image' => 'Image',
-    'footer_description' => 'Reliable solar energy solutions for a more sustainable future.',
-    'copyright' => 'All rights reserved © 2024 TAQA',
+    'footer_description' => $isHuloolcom ? 'Educational products and services to support your studies.' : 'Reliable solar energy solutions for a more sustainable future.',
+    'copyright' => $isHuloolcom ? 'All rights reserved © ' . date('Y') . ' ' . config('brand.brands.huloolcom.name.en') : 'All rights reserved © 2024 TAQA',
     'server_error' => 'A server connection error occurred',
     'confirm_delete_item' => 'Do you want to remove this product from the cart?',
     'confirm_clear_cart' => 'Do you want to clear the entire cart?',
@@ -521,7 +523,7 @@ return [
     'brush_cutters' => 'Brush Cutters',
 
     // Home Page Sections
-    'best_machine_tools' => 'Best Machine Tools',
+    'best_machine_tools' => $isHuloolcom ? 'Educational products and services' : 'Best Machine Tools',
     'shop_now' => 'Shop Now',
     'featured_products' => 'Featured Products',
     'new_products' => 'New Products',
@@ -914,6 +916,10 @@ return [
     'place_order' => 'Place Order',
     'order_placed_successfully' => 'Order placed successfully',
     'checkout_confirmation_title' => 'Order and Payment Confirmation',
+    'checkout_confirmation_title_cancelled' => 'Order cancelled',
+    'checkout_confirmation_message_cancelled' => 'Order #:order was cancelled. No further payment is required.',
+    'checkout_confirmation_state_cancelled' => 'No collection required',
+    'original_order_amount' => 'Original order amount',
     'checkout_confirmation_title_cod_pending' => 'Your order has been placed successfully',
     'checkout_confirmation_state_paid' => 'Paid',
     'checkout_confirmation_state_cod_pending' => 'Awaiting collection',
@@ -1262,6 +1268,8 @@ return [
     'sr_page_new_request_help' => 'Describe what you need, and we will help determine the next step.',
     'sr_page_intro' => 'Complete your request details step by step, then submit it for review.',
     'sr_page_step_basics' => 'Request details',
+    'sr_academic_details' => 'Request details and budget',
+    'sr_academic_details_help' => 'Choose your budget and urgency, then describe your request and add any notes.',
     'sr_page_step_details' => 'Location & schedule',
     'sr_page_step_files' => 'Review & submit',
     'sr_page_summary_title' => 'Request summary',
@@ -1281,7 +1289,7 @@ return [
     'sr_form_latitude' => 'Latitude',
     'sr_form_longitude' => 'Longitude',
     'address_placeholder' => 'Neighborhood, street, and a nearby landmark',
-    'sr_form_title_help' => 'Optional; a title will be suggested from the service and city if left blank.',
+    'sr_form_title_help' => 'Enter a clear, concise title that summarizes your request.',
     'sr_form_description_help' => 'Describe what you need and the outcome you expect.',
     'sr_form_questions' => 'Details to help us understand your needs',
     'sr_form_delivery_mode' => 'Service delivery method',
@@ -1473,7 +1481,7 @@ return [
     'cart_service_unavailable' => 'The cart service is currently unavailable',
     'go_to_login' => 'Go to login?',
     'showing_products_count' => 'Showing :count of :total products',
-    'account_hero_desc' => 'Manage your account details, orders, and energy services in one place.',
+    'account_hero_desc' => $isHuloolcom ? 'Manage your account, track orders, and follow up on academic services in one place.' : 'Manage your account details, orders, and energy services in one place.',
     'no_orders_message' => 'No orders yet.',
     'no_service_requests_message' => 'No service requests yet.',
     'no_addresses_message' => 'No saved addresses yet.',

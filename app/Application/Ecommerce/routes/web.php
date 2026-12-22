@@ -177,7 +177,6 @@ Route::group(
         Route::get('/wishlist', [\App\Application\Ecommerce\Controllers\StaticPageController::class, 'wishlistPage'])->name('wishlist.index');
         Route::get('/product-page/{item_id}', [\App\Application\Ecommerce\Controllers\StaticPageController::class, 'productPage'])->name('product.static');
         Route::post('/add-to-wishlist', [ProductController::class, 'addToWishlist'])->name('wishlist.add');
-        Route::post('/add-review', [ProductController::class, 'addReview'])->name('reviews.store');
 
         Route::get('/api/products', [ProductController::class, 'fetch'])->name('products.fetch');
         Route::get('/api/categories/{category_id}/products', [ProductController::class, 'showItemsByCategory'])->name('products.by-category');

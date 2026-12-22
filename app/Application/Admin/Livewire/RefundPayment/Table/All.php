@@ -37,6 +37,7 @@ class All extends DataTableComponent
 
     public function builder(): Builder
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_refundpayments']), 403);
         $query = $this->refundpaymentRepository->filter(
             $this->filters,
             ['order', 'collectionPayment', 'settlement', 'requestedBy', 'executedBy']

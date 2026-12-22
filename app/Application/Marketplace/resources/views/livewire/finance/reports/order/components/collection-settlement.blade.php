@@ -30,12 +30,20 @@
             </select>
         </div>
         <div class="col-md-1 d-flex gap-1">
-            <button type="submit" class="btn btn-primary">{{ __('marketplace::home.filter') }}</button>
+            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">{{ __('marketplace::home.filter') }}</button>
         </div>
         <div class="col-12">
-            <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="clearFilters">
+            <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="clearFilters" wire:loading.attr="disabled">
                 {{ __('marketplace::home.clear_filters') }}
             </button>
+        </div>
+        <div class="col-12">
+            <span wire:loading wire:target="applyFilters,clearFilters" role="status">
+                @lang('marketplace::home.updating_report_results')
+            </span>
+            @foreach (['code', 'fromDate', 'toDate', 'collectionStatus', 'settlementStatus'] as $field)
+                @error($field)<span class="text-danger d-block">{{ $message }}</span>@enderror
+            @endforeach
         </div>
     </form>
 
@@ -118,6 +126,10 @@
                         </td>
                         <td>{{ $row['settlement_number'] ?: '—' }}</td>
                         <td>
+                            @if($row['order']->getRawOriginal('subtotal') !== null || $row['merchant_due'] !== null)
+                                <small class="d-block">{{ __('marketplace::home.product_vat') }}: {{ number_format((float) $row['order']->vat, 2) }}</small>
+                                <small class="d-block">{{ __('marketplace::home.merchant_gross') }}: {{ number_format($row['order']->merchantGross, 2) }}</small>
+                            @endif
                             @if($row['merchant_due'] === null)
                                 {{ __('marketplace::home.merchant_due_undefined') }}
                             @else

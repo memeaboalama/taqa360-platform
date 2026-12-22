@@ -35,11 +35,11 @@ class PermissionSettingsSeeder extends Seeder
 
             [
                 'en'=> 'show login/ register page content',
-                'ar'=> 'عرض محتوي صفحات التسجيل'
+                'ar'=> 'عرض محتوى صفحات التسجيل'
             ],
             [
                 'en'=> 'edit login/ register page content',
-                'ar'=> 'تعديل محتوي صفحات التسجيل'
+                'ar'=> 'تعديل محتوى صفحات التسجيل'
             ],
 
             [
@@ -61,7 +61,7 @@ class PermissionSettingsSeeder extends Seeder
             ],
         ];
 
-        $group_name = ['en' => 'settings', 'ar' => "الأعدادات"];
+        $group_name = ['en' => 'settings', 'ar' => "الإعدادات"];
 
         foreach ($permissions as $key => $permission) {
             $this->permissionRepository->store([

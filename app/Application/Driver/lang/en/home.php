@@ -129,6 +129,7 @@ return [
     "collection_failure_action_collection_succeeded" => "Collection confirmed",
     "collection_failure_action_delivery_succeeded" => "Delivery confirmed after retry",
     "collection_failure_action_return_completed" => "Return completion recorded",
+    'delivery_location_missing' => 'Delivery location unavailable. Contact the customer to confirm the location.',
     "delivery_failure_report" => "Failed Delivery Report",
     "delivery_failure_reason" => "Delivery Failure Reason",
     "select_delivery_failure_reason" => "Select a delivery failure reason",
@@ -459,4 +460,6 @@ return [
     "" => "",
     "" => "",
     "" => "",
+    'assignment_withdrawn_title' => 'Assignment withdrawn',
+    'assignment_withdrawn_body' => 'Order :code has been assigned to another driver. Do not collect or deliver it.',
 ];

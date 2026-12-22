@@ -16,12 +16,14 @@ class Delete extends Component
 
     public function deletePromocode($id): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['delete_coupons']), 403);
         $this->element_id = $id;
         $this->emit('openModal', '#deletePromocode');
     }
 
     public function destroy(DestroyPromocodeAction $destroyPromocodeAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['delete_coupons']), 403);
         DB::beginTransaction();
         $destroyPromocodeAction->handle($this->element_id);
         $this->emit('closeModal', '#deletePromocode');

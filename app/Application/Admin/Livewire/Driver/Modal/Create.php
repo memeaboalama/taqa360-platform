@@ -46,7 +46,7 @@ class Create extends Component
     {
         return [
             'name' => 'required|string|min:2|max:120',
-            'email' => 'required|string|min:2|max:200|unique:admins,email',
+            'email' => 'required|email|min:2|max:200|unique:admins,email|unique:drivers,email|unique:drivers_registers,email',
             'phone' => 'required|string|min:2|max:200|unique:drivers,phone',
             'password' => 'required|string|min:6|max:50|confirmed',
             'status' => 'required|string|in:active,inactive',
@@ -55,7 +55,7 @@ class Create extends Component
             'district_id' => '',
             'IdentityTypeId' => 'required',
             'region_id' => 'required',
-            'dateOfBirth' => 'required',
+            'dateOfBirth' => ['required', new \App\Rules\DriverBirthDate()],
             'car_type_id' => 'required',
             'carNumber' => 'required',
             'vehicleSequenceNumber' => 'required',

@@ -92,6 +92,7 @@ class Update extends Component
 
     public function store(UpdateSpecificationAction $updateSpecificationAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_specifications']), 403);
         $data = $this->validate();
         DB::beginTransaction();
         $updateSpecificationAction->handle($this->specification_id, $data);

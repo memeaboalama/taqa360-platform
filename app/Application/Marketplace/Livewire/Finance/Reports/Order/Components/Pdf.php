@@ -73,6 +73,8 @@ class Pdf extends Component
 
     public function exportPdf()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['show_financial reports']), 403);
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['export_financial reports']), 403);
         $this->merchantId = $this->getMerchantId();
         $this->filters['merchant_id'] = $this->merchantId;
         $this->orderRepository = new MerchantOrderRepository(new MerchantOrder());

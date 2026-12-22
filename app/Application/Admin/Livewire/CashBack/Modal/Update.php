@@ -21,7 +21,7 @@ class Update extends Component
     public int $usages_left;
     public float $min_order_value;
     public float|null $max_discount;
-    public float|null $discount_value;
+    public $discount_value;
     public $expired_at;
     public CashBack $CashBack;
     public $limit_per_user;
@@ -34,6 +34,7 @@ class Update extends Component
 
     public function updateCashBack($id, FetchSingleCashBackAction $fetchSingleCashBackAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_cashbacks']), 403);
 
         $this->CashBack = $fetchSingleCashBackAction->handle($id);
         if ($this->CashBack) {
@@ -60,7 +61,9 @@ class Update extends Component
             'limit_per_user' => 'required',
             'min_order_value' => 'required',
             'max_discount' => 'required',
-            'discount_value' => 'required',
+            'discount_value' => $this->type === 'percent'
+                ? 'required|numeric|gt:0|max:100'
+                : 'required|numeric|gt:0',
             'period' => 'required',
             'type' => 'required|string|in:flat,percent',
             'expired_at' => 'required',
@@ -76,6 +79,7 @@ class Update extends Component
 
     public function store(UpdateCashBackAction $updateCashBackAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_cashbacks']), 403);
         $data = $this->validate();
         DB::beginTransaction();
         $updateCashBackAction->handle($this->CashBack->id ,$data);

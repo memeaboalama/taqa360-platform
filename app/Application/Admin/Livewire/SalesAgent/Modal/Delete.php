@@ -22,6 +22,7 @@ class Delete extends Component
 
     public function destroy(DestroySalesAgentAction $destroySalesAgentAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['delete_sales agent']), 403);
         if (!$this->element_id) {
             $this->alert('error', __('admin::home.something_went_wrong'));
             return;

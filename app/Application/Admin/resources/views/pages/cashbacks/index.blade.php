@@ -11,7 +11,7 @@
                         @lang('admin::home.Cash back')
                     </div>
                     
-                    @AdminHasRole(['create_cashbacks', 'create_coupons'])
+                    @AdminHasRole(['create_cashbacks'])
                     <div class="prism-toggle">
                         <button
                             class="btn btn-primary-light m-1"
@@ -27,18 +27,18 @@
                     </div>
                 </div>
 
-                @AdminHasRole(['create_cashbacks', 'create_coupons'])
+                @AdminHasRole(['create_cashbacks'])
                 <livewire:admin::cash-back.modal.create/> 
                 @endAdminHasRole
 
-                @AdminHasRole(['edit_cashbacks', 'edit_coupons'])
+                @AdminHasRole(['edit_cashbacks'])
                 <livewire:admin::cash-back.modal.update/> 
                 @endAdminHasRole
 
-                @AdminHasRole(['delete_cashbacks', 'delete_coupons'])
+                @AdminHasRole(['delete_cashbacks'])
                 <livewire:admin::cash-back.modal.delete/> 
                 @endAdminHasRole
-                @AdminHasRole(['edit_cashbacks', 'edit_coupons'])
+                @AdminHasRole(['edit_cashbacks'])
                 <livewire:admin::cash-back.modal.enable/> 
                 @endAdminHasRole
 

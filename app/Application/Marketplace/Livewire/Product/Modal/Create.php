@@ -19,6 +19,8 @@ use Livewire\WithFileUploads;
 
 class Create extends Component
 {
+    use \Application\Marketplace\Livewire\Concerns\AuthorizesMerchantProducts;
+
     use LivewireAlert, WithFileUploads;
 
     public $status = 'active';
@@ -55,7 +57,7 @@ class Create extends Component
 
     public function mount(?int $merchantId = null): void
     {
-        $this->merchantId = $merchantId;
+        $this->merchantId = $this->productMerchantId('create', $merchantId);
         $this->categories = Category::where('is_active', true)->get();
         $this->subcategories = collect();
         $this->childCategories = collect();
@@ -94,7 +96,7 @@ class Create extends Component
     public function createProduct($merchant_id = null): void
     {
         if ($merchant_id !== null) {
-            $this->merchantId = (int) $merchant_id;
+            $this->merchantId = $this->productMerchantId('create', (int) $merchant_id);
             $this->merchant_id = $this->merchantId;
         }
         $this->emit('openModal', '#createProduct');
@@ -102,7 +104,7 @@ class Create extends Component
 
     public function setMerchantId($merchant_id): void
     {
-        $this->merchantId = (int) $merchant_id;
+        $this->merchantId = $this->productMerchantId('create', (int) $merchant_id);
         $this->merchant_id = $this->merchantId;
         $this->addition_groups = AdditionGroup::where('status', StatusEnum::ACTIVE->value)
             ->where('merchant_id', $this->merchantId)
@@ -172,6 +174,7 @@ class Create extends Component
     public function nickNames()
     {
         return [
+            'image' => __('admin::main.fields.image'),
             'title.ar' => __('admin::main.fields.title'),
             'title.en' => __('admin::main.fields.title'),
             'description.ar' => __('admin::main.fields.description'),
@@ -306,6 +309,7 @@ class Create extends Component
 
     public function store(StoreItemAction $action): void
     {
+        $this->merchantId = $this->productMerchantId('create', $this->merchantId);
         $this->validate(attributes: $this->nickNames());
 
         DB::beginTransaction();

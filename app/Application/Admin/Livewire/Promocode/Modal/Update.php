@@ -19,8 +19,8 @@ class Update extends Component
     public string $type_discount = "order";
 
     public string $code;
-    public int $usages_left;
-    public float $min_order_value;
+    public ?int $usages_left;
+    public ?float $min_order_value;
     public float|null $max_discount;
     public float|null $discount_value;
     public $expired_at;
@@ -38,6 +38,7 @@ class Update extends Component
 
     public function updatePromocode($id, FetchSinglePromocodeAction $fetchSinglePromocodeAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_coupons']), 403);
 
         $this->promocode = $fetchSinglePromocodeAction->handle($id);
         if ($this->promocode) {
@@ -46,7 +47,7 @@ class Update extends Component
             $this->limit_per_user = $this->promocode->limit_per_user;
             $this->status = $this->promocode->status->value;
             $this->type = $this->promocode->type;
-            $this->type_discount = $this->promocode?->type_discount;
+            $this->type_discount = $this->promocode->type_discount ?? 'order';
             $this->discount_value = $this->promocode->discount_value;
             $this->max_discount = $this->promocode->max_discount;
             $this->min_order_value = $this->promocode->min_order_value;
@@ -54,7 +55,7 @@ class Update extends Component
             $this->is_custom = $this->promocode->is_custom;
             $this->sales_agent_id = $this->promocode->sales_agent_id;
             $this->sales_agent_name = $this->promocode->sales_agent?->name;
-            $this->expired_at = $this->promocode->expired_at->format('Y-m-d');
+            $this->expired_at = $this->promocode->expired_at?->format('Y-m-d');
             $this->emit('openModal', '#updatePromocode');
         }
     }
@@ -87,6 +88,7 @@ class Update extends Component
 
     public function store(UpdatePromocodeAction $updatePromocodeAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_coupons']), 403);
         $data = $this->validate();
         DB::beginTransaction();
         $updatePromocodeAction->handle($this->promocode->id ,$data);

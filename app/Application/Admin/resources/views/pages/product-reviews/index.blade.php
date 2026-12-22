@@ -45,20 +45,26 @@
                                                 </td>
                                                 <td>{{ __('admin::lang.Product Review Status ' . $review->status) }}</td>
                                                 <td class="text-nowrap">
+                                                    @AdminHasRole(['review_product reviews'])
                                                     @if ($review->status === 'pending')
                                                         <form method="POST" action="{{ route('admin:product-reviews.approve', $review) }}" class="d-inline">
                                                             @csrf
+                                                            <input type="hidden" name="version" value="{{ $review->moderationToken() }}">
                                                             <button type="submit" class="btn btn-sm btn-success">
                                                                 {{ __('admin::lang.Approve Product Review') }}
                                                             </button>
                                                         </form>
+                                                    @endif
+                                                    @if ($review->status !== 'rejected')
                                                         <form method="POST" action="{{ route('admin:product-reviews.reject', $review) }}" class="d-inline">
                                                             @csrf
+                                                            <input type="hidden" name="version" value="{{ $review->moderationToken() }}">
                                                             <button type="submit" class="btn btn-sm btn-danger">
                                                                 {{ __('admin::lang.Reject Product Review') }}
                                                             </button>
                                                         </form>
                                                     @endif
+                                                    @endAdminHasRole
                                                 </td>
                                             </tr>
                                         @empty

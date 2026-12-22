@@ -43,7 +43,7 @@ class Show extends Component
 
     private function decide(CollectionFailureWorkflow $workflow, string $decision): void
     {
-        if (!CollectionSetting::adminCan('review') && !CollectionSetting::adminCan('approve')) {
+        if (!CollectionSetting::adminCan('resolve')) {
             abort(403);
         }
 
@@ -63,7 +63,7 @@ class Show extends Component
     {
         abort_unless(
             auth('admin')->check()
-                && (CollectionSetting::adminCan('review') || CollectionSetting::adminCan('approve')),
+                && (CollectionSetting::adminCan('failures')),
             403
         );
     }

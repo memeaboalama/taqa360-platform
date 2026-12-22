@@ -239,93 +239,19 @@ class AssignedOrders extends Component
         $driver = auth('driver')->user();
         abort_unless($driver, 403);
 
-        $result = DB::transaction(function () use ($orderId, $driver) {
-            $order = MerchantOrder::query()->lockForUpdate()->find($orderId);
-            if (!$order) {
-                return ['ok' => false, 'message' => 'الطلب غير موجود.'];
-            }
-
-            $isAssignedToDriver = (int) $order->driver_id === (int) $driver->id;
-            $hasTempOffer = !$order->driver_id && TempOrder::query()
-                ->where('order_id', $order->id)
-                ->where('driver_id', $driver->id)
-                ->where('has_accept', false)
-                ->exists();
-
-            if (!$isAssignedToDriver && !$hasTempOffer) {
-                return ['ok' => false, 'message' => 'لا يمكن قبول هذا الطلب أو تم إسناده لسائق آخر.'];
-            }
-
-            $status = $order->status instanceof MerchantOrderStatuses
-                ? $order->status
-                : MerchantOrderStatuses::tryFrom((string) $order->status);
-
-            if (!in_array($status, [MerchantOrderStatuses::UPCOMING, MerchantOrderStatuses::READY], true)) {
-                return ['ok' => false, 'message' => 'لا يمكن قبول الطلب في حالته الحالية. يجب انتظار قبول التاجر أولاً.'];
-            }
-
-            if ($status !== MerchantOrderStatuses::READY || !$order->isAcceptedByDriver((int) $driver->id)) {
-                $order->update([
-                    'driver_id' => $driver->id,
-                    'status' => $status === MerchantOrderStatuses::READY
-                        ? MerchantOrderStatuses::READY->value
-                        : MerchantOrderStatuses::CURRENT->value,
-                    'commission_from_driver' => $driver->taken_commission ?? 0,
-                ]);
-
-                if ($hasTempOffer) {
-                    TempOrder::query()
-                        ->where('order_id', $order->id)
-                        ->where('driver_id', $driver->id)
-                        ->update(['has_accept' => true]);
-                }
-
-                app(\App\Domain\MarketPlace\Actions\Api\Order\LogOrderHistoryAction::class)->handle(
-                    $order->id,
-                    MerchantOrderHistoryStatuses::DRIVER_ACCEPT->value,
-                    'Driver accepted order via web',
-                    $driver
-                );
-            }
-
-            return ['ok' => true, 'message' => __('admin::home.Order Accepted Successfully')];
-        });
-
-        $this->alert($result['ok'] ? 'success' : 'error', $result['message']);
+        $accepted = app(\App\Domain\MarketPlace\Services\DriverAssignment::class)->accept($orderId, $driver);
+        $this->alert($accepted ? 'success' : 'error', $accepted
+            ? __('admin::home.Order Accepted Successfully') : 'لم يعد الطلب متاحًا للقبول.');
     }
 
     public function startDelivery(int $orderId): void
     {
         $driver = auth('driver')->user();
         abort_unless($driver, 403);
-
-        $order = MerchantOrder::query()
-            ->where('id', $orderId)
-            ->where('driver_id', $driver->id)
-            ->first();
-
-        if (!$order) {
-            $this->alert('error', 'الطلب غير موجود.');
+        if (!app(\App\Domain\MarketPlace\Services\DriverAssignment::class)->start($orderId, $driver)) {
+            $this->alert('error', 'يجب أن يكون الطلب جاهزًا ومسندًا إليك ومقبولًا منك.');
             return;
         }
-
-        $currentStatus = $order->status instanceof MerchantOrderStatuses
-            ? $order->status
-            : MerchantOrderStatuses::tryFrom((string) $order->status);
-
-        if ($currentStatus !== MerchantOrderStatuses::READY || !$order->isAcceptedByDriver((int) $driver->id)) {
-            $this->alert('error', 'يجب أن يكون الطلب جاهزًا ومقبولًا من السائق قبل بدء التوصيل.');
-            return;
-        }
-
-        $order->update(['status' => MerchantOrderStatuses::ON_WAY->value]);
-        app(\App\Domain\MarketPlace\Actions\Api\Order\LogOrderHistoryAction::class)->handle(
-            $order->id,
-            MerchantOrderHistoryStatuses::DRIVER_ON_WAY->value,
-            'Driver updated status via web',
-            $driver
-        );
-
         $this->alert('success', __('admin::home.Order status updated successfully'));
     }
 
@@ -350,6 +276,10 @@ class AssignedOrders extends Component
 
         if ($currentStatus !== MerchantOrderStatuses::ON_WAY) {
             $this->alert('error', 'لا يمكن إكمال الطلب قبل بدء التوصيل.');
+            return;
+        }
+        if ($order->pendingReturn) {
+            $this->alert('warning', __('driver::home.collection_failure_status_' . $order->pendingReturn->status));
             return;
         }
         if (MerchantOrder::isCashOnDeliveryMethod($order->payment_method)) {
@@ -426,6 +356,7 @@ class AssignedOrders extends Component
             ->with([
                 'user',
                 'payment',
+                'pendingReturn:id,order_id,status',
                 'orders_history' => function ($query) {
                     $query->whereIn('action', [
                         MerchantOrderHistoryStatuses::DRIVER_ACCEPT->value,

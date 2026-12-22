@@ -121,6 +121,7 @@ class Info extends Component
 
     public function store(UpdateSalesAgentAction $updateSalesAgentAction)
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_sales agent']), 403);
         $data = $this->validate();
         $updated = DB::transaction(fn () => $updateSalesAgentAction->handle($this->salesAgentId, $data));
 

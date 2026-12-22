@@ -10,6 +10,8 @@ use Livewire\Component;
 
 class Delete extends Component
 {
+    use \Application\Marketplace\Livewire\Concerns\AuthorizesMerchantProducts;
+
     use LivewireAlert;
 
     public int|null $element_id = null;
@@ -23,12 +25,14 @@ class Delete extends Component
 
     public function deleteProduct($id): void
     {
+        $this->merchantId = $this->productMerchantId('delete', $this->merchantId);
         $this->element_id = $id;
         $this->emit('openModal', '#deleteItem');
     }
 
     public function destroy(DestroyItemAction $destroyItemAction): void
     {
+        $this->merchantId = $this->productMerchantId('delete', $this->merchantId);
         DB::beginTransaction();
         try {
             if (!$destroyItemAction->handle($this->element_id, $this->merchantId)) {

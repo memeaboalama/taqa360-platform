@@ -57,6 +57,15 @@
                                     </li>
                                     @endAdminHasRole
 
+                                    @AdminHasRole(['show delivery fees_settings', 'edit delivery fees_settings'])
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="InvoiceIssuer-tab" data-bs-toggle="tab"
+                                                data-bs-target="#InvoiceIssuer-tab-pane" type="button" role="tab"
+                                                aria-controls="InvoiceIssuer-tab-pane" aria-selected="false"><i
+                                                class="ri-file-list-3-line me-1 align-middle d-inline-block"></i>{{ __('admin::home.invoice_issuer_settings') }}</button>
+                                    </li>
+                                    @endAdminHasRole
+
                                     @AdminHasRole(['show delivery fees_settings'])
                                     <li class="nav-item" role="presentation">
                                         <button class="nav-link" id="OrdersSettings-tab" data-bs-toggle="tab"
@@ -65,16 +74,14 @@
                                                 class="ri-exchange-dollar-fill me-1 align-middle d-inline-block"></i>{{ __('admin::home.Orders Settings') }}</button>
                                     </li>
                                     @endAdminHasRole
-                                    {{--
-                                    @AdminHasRole(['show delivery fees_settings'])
+                                    @if(auth('admin')->user()?->type === 'admin')
                                     <li class="nav-item" role="presentation">
                                         <button class="nav-link" id="PaymentSettings-tab" data-bs-toggle="tab"
                                                 data-bs-target="#PaymentSettings-tab-pane" type="button" role="tab"
                                                 aria-controls="PaymentSettings-tab-pane" aria-selected="false"><i
                                                 class="ri-exchange-dollar-fill me-1 align-middle d-inline-block"></i>{{ __('admin::home.Payment Methods Commission') }}</button>
                                     </li>
-                                    @endAdminHasRole
-                                    --}}
+                                    @endif
                                 </ul>
                             </div>
                         </div>
@@ -99,15 +106,17 @@
                                 <livewire:admin::settings.tabs.delivery />
                                 @endAdminHasRole
 
+                                @AdminHasRole(['show delivery fees_settings', 'edit delivery fees_settings'])
+                                <livewire:admin::settings.tabs.invoice-issuer />
+                                @endAdminHasRole
+
                                 @AdminHasRole(['show delivery fees_settings'])
                                 <livewire:admin::settings.tabs.orders />
                                 @endAdminHasRole
 
-                                {{--
-                                @AdminHasRole(['show delivery fees_settings'])
+                                @if(auth('admin')->user()?->type === 'admin')
                                 <livewire:admin::settings.tabs.payment />
-                                @endAdminHasRole
-                                --}}
+                                @endif
                             </div>
                         </div>
                     </div>

@@ -32,6 +32,7 @@ class Create extends Component
 
     public function store(StoreEducatorAction $storeEducatorAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_educators']), 403);
         $data = $this->validate();
         DB::beginTransaction();
         $storeEducatorAction->handle($data, $this->isPending);

@@ -74,6 +74,9 @@ class AdminCustomerAndOrdersQueryTest extends TestCase
 
     public function test_missing_sales_agent_redirects_to_the_list_instead_of_showing_a_404(): void
     {
+        $admin = new \Domain\Admin\Models\Admin();
+        $admin->forceFill(['id' => 1, 'type' => 'admin']);
+        $this->actingAs($admin, 'admin');
         $repository = \Mockery::mock(SalesAgentRepository::class);
         $repository->shouldReceive('findById')->once()->with(3)->andReturnNull();
         $repository->shouldNotReceive('getSalesAgentTotalOrderReport');

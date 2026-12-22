@@ -563,17 +563,41 @@
             border: 1px solid var(--line);
             border-radius: 5px;
             background: var(--soft);
-            object-fit: cover
+            object-fit: contain;
+            padding: 3px
         }
 
         .order-detail-item-name {
+            overflow-wrap: anywhere;
             margin: 0 0 4px;
             font-weight: 700
         }
 
         .order-detail-item-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 12px;
             color: var(--muted);
             font-size: 12px
+        }
+
+        .order-detail-item .order-review-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 7px;
+            background: #edf5fb;
+            color: #195b8d;
+            font-weight: 700;
+            text-decoration: none
+        }
+
+        .order-detail-item .order-review-link:hover,
+        .order-detail-item .order-review-link:focus-visible {
+            background: #dcecf9;
+            text-decoration: underline
         }
 
         .order-detail-item-price {
@@ -1333,9 +1357,9 @@
                                         @foreach($orders as $order)
                                             <tr>
                                                 <td class="num">#{{ $order->code ?? $order->order_number ?? $order->id }}</td>
-                                                <td class="num" dir="ltr">{{ optional($order->created_at)->format('d/m/Y - H:i') }}</td>
+                                                <td class="num" dir="ltr">{{ $order->displayOrderDate('d/m/Y - H:i') }}</td>
                                                 <td><span class="status-badge {{ $order->status_color }}">{{ $order->status_label }}</span></td>
-                                                <td>{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->total_after_vat ?: $order->total) }}</td>
+                                                <td>{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->total_after_vat ?? $order->total_after_discount ?? $order->merchantGross) }}</td>
                                                 <td><a class="order-details-link" href="{{ route('account.order', $order->id) }}">@lang('ecommerce::ecommerce.view_details')</a></td>
                                             </tr>
                                         @endforeach
@@ -1348,7 +1372,7 @@
                         @if($orders->hasPages())
                             <div class="pagination_sec">
                                 <div class="content_detail__pagination cdp">
-                                    {!! $orders->links('vendor.pagination.custom') !!}
+                                    {!! $orders->links(view()->exists('vendor.pagination.custom') ? 'vendor.pagination.custom' : 'pagination::bootstrap-4') !!}
                                 </div>
                             </div>
                         @endif
@@ -1389,7 +1413,7 @@
 
                             $hasAddressInfo = $savedAddress || !empty($address) || $countryName || $cityName || $streetAddress;
 
-                            $statusValue = $order->status instanceof \BackedEnum ? $order->status->value : $order->status;
+                            $statusValue = $order->displayStatus()?->value;
                             $promoValue = $order->getAttribute('promocode');
                             $promoCode = is_array($promoValue) ? ($promoValue['code'] ?? '') : ($promoValue ?: '');
                             $promoCode = is_string($promoCode) ? $promoCode : '';
@@ -1401,12 +1425,12 @@
                                 \App\Application\Marketplace\Enums\MerchantOrderStatuses::PREVIOUS->value,
                                 \App\Application\Marketplace\Enums\MerchantOrderStatuses::CURRENT->value,
                             ];
-                            $isCancellable = !in_array($statusValue, $forbiddenStatuses, true);
+                            $isCancellable = $order->displayStatus() !== null && !in_array($statusValue, $forbiddenStatuses, true);
                         @endphp
 
                         <div class="order-detail-topline">
                             <a class="order-detail-back" href="{{ route('account.orders') }}"><i class="ti-arrow-{{ app()->getLocale() === 'ar' ? 'right' : 'left' }}"></i> @lang('ecommerce::ecommerce.back_to_orders')</a>
-                            <span class="order-detail-date" dir="ltr">{{ optional($order->created_at)->format('d/m/Y - H:i') }}</span>
+                            <span class="order-detail-date" dir="ltr">{{ $order->displayOrderDate('d/m/Y - H:i') }}</span>
                         </div>
 
                         @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
@@ -1422,7 +1446,15 @@
                                                 <img src="{{ $item->item?->image_path ?: asset($platformBrand['logo']) }}" alt="{{ $item->item_name ?? $item->item?->title ?? __('ecommerce::ecommerce.product_label') }}">
                                                 <div>
                                                     <p class="order-detail-item-name">{{ $item->item_name ?? $item->item?->title ?? __('ecommerce::ecommerce.product_label') }}</p>
-                                                    <span class="order-detail-item-meta">@lang('ecommerce::ecommerce.quantity'): {{ $item->qty }}</span>
+                                                    <div class="order-detail-item-meta">
+                                                        <span>@lang('ecommerce::ecommerce.quantity'): {{ $item->qty }}</span>
+                                                        @if($order->displayStatus() === \App\Application\Marketplace\Enums\MerchantOrderStatuses::PREVIOUS && $item->item_id && $item->item)
+                                                            <a class="order-review-link" href="{{ route('product.show', $item->item_id) }}#review-form">
+                                                                <span aria-hidden="true">☆</span>
+                                                                @lang('ecommerce::reviews.rate')
+                                                            </a>
+                                                        @endif
+                                                    </div>
                                                 </div>
                                                 <span class="order-detail-item-price">{{ \App\Domain\AppBase\Models\Setting\Currency::format($item->subtotal) }}</span>
                                             </article>
@@ -1481,7 +1513,11 @@
                                         @if($cancelHistory?->reason)
                                             <div class="order-detail-body"><strong>@lang('ecommerce::ecommerce.cancellation_reason')</strong>{{ $cancelHistory->reason }}</div>
                         @endif
-                    @else
+                                    @elseif(in_array($statusValue, [
+                                        \App\Application\Marketplace\Enums\MerchantOrderStatuses::CURRENT->value,
+                                        \App\Application\Marketplace\Enums\MerchantOrderStatuses::READY->value,
+                                        \App\Application\Marketplace\Enums\MerchantOrderStatuses::ON_WAY->value,
+                                    ], true))
                                         <div class="order-cancel-note">@lang('ecommerce::ecommerce.cannot_cancel_order_in_progress')</div>
                                     @endif
                                 </section>
@@ -1498,7 +1534,7 @@
                                     @if($order->discount > 0)
                                         <div class="order-detail-row"><span class="order-detail-label">@lang('ecommerce::ecommerce.discount') @if($promoCode)<small>({{ $promoCode }})</small>@endif</span><span class="order-detail-value">-{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->discount) }}</span></div>
                                     @endif
-                                    <div class="order-detail-row"><strong>@lang('ecommerce::ecommerce.grand_total')</strong><strong class="order-detail-value">{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->total_after_vat ?: $order->total) }}</strong></div>
+                                    <div class="order-detail-row"><strong>@lang('ecommerce::ecommerce.grand_total')</strong><strong class="order-detail-value">{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->total_after_vat ?? $order->total_after_discount ?? $order->merchantGross) }}</strong></div>
                                     <div class="order-detail-row"><span class="order-detail-label">@lang('ecommerce::ecommerce.payment_method')</span><span class="order-detail-value">{{ $order->payment_method }}</span></div>
                                 </section>
                             </aside>

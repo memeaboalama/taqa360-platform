@@ -11,7 +11,7 @@
                         </div>
                         <div class="card-body">
                             <input
-                                type="file"
+                                type="file" @disabled(!\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_driver files']))
                                 wire:model="license_copy"
                                 class="form-control @error('license_copy') is-invalid @enderror"
                                 name="license_copy">
@@ -48,7 +48,7 @@
                         </div>
                         <div class="card-body">
                             <input
-                                type="file"
+                                type="file" @disabled(!\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_driver files']))
                                 wire:model.defer="car_copy"
                                 class="form-control @error('car_copy') is-invalid @enderror"
                                 name="car_copy">
@@ -86,7 +86,7 @@
                         </div>
                         <div class="card-body">
                             <input
-                                type="file"
+                                type="file" @disabled(!\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_driver files']))
                                 wire:model.defer="residence_permit_copy"
                                 class="form-control @error('residence_permit_copy') is-invalid @enderror"
                                 name="residence_permit_copy">
@@ -121,7 +121,7 @@
                         </div>
                         <div class="card-body">
                             <input
-                                type="file"
+                                type="file" @disabled(!\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_driver files']))
                                 wire:model.defer="iban_copy"
                                 class="form-control @error('iban_copy') is-invalid @enderror"
                                 name="iban_copy">
@@ -156,7 +156,7 @@
                         </div>
                         <div class="card-body">
                             <input
-                                type="file"
+                                type="file" @disabled(!\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_driver files']))
                                 wire:model.defer="car_registration_copy"
                                 class="form-control @error('car_registration_copy') is-invalid @enderror"
                                 name="car_registration_copy">
@@ -186,6 +186,7 @@
 
             <div class="row gy-3 mt-3">
                 <div class="col-xl-4 d-grid mt-4">
+                    @AdminHasRole(['edit_driver files'])
                     <button type="submit" class="btn btn-success">
                                 <span class="indicator-label" wire:loading.class="d-none">
                                     @lang('admin::home.Save')
@@ -195,6 +196,7 @@
                                 class="spinner-border spinner-border-sm align-middle ms-2"></span>
                                 </span>
                     </button>
+                    @endAdminHasRole
                 </div>
             </div>
         </form>

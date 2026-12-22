@@ -45,6 +45,7 @@ class Index extends Component
 
     public function render()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_bank accounts', 'review_bank accounts']), 403);
         $query = MerchantBankAccountRequest::with('merchant')
             ->orderByRaw("CASE WHEN status = 'pending_review' THEN 0 ELSE 1 END")
             ->orderByDesc('created_at')

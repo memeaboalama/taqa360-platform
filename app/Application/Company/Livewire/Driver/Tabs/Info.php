@@ -93,7 +93,7 @@ class Info extends Component
             'iban' => 'nullable',
             'IdentityTypeId' => 'nullable',
             'region_id' => 'nullable|int|min:1',
-            'dateOfBirth' => 'nullable',
+            'dateOfBirth' => ['nullable', new \App\Rules\DriverBirthDate()],
             'car_type_id' => 'nullable|int|min:1',
             'carNumber' => 'required',
             'vehicleSequenceNumber' => 'nullable',

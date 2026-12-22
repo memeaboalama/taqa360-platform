@@ -123,10 +123,10 @@ class All extends DataTableComponent
                 ->searchable(),
 
     
-            // Column::make(__('admin::home.actions'), 'action')
-            //     ->label(function ($row, Column $column) {
-            //         return view('admin::livewire.promocode.table.merchants.action')->withRow($row);
-            //     })
+            Column::make(__('admin::home.actions'), 'action')
+                ->label(function ($row, Column $column) {
+                    return view('admin::livewire.promocode.table.merchants.action')->withRow($row);
+                })
         ];
     }
 }

@@ -58,8 +58,7 @@ class SearchForDriverJob implements ShouldQueue
         $nearest_driver = collect();
         foreach ($kilos as $index=> $kilo) {
 
-            $nearest_driver = Driver::where('network_status', true)
-                ->where('status', '=', StatusEnum::ACTIVE)
+            $nearest_driver = \App\Domain\MarketPlace\Services\DriverAssignment::available()
                 ->withDistanceSphere('location', $location)
                 ->orderByDistanceSphere('location', $location)
                 ->whereDistanceSphere('location', $location, '<=', $kilo * 1000)
@@ -82,14 +81,19 @@ class SearchForDriverJob implements ShouldQueue
         }
 
 
-        foreach ($nearest_driver as $item) {
-            TempOrder::query()->create([
-                'order_id' => $order->id,
-                'driver_id' => $item->id,
-                'status' => $order->status,
-                'created_at' => Carbon::now(),
-            ]);
-            Log::channel("console")->info("SearchForDriverJob driver : ".$item->id);
+        $offered = \Illuminate\Support\Facades\DB::transaction(function () use ($order, $nearest_driver) {
+            $current = MerchantOrder::lockForUpdate()->find($order->id);
+            if (!$current || $current->driver_id || $current->status !== MerchantOrderStatuses::UPCOMING) {
+                return false;
+            }
+            foreach ($nearest_driver as $item) {
+                TempOrder::firstOrCreate(['order_id'=>$current->id, 'driver_id'=>$item->id],
+                    ['status'=>$current->status->value, 'has_accept'=>false]);
+            }
+            return true;
+        });
+        if (!$offered) {
+            return;
         }
         foreach ($nearest_driver as $driver) {
         try {
@@ -97,7 +101,6 @@ class SearchForDriverJob implements ShouldQueue
             // dispatch(new \App\Domain\Notification\Jobs\Driver\SendNotifyOrderV2($driver->id))->afterResponse();
             dispatch(new \App\Domain\Notification\Jobs\Driver\SendNotifyOrderV2($driver->id));
         } catch (\Exception $exception) {
-            dd($exception->getMessage());
             Log::error($exception);
         }
     }

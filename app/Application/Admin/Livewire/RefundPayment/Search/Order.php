@@ -16,6 +16,11 @@ class Order extends Component
 
     protected $listeners = ['resetSearch', 'selectOrder'];
 
+    public function boot(): void
+    {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_refundpayments']), 403);
+    }
+
     public function mount()
     {
         $this->resetSearch();

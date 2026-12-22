@@ -8,7 +8,7 @@
         @php
             $statusVal = $row->status instanceof \UnitEnum ? $row->status->value : $row->status;
         @endphp
-        @if(in_array($statusVal, ['pending', 'started-work', 'confirmed']))
+        @if(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['cancel_orders']) && in_array($statusVal, ['pending', 'started-work', 'confirmed']))
             <a
                 href="javascript:void(0);"
                 class="btn btn-sm btn-danger-transparent"

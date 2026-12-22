@@ -160,24 +160,25 @@ Route::group(
                         ->middleware('merchant.check_permission:show orders_general')
                         ->name('orders');
 
-                    Route::get('/show/order/{id}', [OrderController::class, 'showOrder'])->name('showOrder');
+                    Route::get('/show/order/{id}', [OrderController::class, 'showOrder'])->middleware('merchant.check_permission:show orders_general')->name('showOrder');
                     Route::get('/employees', [EmployeeController::class, 'index'])
                         ->middleware('merchant.check_permission:show_employees')
                         ->name('employees');
 
                     Route::get('/products', [ProductController::class, 'index'])
-                        // ->middleware('merchant.check_permission:show_products')
+                        ->middleware('merchant.check_permission:show_products')
                         ->name('products');
                     Route::get('/products/{id}/edit', [ProductController::class, 'edit'])
                         ->whereNumber('id')
+                        ->middleware('merchant.check_permission:edit_products')
                         ->name('products.edit');
 
                     Route::get('/coupons', [CouponController::class, 'index'])
-                        ->middleware('merchant.check_permission:show_employees')
+                        ->middleware('merchant.check_permission:show_coupons')
                         ->name('coupons');
 
                     Route::get('/cashbacks', [CashBackController::class, 'index'])
-                        ->middleware('merchant.check_permission:show_employees')
+                        ->middleware('merchant.check_permission:show_cashbacks')
                         ->name('cashbacks');
 
                     Route::get('/roles', [RoleController::class, 'index'])
@@ -190,7 +191,8 @@ Route::group(
                     Route::prefix('finance')->as('finance.')->group(function () {
                         Route::prefix('reports')->as('reports.')->group(function () {
                             Route::prefix('orders')->as('orders.')->group(function () {
-                                Route::get('/', [OrderReportController::class, 'index'])->name('index');
+                                Route::get('/', [OrderReportController::class, 'index'])
+                                    ->middleware('merchant.check_permission:show_financial reports,settlements_financial reports')->name('index');
                             });
                         });
                     });

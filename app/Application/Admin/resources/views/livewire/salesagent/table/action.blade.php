@@ -1,6 +1,6 @@
 <div>
     <div class="hstack gap-2 fs-15">
-        @AdminHasRole(['approve_salesagent'])
+        @AdminHasRole(['approve_sales agent'])
         @if(!$row->is_complete)
             <a
                 href="javascript:void(0);"
@@ -9,7 +9,7 @@
         @endif
         @endAdminHasRole
 
-        @AdminHasRole(['add_salesagents'])
+        @AdminHasRole(['edit_sales agent'])
         <a
             class="btn btn-icon btn-sm btn-info-transparent rounded-pill position-relative"
             href="{{ url("admin/salesagents/show/$row->id") }}"
@@ -22,7 +22,7 @@
         </a>
         @endAdminHasRole
 
-        @AdminHasRole(['add_salesagents'])
+        @AdminHasRole(['edit_sales agent'])
         <a
             href="javascript:void(0);"
             class="btn btn-icon btn-sm btn-warning-transparent rounded-pill"
@@ -30,7 +30,7 @@
             wire:click="$emit('resetSalesAgentPassword',{{ $row->id }})"><i class="ri-lock-password-line"></i></a>
         @endAdminHasRole
 
-        @AdminHasRole(['delete_salesagents'])
+        @AdminHasRole(['delete_sales agent'])
             <a href="javascript:void(0);" class="btn btn-icon btn-sm btn-danger-transparent rounded-pill" title="{{ __('admin::home.Delete') }}" wire:click="$emit('deleteSalseAgent',{{ $row->id }})" ><i class="ri-delete-bin-line"></i></a>
         @endAdminHasRole
 

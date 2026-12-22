@@ -104,6 +104,7 @@
                                 <span class="badge bg-info">{{ __('admin::home.' . $order?->type_service_name()) }}</span>
                             </div>
                         </div>
+                        @AdminHasRole(['edit_order operations'])
                         <div class="order-note-row">
                             <textarea wire:change="$emit('updateNote')" class="form-control text-black bg-gray-200"
                                 rows="1" placeholder="{{ __('admin::home.Admin Note') }}" wire:model.defer="admin_note"></textarea>
@@ -118,6 +119,9 @@
                                 </span>
                             </button>
                         </div>
+                        @else
+                            <p>{{ $admin_note }}</p>
+                        @endAdminHasRole
                     </div>
                         <!-- @AdminHasRole(['show invoice_orders'])
                         <div>
@@ -387,7 +391,7 @@
                                 $statusEnumForDriver = is_string($order->status) ? (\App\Application\Marketplace\Enums\MerchantOrderStatuses::tryFrom($order->status)) : $order->status;
                                 $statusValForDriver = $statusEnumForDriver?->value ?? (is_string($order->status) ? $order->status : '');
                             @endphp
-                            @if($statusValForDriver !== 'on-way' && $statusValForDriver !== 'completed' && $statusValForDriver !== 'previous' && $statusValForDriver !== 'cancelled')
+                            @if(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['assign_order operations']) && $statusValForDriver !== 'on-way' && $statusValForDriver !== 'completed' && $statusValForDriver !== 'previous' && $statusValForDriver !== 'cancelled')
                             <div class="mt-3">
                                 <label class="form-label fw-bold text-dark mb-1">
                                     {{ $order->driver ? 'تغيير السائق المسند:' : 'إسناد سائق للطلب:' }}
@@ -476,7 +480,7 @@
     $payStatus = $paymentLedger['payment_status'];
     $orderStatusValue = $order?->status instanceof \UnitEnum ? $order->status->value : (string) $order?->status;
                         @endphp
-                        @if($isCodOrder && $orderStatusValue === \App\Application\Marketplace\Enums\MerchantOrderStatuses::PREVIOUS->value && $payStatus !== 'paid' && $orderAmount > 0)
+                        @if(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['collect_order operations']) && $isCodOrder && $orderStatusValue === \App\Application\Marketplace\Enums\MerchantOrderStatuses::PREVIOUS->value && $payStatus !== 'paid' && $orderAmount > 0)
                         <button type="button" class="btn btn-success mb-3"
                             wire:click="confirmCashCollection"
                             wire:loading.attr="disabled" wire:target="confirmCashCollection">

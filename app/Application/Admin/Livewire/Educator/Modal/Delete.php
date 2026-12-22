@@ -22,6 +22,7 @@ class Delete extends Component
 
     public function destroy(DestroyEducatorAction $destroyEducatorAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['delete_educators']), 403);
         if ($this->element_id === null) {
             $this->alert('error', __('admin::home.something_went_wrong'));
             return;

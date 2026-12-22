@@ -29,6 +29,7 @@ class All extends DataTableComponent
 
     public function builder(): Builder
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_roles']), 403);
         return $this->roleRepository->getAsBuilder(cols:['id', 'name'], filters:['guard_name' => 'admin', 'team_id' => 1]);
     }
 

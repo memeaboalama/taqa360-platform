@@ -64,12 +64,22 @@
                         </li>
                     </ul>
                 </li>
+                @AdminHasRole(['show_product reviews', 'review_product reviews'])
                 <li class="slide">
                     <a href="{{ route('admin:product-reviews.index') }}" class="side-menu__item {{ isActive(route('admin:product-reviews.index')) }}">
                         <i class="bx bx-star side-menu__icon"></i>
                         <span class="side-menu__label">{{ __('admin::lang.Product Reviews') }}</span>
                     </a>
                 </li>
+                @endAdminHasRole
+                @AdminHasRole(['show_bank accounts', 'review_bank accounts'])
+                <li class="slide">
+                                <a href="{{ route('admin:merchant.bank-accounts.index') }}"
+                                   class="side-menu__item {{ request()->routeIs('admin:merchant.bank-accounts.*') ? 'active' : '' }}">
+                                    {{ __('admin::home.bank_account_requests') }}
+                                </a>
+                            </li>
+                @endAdminHasRole
                 @AdminHasRole(['show_merchants'])
                     <li class="slide has-sub {{ isActiveSection([url('admin/merchants'), url('admin/packages'), url('admin/typeservices')]) }}">
                         <a href="javascript:void(0);" class="side-menu__item {{ isActiveSection([url('admin/merchants'), url('admin/packages'), url('admin/typeservices')]) ? 'active' : '' }}">
@@ -87,12 +97,7 @@
                                 <a href="{{ url('admin/merchants/pending') }}"
                                     class="side-menu__item {{ isActive(url('admin/merchants/pending')) }}">{{ __('admin::home.pending') }} </a>
                             </li>
-                            <li class="slide">
-                                <a href="{{ route('admin:merchant.bank-accounts.index') }}"
-                                   class="side-menu__item {{ request()->routeIs('admin:merchant.bank-accounts.*') ? 'active' : '' }}">
-                                    {{ __('admin::home.bank_account_requests') }}
-                                </a>
-                            </li>
+
                             @AdminHasRole(['show_merchant packages'])
                                 <li class="slide">
                                     <a href="{{ url('admin/packages') }}" class="side-menu__item {{ isActive(url('admin/packages')) }}">
@@ -135,7 +140,7 @@
                 </li>
                 @endAdminHasRole --}}
 
-                @AdminHasRole(['admin', 'show_drivers', 'track_drivers', 'driver_manager'])
+                @AdminHasRole(['show_drivers', 'track_drivers', 'show_driver files', 'edit_driver files'])
                     <li class="slide has-sub {{ isActiveSection([url('admin/drivers')]) }}">
                         <a href="javascript:void(0);" class="side-menu__item {{ isActiveSection([url('admin/drivers')]) ? 'active' : '' }}">
                             <i class="bx bxs-truck side-menu__icon"></i>
@@ -156,21 +161,21 @@
                                         class="side-menu__item {{ isActive(url('admin/drivers/pending')) }}">{{ __('admin::home.pending') }} </a>
                                 </li>
                             @endAdminHasRole
-                            @AdminHasRole(['admin', 'track_drivers', 'driver_manager'])
+                            @AdminHasRole(['track_drivers'])
                                 <li class="slide">
                                     <a href="{{ url('admin/drivers/tracking') }}" class="side-menu__item {{ isActive(url('admin/drivers/tracking')) }}">
                                         <span class="side-menu__label">{{ __('admin::home.Tracking Drivers') }}</span>
                                     </a>
                                 </li>
                             @endAdminHasRole
-                            @AdminHasRole(['admin', 'track_drivers', 'driver_manager'])
+                            @AdminHasRole(['track_drivers'])
                                 <li class="slide">
                                     <a href="{{ url('admin/drivers/history') }}" class="side-menu__item {{ isActive(url('admin/drivers/history')) }}">
                                         <span class="side-menu__label">{{ __('admin::home.Actions Drivers') }}</span>
                                     </a>
                                 </li>
                             @endAdminHasRole
-                            @AdminHasRole(['admin', 'track_drivers', 'driver_manager'])
+                            @AdminHasRole(['show_driver files', 'edit_driver files'])
                                 <li class="slide">
                                     <a href="{{ url('admin/drivers/register') }}" class="side-menu__item {{ isActive(url('admin/drivers/register')) }}">
                                         <span class="side-menu__label">{{ __('admin::home.Register Drivers') }}</span>
@@ -207,7 +212,7 @@
                     </li>
                 @endAdminHasRole
 
-                @AdminHasRole(['show_salesagent'])
+                @AdminHasRole(['show_sales agent'])
                     <li class="slide has-sub {{ isActiveSection([url('admin/salesagents')]) }}">
                         <a href="javascript:void(0);" class="side-menu__item {{ isActiveSection([url('admin/salesagents')]) ? 'active' : '' }}">
                             <i class="bx bx-line-chart-down side-menu__icon"></i>
@@ -326,6 +331,7 @@
                 @endAdminHasRole
 
                 @AdminHasRole([
+                        'show_specifications',
                         'show_banners',
                         'show_cities',
                         'show_countries',
@@ -366,7 +372,7 @@
                                         class="side-menu__item {{ isActive(route('admin:countries.index')) }}">{{ __('admin::home.Countries') }}</a>
                                 </li>
                             @endAdminHasRole
-                            
+
                             @AdminHasRole(['show_regions'])
                             <li class="slide">
                                 <a href="{{ route('admin:regions.index') }}"
@@ -406,7 +412,7 @@
                     </li>
                 @endAdminHasRole
 
-                {{-- @AdminHasRole(['show_specifications']) --}}
+                @AdminHasRole(['show_categories'])
                 <li class="slide has-sub {{ isActiveSection([route('admin:catalogs.categories'), route('admin:catalogs.subcategories'), route('admin:catalogs.chaildCategories')]) }}">
                     <a href="javascript:void(0);" class="side-menu__item {{ isActiveSection([route('admin:catalogs.categories'), route('admin:catalogs.subcategories'), route('admin:catalogs.chaildCategories')]) ? 'active' : '' }}">
                         <i class="bx bx-tag-alt side-menu__icon"></i>
@@ -414,19 +420,19 @@
                         <i class="fe fe-chevron-right side-menu__angle"></i>
                     </a>
                     <ul class="slide-menu child1">
-                        @AdminHasRole(['show_specifications'])
+                        @AdminHasRole(['show_categories'])
                             <li class="slide">
                                 <a href="{{ route('admin:catalogs.categories') }}"
                                     class="side-menu__item {{ isActive(route('admin:catalogs.categories')) }}">{{ __('admin::catalog.categories') }} </a>
                             </li>
                         @endAdminHasRole
-                        @AdminHasRole(['show_specifications'])
+                        @AdminHasRole(['show_categories'])
                             <li class="slide">
                                 <a href="{{ route('admin:catalogs.subcategories') }}"
                                     class="side-menu__item {{ isActive(route('admin:catalogs.subcategories')) }}">{{ __('admin::catalog.subcategories') }} </a>
                             </li>
                         @endAdminHasRole
-                        @AdminHasRole(['show_specifications'])
+                        @AdminHasRole(['show_categories'])
                             <li class="slide">
                                 <a href="{{ route('admin:catalogs.chaildCategories') }}"
                                     class="side-menu__item {{ isActive(route('admin:catalogs.chaildCategories')) }}">{{ __('admin::catalog.child_categories') }} </a>
@@ -434,7 +440,7 @@
                         @endAdminHasRole
                     </ul>
                 </li>
-                {{-- @endAdminHasRole --}}
+                @endAdminHasRole
 
                 @AdminHasRole(['show_notifications', 'send_notifications', 'send notifications_general'])
                     <li class="slide">
@@ -484,14 +490,14 @@
                                     </a>
                                 </li>
                             @endAdminHasRole
-                            @AdminHasRole(['show_cashbacks', 'show_coupons'])
+                            @AdminHasRole(['show_cashbacks'])
                                 <li class="slide">
                                     <a href="{{ url('admin/cashBack') }}" class="side-menu__item {{ isActive(url('admin/cashBack')) }}">
                                         <span class="side-menu__label">{{ __('admin::home.Cash back') }}</span>
                                     </a>
                                 </li>
                             @endAdminHasRole
-                            @AdminHasRole(['show_merchant cashbacks', 'show_coupons'])
+                            @AdminHasRole(['show_merchant cashbacks'])
                                 <li class="slide">
                                     <a href="{{ url('admin/merchantsCashBack') }}" class="side-menu__item {{ isActive(url('admin/merchantsCashBack')) }}">
                                         <span class="side-menu__label">{{ __('admin::home.Cash back Merchants') }}</span>
@@ -532,7 +538,7 @@
                     </ul>
                 </li>
                 --}}
-                @AdminHasRole(['show_refundpayments', 'create_refundpayments', 'show_roles'])
+                @AdminHasRole(['show_refundpayments', 'create_refundpayments'])
                     <li class="slide">
                         <a href="{{ url('admin/refundPayment') }}" class="side-menu__item {{ isActive(url('admin/refundPayment')) }}">
                             <i class="bx bxs-tag-alt side-menu__icon"></i>
@@ -559,7 +565,7 @@
                     </li>
                 @endAdminHasRole
 
-                @AdminHasRole(['show profile_settings', 'show login/ register page content_settings', 'show search capacity_settings', 'show delivery fees_settings', 'edit profile_settings', 'edit login/ register page content_settings', 'edit search capacity_settings', 'edit delivery fees_settings'])
+                @AdminHasRole(['show_technical support', 'edit_technical support'])
                     <li class="slide">
                         <a href="{{ route('admin:technical-support.index') }}" class="side-menu__item {{ isActive(route('admin:technical-support.index')) }}">
                             <i class="bx bx-support side-menu__icon"></i>
@@ -576,9 +582,13 @@
                         </a>
                     </li>
                 @endAdminHasRole
-                @if(auth('admin')->user()?->type === 'admin'
-                    || auth('admin')->user()?->hasAnyPermission(['admin', 'show delivery fees_settings', 'edit delivery fees_settings'])
-                    || \App\Domain\MarketPlace\Models\CollectionSetting::adminCan('view'))
+                @php
+                    $canConfigureCollection = \Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_collection settings', 'edit_collection settings']);
+                    $canSeeCustody = \App\Domain\MarketPlace\Models\CollectionSetting::adminCan('view');
+                    $canSeeSettlements = \App\Domain\MarketPlace\Models\CollectionSetting::adminCan('settlements');
+                    $canSeeFailures = \App\Domain\MarketPlace\Models\CollectionSetting::adminCan('failures');
+                @endphp
+                @if($canConfigureCollection || $canSeeCustody || $canSeeSettlements || $canSeeFailures)
                     <li class="slide has-sub">
                         <a href="javascript:void(0);" class="side-menu__item">
                             <i class="bx bx-wallet side-menu__icon"></i>
@@ -586,8 +596,7 @@
                             <i class="fe fe-chevron-right side-menu__angle"></i>
                         </a>
                         <ul class="slide-menu child1">
-                            @if(auth('admin')->user()?->type === 'admin'
-                                || auth('admin')->user()?->hasAnyPermission(['admin', 'show delivery fees_settings', 'edit delivery fees_settings']))
+                            @if($canConfigureCollection)
                                 <li class="slide">
                                     <a href="{{ route('admin:collection-settings.index') }}"
                                        class="side-menu__item {{ isActive(route('admin:collection-settings.index')) }}">
@@ -595,20 +604,23 @@
                                     </a>
                                 </li>
                             @endif
+                            @if($canSeeCustody)
                             <li class="slide">
                                 <a href="{{ route('admin:driver-custody.index') }}"
                                    class="side-menu__item {{ isActive(route('admin:driver-custody.index')) || request()->routeIs('admin:driver-custody.show') ? 'active' : '' }}">
                                     {{ __('admin::home.driver_custody') }}
                                 </a>
                             </li>
-                            @if(\App\Domain\MarketPlace\Models\CollectionSetting::adminCan('review')
-                                || \App\Domain\MarketPlace\Models\CollectionSetting::adminCan('approve'))
+                            @endif
+                            @if($canSeeSettlements)
                                 <li class="slide">
                                     <a href="{{ route('admin:driver-settlements.index') }}"
                                        class="side-menu__item {{ request()->routeIs('admin:driver-settlements.*') ? 'active' : '' }}">
                                         {{ __('admin::home.driver_settlements') }}
                                     </a>
                                 </li>
+                                @endif
+                            @if($canSeeFailures)
                                 <li class="slide">
                                     <a href="{{ route('admin:collection-failure-reports.index') }}"
                                        class="side-menu__item {{ request()->routeIs('admin:collection-failure-reports.*') ? 'active' : '' }}">

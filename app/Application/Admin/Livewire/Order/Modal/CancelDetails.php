@@ -21,6 +21,7 @@ class CancelDetails extends Component
 
     public function cancelOrder(int $id): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['cancel_order operations']), 403);
         abort_unless(auth('admin')->check(), 403);
         MerchantOrder::query()->findOrFail($id);
         $this->element_id = $id;
@@ -29,6 +30,7 @@ class CancelDetails extends Component
 
     public function destroy(CancelOrderAction $cancelOrderAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['cancel_order operations']), 403);
         abort_unless(auth('admin')->check(), 403);
         if (!$this->element_id) {
             return;
@@ -40,6 +42,9 @@ class CancelDetails extends Component
                 MerchantOrderStatuses::PENDING,
                 MerchantOrderStatuses::UPCOMING,
                 MerchantOrderStatuses::CURRENT,
+                MerchantOrderStatuses::READY,
+                MerchantOrderStatuses::ON_WAY,
+                MerchantOrderStatuses::WILL_BE_LATE,
             ], true)) {
                 return false;
             }

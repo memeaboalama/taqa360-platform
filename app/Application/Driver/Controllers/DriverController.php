@@ -116,48 +116,8 @@ class DriverController extends Controller
             return redirect(RouteServiceProvider::DRIVER_LOGIN);
         }
 
-        $order = MerchantOrder::where('id', $id)
-            ->where(function ($q) use ($driver) {
-                $q->where('driver_id', $driver->id)
-                    ->orWhere(function ($sub) use ($driver) {
-                        $sub->whereNull('driver_id')
-                            ->whereHas('temp_orders', function ($temp) use ($driver) {
-                                $temp->where('driver_id', $driver->id)->where('has_accept', false);
-                            });
-                    });
-            })
-            ->firstOrFail();
-        $status = $order->status instanceof MerchantOrderStatuses
-            ? $order->status
-            : MerchantOrderStatuses::tryFrom((string) $order->status);
-
-        // يجب أن يكون الطلب بحالة UPCOMING (confirmed) أو READY فقط
-        // PENDING يعني أن التاجر لم يقبله بعد، فلا يحق للسائق قبوله
-        if (!in_array($status, [MerchantOrderStatuses::UPCOMING, MerchantOrderStatuses::READY], true)) {
-            return redirect()->back()->with('error', 'لا يمكن قبول الطلب في حالته الحالية. يجب انتظار قبول التاجر أولاً.');
-        }
-
-        if ($status !== MerchantOrderStatuses::READY || !$order->isAcceptedByDriver($driver->id)) {
-            $order->update([
-                'driver_id' => $driver->id,
-                'status' => $status === MerchantOrderStatuses::READY
-                    ? MerchantOrderStatuses::READY->value
-                    : MerchantOrderStatuses::CURRENT->value,
-                'commission_from_driver' => $driver->taken_commission ?? 0,
-            ]);
-
-            \Domain\MarketPlace\Models\TempOrder::query()
-                ->where('order_id', $order->id)
-                ->where('driver_id', $driver->id)
-                ->update(['has_accept' => true]);
-
-            $logOrderHistoryAction = app(\App\Domain\MarketPlace\Actions\Api\Order\LogOrderHistoryAction::class);
-            $logOrderHistoryAction->handle(
-                $order->id,
-                MerchantOrderHistoryStatuses::DRIVER_ACCEPT->value,
-                'Driver accepted order via web',
-                $driver
-            );
+        if (!app(\App\Domain\MarketPlace\Services\DriverAssignment::class)->accept((int) $id, $driver)) {
+            return back()->with('error', 'لم يعد الطلب متاحًا للقبول.');
         }
 
         return redirect()->back()->with('success', __('admin::home.Order Accepted Successfully'));
@@ -179,16 +139,15 @@ class DriverController extends Controller
             : MerchantOrderStatuses::tryFrom((string) $order->status);
 
         if ($status === 'on-way') {
-            if (!in_array($currentStatus, [MerchantOrderStatuses::CURRENT, MerchantOrderStatuses::READY], true)
-                || !$order->isAcceptedByDriver($driver->id)) {
-                return redirect()->back()->with('error', 'يجب قبول الطلب قبل بدء التوصيل.');
+            if (!app(\App\Domain\MarketPlace\Services\DriverAssignment::class)->start((int) $id, $driver, true)) {
+                return back()->with('error', 'يجب قبول الطلب المسند إليك قبل بدء التوصيل.');
             }
-
-            $order->update(['status' => MerchantOrderStatuses::ON_WAY->value]);
-            $historyStatus = MerchantOrderHistoryStatuses::DRIVER_ON_WAY->value;
         } elseif ($status === 'completed' || $status === 'previous') {
             if ($currentStatus !== MerchantOrderStatuses::ON_WAY) {
                 return redirect()->back()->with('error', 'لا يمكن إكمال الطلب قبل بدء التوصيل.');
+            }
+            if ($order->pendingReturn) {
+                return redirect()->back()->with('error', __('driver::home.collection_failure_status_' . $order->pendingReturn->status));
             }
             if (MerchantOrder::isCashOnDeliveryMethod($order->payment_method)) {
                 return redirect()->back()->with('error', 'أكد التسليم والتحصيل من نافذة تأكيد الطلب.');

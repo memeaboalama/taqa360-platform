@@ -4,7 +4,7 @@
     user's favorites, mirroring the cart widget badge.
     Use window.updateWishlistBadge(count) to refresh after add/remove.
 --}}
-@php $wishlistCount = auth()->check() ? \App\Domain\MarketPlace\Models\Favorite::where('user_id', auth()->id())->count() : 0; @endphp
+@php $wishlistCount = auth()->check() ? \App\Domain\MarketPlace\Models\Favorite::where('user_id', auth()->id())->visibleInWishlist()->count() : 0; @endphp
 
 <div class="hululi-wishlist" data-wishlist-widget id="hululi-wishlist-widget">
     <a class="action hululi-wishlist-trigger"

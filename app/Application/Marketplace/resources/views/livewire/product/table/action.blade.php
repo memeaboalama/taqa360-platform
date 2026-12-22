@@ -1,7 +1,7 @@
 <div>
     <div class="hstack gap-2 fs-15">
-        {{-- @AdminHasRole(['edit_products']) --}}
-        @if(auth('merchant')->check())
+        @if(auth('admin')->check() || \Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['edit_products']))
+        @if(auth('merchant')->check() || auth('merchant_employee')->check())
         <a href="{{ route('marketplace:products.edit', $row->id) }}"
             class="btn btn-icon btn-sm btn-info-transparent rounded-pill"
             title="@lang('marketplace::home.Edit')">
@@ -12,9 +12,9 @@
             data-loading-target="#updateProduct" wire:click="$emit('updateProduct',{{ $row->id }})"
             title="@lang('marketplace::home.Edit')"><i class="ri-edit-line"></i></button>
         @endif
-        {{-- @endAdminHasRole --}}
+        @endif
 
-        {{-- @AdminHasRole(['view_products']) --}}
+        @if(auth('admin')->check() || \Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['show_products']))
         <button type="button"
             class="btn btn-icon btn-sm btn-primary-transparent rounded-pill btn-data-loading"
             data-loading-target="#showProduct"
@@ -22,15 +22,15 @@
             title="@lang('marketplace::home.View details')">
             <i class="ri-eye-line"></i>
         </button>
-        {{-- @endAdminHasRole --}}
+        @endif
 
-        {{-- @AdminHasRole(['delete_products']) --}}
+        @if(auth('admin')->check() || \Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['delete_products']))
         <a href="javascript:void(0);"
            class="btn btn-icon btn-sm btn-danger-transparent rounded-pill"
            title="@lang('marketplace::home.delete')"
            wire:click="$emit('deleteProduct',{{ $row->id }})">
             <i class="ri-delete-bin-line"></i>
         </a>
-        {{-- @endAdminHasRole --}}
+        @endif
     </div>
 </div>

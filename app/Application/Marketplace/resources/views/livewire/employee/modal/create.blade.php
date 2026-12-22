@@ -19,7 +19,7 @@
                                             <div class="col-xl-6">
                                                 <label for="employee-name" class="form-label text-black">{{ __('marketplace::home.name') }} <span class="text-danger">*</span></label>
                                                 <input type="text" class="form-control" id="employee-name"
-                                                       placeholder="{{ __('marketplace::home.name') }}" wire:model.defer="name">
+                                                       placeholder="{{ __('marketplace::home.name') }}" wire:model.defer="name" minlength="6" maxlength="120" required>
                                                 @error('name') <span
                                                     class="text-danger  d-block">{{ $message }}</span> @enderror
                                             </div>

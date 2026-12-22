@@ -131,6 +131,8 @@
             <th>{{ __('admin::home.Merchant') }}</th>
             <th>{{ __('admin::home.Branch Name') }}</th>
             <th>{{ __('admin::home.totalOrder') }}</th>
+            <th>{{ __('marketplace::home.product_vat') }}</th>
+            <th>{{ __('marketplace::home.payment_fee') }}</th>
             <th>{{ __('admin::home.commission percentage') }}</th>
             <th>{{ __('admin::home.commission') }}</th>
             <th>{{ __('admin::home.Due to the merchant') }}</th>
@@ -148,11 +150,13 @@
             <td>{{ $order->merchant?->company_name }}</td>
             <td>{{ $order->branch?->title }}</td>
             <td>{{ number_format($order->total_after_vat, 2) }}</td>
-            <td>{{ $order->merchant?->commissionPercentage }}%</td>
-            <td>{{ $order->commission }}</td>
-            <td>{{ $order->dueToMerchant }}</td>
-            <td>{{ Carbon::parse($order->created_at)->format('Y-m-d') }}</td>
-            <td>{{ $order->status?->trans() }}</td>
+            <td>{{ number_format((float) $order->vat, 2) }}</td>
+            <td>{{ $order->PaymentCommission }}</td>
+            <td>{{ $order->commission_rate }}%</td>
+            <td>{{ number_format($order->commissionFromSub, 2) }}</td>
+            <td>{{ $order::reportAmount($order->merchantReportDue) }}</td>
+            <td>{{ $order->displayOrderDate('Y-m-d') }}</td>
+            <td>{{ $order->status_label }}</td>
             <td>{{ $order->payment_method }}</td>
         </tr>
     @endforeach
@@ -166,11 +170,11 @@
     </tr>
     <tr>
         <td class="lbl">إجمالي العمولة</td>
-        <td class="val">{{ number_format($orders->sum(fn($o) => $o->commission), 2) }} SAR</td>
+        <td class="val">{{ number_format($orders->sum(fn($o) => $o->commissionFromSub), 2) }} SAR</td>
     </tr>
     <tr>
         <td class="lbl">إجمالي المستحق للتاجر</td>
-        <td class="val">{{ number_format($orders->sum(fn($o) => $o->dueToMerchant), 2) }} SAR</td>
+        <td class="val">{{ \App\Domain\MarketPlace\Models\MerchantOrder::reportTotal($orders, 'merchantReportDue') }} SAR</td>
     </tr>
 </table>
 

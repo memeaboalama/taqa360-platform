@@ -10,6 +10,8 @@ use Livewire\Component;
 
 class Show extends Component
 {
+    use \Application\Marketplace\Livewire\Concerns\AuthorizesMerchantProducts;
+
     public $productId;
     public $merchantId;
     public $title = [];
@@ -37,6 +39,7 @@ class Show extends Component
 
     public function viewProduct($id, FetchSingleItemAction $action): void
     {
+        $this->merchantId = $this->productMerchantId('show', $this->merchantId);
         $product = $action->handle($id, $this->merchantId);
 
         if (!$product) {

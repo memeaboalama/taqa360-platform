@@ -20,6 +20,24 @@ enum MerchantOrderStatuses: string
         return array_map(fn($case): string => $case->value, self::cases());
     }
 
+    public const AWAITING_DRIVER = 'awaiting_driver';
+    public const AWAITING_ACCEPTANCE = 'assigned_driver_awaiting_acceptance';
+
+    public static function filterOptions(): array
+    {
+        $options = [];
+        foreach (self::cases() as $status) {
+            $options[$status->value] = $status->trans();
+            if ($status === self::UPCOMING) {
+                foreach ([self::AWAITING_DRIVER, self::AWAITING_ACCEPTANCE] as $waiting) {
+                    $options[$waiting] = __('marketplace::home.' . $waiting);
+                }
+            }
+        }
+
+        return $options;
+    }
+
     public function color(): string
     {
         return match ($this) {
@@ -44,7 +62,7 @@ enum MerchantOrderStatuses: string
             self::PENDING => __('lang.order_status.pending'),
             self::CURRENT => __('lang.order_status.current'),
             self::UPCOMING => __('lang.order_status.confirmed'),
-            self::PREVIOUS => __('lang.order_status.completed'),
+            self::PREVIOUS => __('marketplace::home.order_completed_label'),
             self::EXPIRED => __('lang.order_status.expired'),
             self::CANCELLED => __('lang.order_status.cancelled'),
             self::ON_WAY => __('lang.order_status.on_way'),

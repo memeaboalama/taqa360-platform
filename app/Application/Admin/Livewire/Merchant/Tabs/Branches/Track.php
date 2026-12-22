@@ -81,8 +81,8 @@ class Track extends Component
             'package_type_services' => 'nullable|array',
             'package_type_services.*.type_service_id' => 'required',
             'package_type_services.*.package_id' => 'required',
-            'package_type_services.*.commission' => 'required',
-            'package_type_services.*.discount_rate' => 'required',
+            'package_type_services.*.commission' => 'required|numeric|between:0,100',
+            'package_type_services.*.discount_rate' => 'required|numeric|between:0,100',
             'package_type_services.*.desc' => '',
             'package_type_services.*.status' => 'required',
         ];

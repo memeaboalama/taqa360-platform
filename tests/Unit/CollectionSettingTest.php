@@ -133,7 +133,9 @@ class CollectionSettingTest extends TestCase
         $this->assertTrue(CollectionFailureWorkflow::canTransition('open', 'return_requested'));
         $this->assertTrue(CollectionFailureWorkflow::canTransition('retry_requested', 'collection_succeeded'));
         $this->assertTrue(CollectionFailureWorkflow::canTransition('retry_requested', 'open'));
-        $this->assertTrue(CollectionFailureWorkflow::canTransition('return_requested', 'return_completed'));
+        $this->assertFalse(CollectionFailureWorkflow::canTransition('return_requested', 'return_completed'));
+        $this->assertTrue(CollectionFailureWorkflow::canTransition('return_requested', 'driver_returned'));
+        $this->assertTrue(CollectionFailureWorkflow::canTransition('driver_returned', 'return_completed'));
         $this->assertFalse(CollectionFailureWorkflow::canTransition('open', 'collection_succeeded'));
         $this->assertFalse(CollectionFailureWorkflow::canTransition('return_requested', 'collection_succeeded'));
         $this->assertFalse(CollectionFailureWorkflow::canTransition('return_completed', 'open'));

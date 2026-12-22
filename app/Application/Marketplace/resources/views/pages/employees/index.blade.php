@@ -31,8 +31,8 @@
                 <livewire:marketplace::employee.modal.create/>
                 @endMerchantHasRole
 
-                <livewire:marketplace::employee.modal.update/>
                 @MerchantHasRole(['edit_employees'])
+                <livewire:marketplace::employee.modal.update/>
                 <livewire:marketplace::employee.modal.updatepassword/>
                 @endMerchantHasRole
                 @MerchantHasRole(['delete_employees'])

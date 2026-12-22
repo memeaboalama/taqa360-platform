@@ -16,12 +16,14 @@ class Cancel extends Component
 
     public function cancelOrder($id): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['cancel_order operations']), 403);
         $this->element_id = $id;
         $this->emit('openModal', '#cancelOrder');
     }
 
     public function destroy(CancelOrderAction $cancelOrderAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['cancel_order operations']), 403);
         if (!$this->element_id) {
             $this->alert('error', __('admin::home.something_went_wrong'));
             return;

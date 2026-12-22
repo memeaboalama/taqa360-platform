@@ -10,7 +10,7 @@
                     <div class="row mb-0">
                         <livewire:admin::refund-payment.table.filter/>
                     </div>
-                    @AdminHasRole(['create_refundpayments', 'show_roles'])
+                    @AdminHasRole(['create_refundpayments'])
                     <div class="prism-toggle">
                         <button
                             class="btn btn-primary-light m-1"
@@ -21,13 +21,13 @@
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        @AdminHasRole(['show_refundpayments', 'show_roles'])
+                        @AdminHasRole(['show_refundpayments'])
                             <livewire:admin::refund-payment.table.all/>
                         @endAdminHasRole
                     </div>
                 </div>
 
-                @AdminHasRole(['create_refundpayments', 'show_roles'])
+                @AdminHasRole(['create_refundpayments'])
                     <livewire:admin::refund-payment.modal.create/>
                 @endAdminHasRole
             </div>

@@ -185,7 +185,9 @@ class Create extends Component
                 Storage::disk('settlement_proofs')->delete($proofPath);
             }
             report($exception);
-            $this->addError('settlement', 'تعذر إرسال طلب التسوية: ' . $exception->getMessage());
+            $this->addError('settlement', app()->getLocale() === 'ar'
+                ? 'تعذر إرسال طلب التسوية. يرجى مراجعة الإدارة إذا استمرت المشكلة.'
+                : 'The settlement could not be submitted. Contact support if the issue persists.');
             return;
         }
 

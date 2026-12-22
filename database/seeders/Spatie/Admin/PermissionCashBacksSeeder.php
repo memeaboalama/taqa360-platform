@@ -39,7 +39,7 @@ class PermissionCashBacksSeeder extends Seeder
 
         foreach ($groups as $group) {
             foreach ($group['permissions'] as $permission) {
-                $this->permissionRepository->store([
+                $this->permissionRepository->registerPermission([
                     'team_type' => Admin::class,
                     'name' => $permission['en'] . '_' . $group['name'],
                     'name_ar' => $permission['ar'] . '_' . $group['name_ar'],

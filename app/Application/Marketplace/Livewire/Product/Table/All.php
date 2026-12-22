@@ -13,6 +13,8 @@ use Support\Traits\Datatables\TableConfiguration;
 
 class All extends DataTableComponent
 {
+    use \Application\Marketplace\Livewire\Concerns\AuthorizesMerchantProducts;
+
     use TableConfiguration;
 
     public $filters = [];
@@ -46,6 +48,7 @@ class All extends DataTableComponent
     }
     public function builder(): Builder
     {
+        $this->merchantId = $this->productMerchantId('show', $this->merchantId);
         if ($this->merchantId !== null) {
             $this->filters['merchant_id'] = $this->merchantId;
         }

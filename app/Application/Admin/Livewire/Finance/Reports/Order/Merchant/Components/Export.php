@@ -22,7 +22,7 @@ class Export extends Component
     {
         $this->orderRepository = new MerchantOrderRepository(new MerchantOrder());
         return Excel::download(new MerchantOrderExport($this->orderRepository->filterOrders($this->filters,
-            ['user', 'merchant', 'branch', 'payment', 'merchant.packages'], ['*'])->get())
+            ['user', 'merchant', 'branch', 'payment', 'merchant.packages'], ['*'])->get(), true)
             , 'Store Order Report.xlsx');
     }
 

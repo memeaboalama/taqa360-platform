@@ -34,7 +34,8 @@ class All extends DataTableComponent
 
     public function builder(): Builder
     {
-        return MerchantEmployee::where('merchant_id', $this->merchantId)->latest();
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['show_employees']), 403);
+        return MerchantEmployee::where('merchant_id', auth('merchant')->id() ?? auth('merchant_employee')->user()->merchant_id)->latest();
     }
 
     public function columns(): array

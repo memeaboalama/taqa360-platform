@@ -269,7 +269,7 @@
     function confirmCartAction(message) {
         if (typeof window.showStaticConflictModal === 'function') {
             return window.showStaticConflictModal(message, {
-                title: I18N.confirmDelete,
+                title: message,
                 cancelText: I18N.cancel,
                 confirmText: I18N.delete
             });

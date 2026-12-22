@@ -4,7 +4,6 @@ namespace Application\Admin\Livewire\Finance\Reports\Order\Merchant\Table;
 
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\MarketPlace\Repositories\Order\MerchantOrderRepository;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
@@ -46,7 +45,7 @@ class All extends DataTableComponent
         return $this->orderRepository->filterOrders(
             $this->filters,
             ['user', 'merchant', 'branch', 'payment', 'merchant.packages', 'promocode']
-        );
+        )->withCasts(['status' => 'string', 'created_at' => 'string']);
     }
 
     public function columns(): array
@@ -84,13 +83,17 @@ class All extends DataTableComponent
                 ->eagerLoadRelations()
                 ->searchable(),
 
+            Column::make(__('marketplace::home.product_vat'), 'vat')
+                ->format(fn ($value) => number_format((float) $value, 2))
+                ->footer(fn ($rows) => number_format($rows->sum('vat'), 2)),
+
             Column::make(__('admin::home.Order Price'), 'subtotal')
                 ->sortable()
                 ->format(function ($value, $row, Column $column) {
-                    echo number_format($value, 2);
+                    echo number_format($row->reportSubtotal, 2);
                 })
                 ->footer(function ($rows) {
-                    return __('admin::home.Order Price') . ' : ' . $rows->sum('subtotal') . ' ' . __('admin::home.SARR');
+                    return __('admin::home.Order Price') . ' : ' . number_format($rows->sum('reportSubtotal'), 2) . ' ' . __('admin::home.SARR');
                 })
                 ->searchable(),
 
@@ -98,50 +101,25 @@ class All extends DataTableComponent
                 ->hideIf(true),
 
 
-            Column::make(__('admin::home.Admin Discount'), 'discount')
-                ->sortable()
-                ->format(function ($value, $row, Column $column) {
-                    echo $row->promocode?->hasMerchant() ?  number_format(0, 2) : number_format($value, 2);
-                })
-                ->footer(function ($rows) {
-                    return __('admin::home.discount') . ' : ' . $rows->sum('discount') . ' ' . __('admin::home.SARR');
-                })
-                ->searchable(),
+            Column::make(__('admin::home.Admin Discount'))
+                ->label(fn ($row) => number_format((float) $row->discount - $row->merchantFundedDiscount, 2))
+                ->footer(fn ($rows) => number_format($rows->sum('discount') - $rows->sum('merchantFundedDiscount'), 2)),
 
-            Column::make(__('admin::home.Merchant Discount'), 'merchant_id')
-                ->sortable()
-                ->format(function ($value, $row, Column $column) {
-                    echo $row->promocode?->hasMerchant() ? number_format($value, 2) : number_format(0, 2);
-                })
-                ->searchable(),
+            Column::make(__('admin::home.Merchant Discount'))
+                ->label(fn ($row) => number_format($row->merchantFundedDiscount, 2))
+                ->footer(fn ($rows) => number_format($rows->sum('merchantFundedDiscount'), 2)),
 
-            Column::make(__('admin::home.Total after discount merchants'), 'merchant_id')
-                ->sortable()
-                ->format(function ($value, $row, Column $column) {
-                    // echo number_format($row->subtotal - $row->discount, 2) ;
-                    echo $row->promocode?->hasMerchant() ? number_format($row->subtotal - $row->discount, 2) : number_format($row->subtotal, 2);
-                })
-                ->footer(function ($rows) {
-                    return __('admin::home.Total after discount') . ' : ' . $rows->sum(function ($row) {
-                        return $row->subtotal - $row->discount;
-                    }) . ' ' . __('admin::home.SARR');
-                })
-                ->searchable(),
+            Column::make(__('admin::home.Total after discount merchants'))
+                ->label(fn ($row) => number_format((float) $row->reportSubtotal - $row->merchantFundedDiscount, 2))
+                ->footer(fn ($rows) => number_format($rows->sum('reportSubtotal') - $rows->sum('merchantFundedDiscount'), 2)),
+
             Column::make(__('admin::home.commission percentage'), 'commission_rate')
             ->sortable()
             ->searchable(),
 
-            Column::make(__('admin::home.commission'), 'commission_amount')
-                ->sortable()
-                ->searchable()
-
-                ->footer(function ($rows) {
-                    return __('admin::home.commission') . ' : ' . number_format($rows->sum(function ($row) {
-                        return $row->commission_amount;
-                    })) . ' ' . __('admin::home.SARR');
-                })
-                ->searchable(),
-
+            Column::make(__('admin::home.commission'))
+                ->label(fn ($row) => number_format($row->commissionFromSub, 2))
+                ->footer(fn ($rows) => number_format($rows->sum('commissionFromSub'), 2)),
 
             Column::make(__('admin::home.Payment paid'), 'merchant_id')
                 ->sortable()
@@ -156,9 +134,7 @@ class All extends DataTableComponent
                 })
 
                 ->footer(function ($rows) {
-                    return __('admin::home.Payment Commission') . ' : ' . number_format($rows->sum(function ($row) {
-                        return $row->commissionFromSub;
-                    })) . ' ' . __('admin::home.SARR');
+                    return __('admin::home.Payment Commission') . ' : ' . MerchantOrder::reportTotal($rows, 'reportPaymentCommission') . ' ' . __('admin::home.SARR');
                 })
                 ->searchable(),
 
@@ -172,20 +148,18 @@ class All extends DataTableComponent
             Column::make(__('admin::home.Due to the merchant'), 'merchant_id')
                 ->sortable()
                 ->format(function ($value, $row, Column $column) {
-                    echo number_format($row->dueToMerchantFromSub, 2);
+                    echo MerchantOrder::reportAmount($row->merchantReportDue);
                 })
 
                 ->footer(function ($rows) {
-                    return __('admin::home.Due to the merchant') . ' : ' . number_format($rows->sum(function ($row) {
-                        return $row->dueToMerchantFromSub;
-                    })) . ' ' . __('admin::home.SARR');
+                    return __('admin::home.Due to the merchant') . ' : ' . MerchantOrder::reportTotal($rows, 'merchantReportDue') . ' ' . __('admin::home.SARR');
                 })
                 ->searchable(),
 
 
             Column::make(__('admin::home.date'), 'created_at')
                 ->format(function ($value, $row, Column $column) {
-                    echo Carbon::parse($value)->format('Y m d - h:i');
+                    echo $row->displayOrderDate('Y m d - h:i');
                 })
                 ->sortable()
                 ->searchable(),
@@ -193,7 +167,7 @@ class All extends DataTableComponent
             Column::make(__('admin::home.status'), 'status')
                 ->sortable()
                 ->format(function ($value, $row, Column $column) {
-                    echo '<span class="badge ' . $row->status?->color() . '">' . $row->status?->trans() . '</span>';
+                    echo '<span class="badge ' . $row->status_color . '">' . $row->status_label . '</span>';
                 })
                 ->searchable(),
 

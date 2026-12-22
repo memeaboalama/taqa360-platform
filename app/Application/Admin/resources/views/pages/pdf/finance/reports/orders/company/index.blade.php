@@ -429,9 +429,9 @@
 
             </div>
             <div class="item">
-                <h2>{{ number_format($orders->sum('delivery_fee'), 2) }} ريال سعوي</h2>
-                <h2>{{ number_format($orders->sum(function($order) {return $order->driverCommission;})) }} ريال سعوي</h2>
-                <h2>{{ number_format($orders->sum(function($order) {return $order->dueToDriver;})) }} ريال سعوي</h2>
+                <h2>{{ number_format($orders->sum('delivery_fee'), 2) }} ريال سعودي</h2>
+                <h2>{{ number_format($orders->sum(function($order) {return $order->driverCommission;}), 2) }} ريال سعودي</h2>
+                <h2>{{ number_format($orders->sum(function($order) {return $order->dueToDriver;}), 2) }} ريال سعودي</h2>
             </div>
             <div class="item">
                 <h3 class="text-right">

@@ -10,14 +10,14 @@
                     <div class="card-title">
                         @lang('admin::home.promocodes')
                     </div>
-                    {{-- @AdminHasRole(['create_coupons']) --}}
+                    @MerchantHasRole(['create_coupons'])
                     <div class="prism-toggle">
                         <button
                             class="btn btn-primary-light m-1"
                             data-bs-toggle="modal"
                             data-bs-target="#createMerchantPromocode">{{__('marketplace::home.Add New')}}<i class="bi bi-plus-lg ms-2"></i></button>
                     </div>
-                    {{-- @endAdminHasRole --}}
+                    @endMerchantHasRole
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -25,17 +25,17 @@
                     </div>
                 </div>
 
-                {{-- @AdminHasRole(['create_coupons']) --}}
+                @MerchantHasRole(['create_coupons'])
                 <livewire:marketplace::promocode.modal.create/>
-                {{-- @endAdminHasRole --}}
+                @endMerchantHasRole
 
-                {{-- @AdminHasRole(['edit_coupons']) --}}
+                @MerchantHasRole(['edit_coupons'])
                 <livewire:marketplace::promocode.modal.update/>
-                {{-- @endAdminHasRole --}}
+                @endMerchantHasRole
 
-                {{-- @AdminHasRole(['delete_coupons']) --}}
+                @MerchantHasRole(['delete_coupons'])
                 <livewire:marketplace::promocode.modal.delete/>
-                {{-- @endAdminHasRole --}}
+                @endMerchantHasRole
 
 
             </div>

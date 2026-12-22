@@ -10,6 +10,11 @@ use Livewire\Component;
 
 class Delete extends Component
 {
+    public function boot(): void
+    {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['delete_employees']), 403);
+    }
+
     use LivewireAlert;
 
     public  $element_id = null;
@@ -23,6 +28,7 @@ class Delete extends Component
 
     public function destroy(DestroyEmployeeAction $destroyEmployeeAction): void
     {
+        \Domain\Admin\Models\Admin::where('type', 'employee')->findOrFail($this->element_id);
 
         DB::beginTransaction();
         $destroyEmployeeAction->handle($this->element_id);

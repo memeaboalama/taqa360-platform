@@ -39,6 +39,7 @@ class Read extends Component
 
     public function acceptOrder(): void
     {
+        abort_unless($this->canProcessOrder('accept_orders'), 403);
         $user = $this->actionUser();
         if (!$user) {
             $this->alert('error', __('marketplace::home.order_action_not_authorized'));
@@ -99,6 +100,7 @@ class Read extends Component
 
     public function startOrder(): void
     {
+        abort_unless($this->canProcessOrder('prepare_orders'), 403);
         $user = $this->actionUser();
         if (!$user) {
             $this->alert('error', __('marketplace::home.order_action_not_authorized'));
@@ -148,6 +150,7 @@ class Read extends Component
 
     public function markAsReady(): void
     {
+        abort_unless($this->canProcessOrder('prepare_orders'), 403);
         $user = $this->actionUser();
         if (!$user) {
             $this->alert('error', __('marketplace::home.order_action_not_authorized'));
@@ -233,13 +236,7 @@ class Read extends Component
                 $driver = Driver::query()
                     ->whereKey($this->selected_driver_id)
                     ->where('status', 'active')
-                    ->whereDoesntHave('orders', fn ($orders) => $orders->whereIn('status', [
-                        MerchantOrderStatuses::UPCOMING->value,
-                        MerchantOrderStatuses::CURRENT->value,
-                        MerchantOrderStatuses::READY->value,
-                        MerchantOrderStatuses::ON_WAY->value,
-                        MerchantOrderStatuses::WILL_BE_LATE->value,
-                    ]))
+                    ->whereDoesntHave('acceptedActiveOrders')
                     ->first();
 
                 if (!$driver) {
@@ -280,6 +277,11 @@ class Read extends Component
         $this->alert('success', __('marketplace::home.driver_assigned_successfully'));
     }
 
+    protected function canProcessOrder(string $permission): bool
+    {
+        return \Illuminate\Support\Facades\Blade::check('MerchantHasRole', [$permission]);
+    }
+
     protected function canAssignDriver(): bool
     {
         return false;
@@ -311,6 +313,8 @@ class Read extends Component
 
     public function cancelOrder(): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['cancel_orders']), 403);
+        $this->merchantOrderQuery()->findOrFail($this->order->id);
         $cancelAction = app(\App\Domain\MarketPlace\Actions\Dashboard\Order\CancelOrderAction::class);
         $cancelAction->handle($this->order->id);
 
@@ -330,6 +334,7 @@ class Read extends Component
 
     public function confirmReturnedOrderReceived(int $reportId, CollectionFailureWorkflow $workflow): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['receive returns_orders']), 403);
         $merchantActor = auth('merchant')->user() ?? auth('merchant_employee')->user();
         if (!$merchantActor) {
             abort(403);
@@ -368,29 +373,33 @@ class Read extends Component
         $orderHistory = $this->order->orders_history()
             ->orderBy('created_at')
             ->get();
-        $availableDriversQuery = Driver::query()
-            ->where('status', 'active')
-            ->withExists(['orders as has_active_order' => fn ($orders) => $orders->whereIn('status', [
-                MerchantOrderStatuses::UPCOMING->value,
-                MerchantOrderStatuses::CURRENT->value,
-                MerchantOrderStatuses::READY->value,
-                MerchantOrderStatuses::ON_WAY->value,
-                MerchantOrderStatuses::WILL_BE_LATE->value,
-            ])]);
-        $branch = $this->order?->branch;
-        if ($branch?->latitude && $branch?->longitude) {
-            $location = new \MatanYadaev\EloquentSpatial\Objects\Point(
-                (float) $branch->latitude,
-                (float) $branch->longitude,
-                \MatanYadaev\EloquentSpatial\Enums\Srid::WGS84->value
-            );
-            $availableDriversQuery->withDistanceSphere('location', $location)
-                ->orderBy('has_active_order')
-                ->orderByDistanceSphere('location', $location);
-        } else {
-            $availableDriversQuery->orderBy('has_active_order')->orderBy('name');
+        $availableDrivers = collect();
+        if (!$this->order->driver_id && $this->canAssignDriver()) {
+            $availableDriversQuery = Driver::query()
+                ->where('status', 'active')
+                ->withExists(['orders as has_active_order' => fn ($orders) => $orders->whereIn('status', [
+                    MerchantOrderStatuses::UPCOMING->value,
+                    MerchantOrderStatuses::CURRENT->value,
+                    MerchantOrderStatuses::READY->value,
+                    MerchantOrderStatuses::ON_WAY->value,
+                    MerchantOrderStatuses::WILL_BE_LATE->value,
+                ])]);
+            $branch = $this->order?->branch;
+            if ($branch?->latitude && $branch?->longitude) {
+                $location = new \MatanYadaev\EloquentSpatial\Objects\Point(
+                    (float) $branch->latitude,
+                    (float) $branch->longitude,
+                    \MatanYadaev\EloquentSpatial\Enums\Srid::WGS84->value
+                );
+                $availableDriversQuery->withDistanceSphere('location', $location)
+                    ->orderBy('has_active_order')
+                    ->orderByDistanceSphere('location', $location);
+            } else {
+                $availableDriversQuery->orderBy('has_active_order')->orderBy('name');
+            }
+            $availableDrivers = $availableDriversQuery->get();
+
         }
-        $availableDrivers = $availableDriversQuery->get();
 
         $paymentLedger = app(\App\Domain\MarketPlace\Services\OrderPaymentLedger::class)
             ->forOrder($this->order);

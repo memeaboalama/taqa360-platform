@@ -23,13 +23,13 @@ class Edit extends Update
 
     public function mount(?int $merchantId = null, ?int $productId = null): void
     {
-        parent::mount((int) auth('merchant')->id());
+        parent::mount($this->productMerchantId('edit'));
         $this->updateProduct((int) $productId, app(FetchSingleItemAction::class));
     }
 
     public function updateProduct($id, FetchSingleItemAction $action): void
     {
-        $this->merchantId = (int) auth('merchant')->id();
+        $this->merchantId = $this->productMerchantId('edit');
         abort_unless($this->merchantId && $id && $action->handle((int) $id, $this->merchantId), 404);
         parent::updateProduct($id, $action);
     }
@@ -231,7 +231,7 @@ class Edit extends Update
     public function store(UpdateItemAction $action): void
     {
         // Restore ownership from the authenticated session on every save.
-        $this->merchantId = (int) auth('merchant')->id();
+        $this->merchantId = $this->productMerchantId('edit');
         $this->merchant_id = $this->merchantId;
         abort_unless($this->merchantId && app(FetchSingleItemAction::class)->handle((int) $this->product_id, $this->merchantId), 404);
         $this->refreshApplicableSpecifications();

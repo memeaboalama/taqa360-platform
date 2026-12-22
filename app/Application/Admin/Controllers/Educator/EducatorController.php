@@ -16,11 +16,13 @@ class EducatorController extends Controller
 
     public function index()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_educators']), 403);
         return view('admin::pages.educators.index');
     }
 
     public function show(int $id): \Illuminate\Contracts\View\View|\Illuminate\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\Foundation\Application
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_educators']), 403);
         $stats = $this->educatorRepository->getEducatorTotalOrderReport($id);
         $educator = $this->educatorRepository->findById($id);
         return view('admin::pages.educators.show', get_defined_vars());
@@ -28,6 +30,7 @@ class EducatorController extends Controller
 
     public function edit(int $id): \Illuminate\Contracts\View\View|\Illuminate\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\Foundation\Application
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_educators']), 403);
         $educator = Educator::findOrFail($id);
 
         return view('admin::pages.educators.edit', compact('educator'));
@@ -40,6 +43,7 @@ class EducatorController extends Controller
 
     public function getPending(): \Illuminate\Contracts\View\View|\Illuminate\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\Foundation\Application
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_educators']), 403);
         return view('admin::pages.educators.pending.index');
     }
 }

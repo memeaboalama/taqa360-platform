@@ -26,7 +26,9 @@
                 @MerchantHasRole(['create_roles'])
                 <livewire:marketplace::role.modal.create/>
                 @endMerchantHasRole
+                @MerchantHasRole(['edit_roles'])
                 <livewire:marketplace::role.modal.update/>
+                @endMerchantHasRole
             </div>
         </div>
 

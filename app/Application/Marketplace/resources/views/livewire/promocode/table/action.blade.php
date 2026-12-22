@@ -1,17 +1,16 @@
 <div>
     <div class="hstack gap-2 fs-15">
-        {{-- @AdminHasRole(['edit_coupons']) --}}
-        <a
-            class="btn btn-icon btn-sm btn-info-transparent rounded-pill btn-data-loading"
-            data-loading-target="#updateMerchantPromocode"
+        @MerchantHasRole(['edit_coupons'])
+        <button type="button"
+            class="btn btn-sm btn-outline-primary text-nowrap"
             wire:click="$emit('updateMerchantPromocode',{{ $row->id }})"
-            title="@lang('admin::home.Edit')"><i class="ri-edit-line"></i></a>
-        {{-- @endAdminHasRole --}}
+            title="@lang('admin::home.Edit')"><i class="ri-edit-line" aria-hidden="true"></i> @lang('admin::home.Edit')</button>
+        @endMerchantHasRole
 
-        {{-- @AdminHasRole(['delete_coupons']) --}}
-        @if($row->status->value == \App\Support\Enum\StatusEnum::ACTIVE->value)
-            <a href="javascript:void(0);" class="btn btn-icon btn-sm btn-warning-transparent rounded-pill" title="{{ __('admin::home.deactivate') }}" wire:click="$emit('deleteMerchantPromocode',{{ $row->id }})" ><i class="ri-toggle-line"></i></a>
+        @MerchantHasRole(['delete_coupons'])
+        @if($row->status?->value == \App\Support\Enum\StatusEnum::ACTIVE->value)
+            <button type="button" class="btn btn-icon btn-sm btn-warning-transparent rounded-pill" title="{{ __('admin::home.deactivate') }}" wire:click="$emit('deleteMerchantPromocode',{{ $row->id }})" ><i class="ri-toggle-line"></i></button>
         @endif
-        {{-- @endAdminHasRole --}}
+        @endMerchantHasRole
     </div>
 </div>

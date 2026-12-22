@@ -20,16 +20,16 @@
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        @AdminHasRole(['show_merchant cashbacks', 'show_coupons'])
+                        @AdminHasRole(['show_merchant cashbacks'])
                             <livewire:admin::cash-back.table.merchants.all/>
                         @endAdminHasRole
                     </div>
                 </div>
 
-                @AdminHasRole(['edit_merchant cashbacks', 'edit_merchant coupons', 'edit_coupons'])
+                @AdminHasRole(['edit_merchant cashbacks'])
                     <livewire:admin::cash-back.modal.merchants.update/>
                 @endAdminHasRole
-                @AdminHasRole(['delete_merchant cashbacks', 'delete_merchant coupons', 'delete_coupons'])
+                @AdminHasRole(['delete_merchant cashbacks'])
                     <livewire:admin::cash-back.modal.merchants.delete/>
                 @endAdminHasRole
                 

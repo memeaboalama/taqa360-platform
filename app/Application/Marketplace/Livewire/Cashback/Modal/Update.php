@@ -2,6 +2,7 @@
 
 namespace Application\Marketplace\Livewire\Cashback\Modal;
 
+use Application\Marketplace\Livewire\Concerns\ResolvesOfferMerchant;
 use App\Domain\AppBase\Actions\CashBack\FetchSingleCashBackAction;
 use App\Domain\AppBase\Actions\CashBack\UpdateCashBackAction;
 use App\Domain\AppBase\Models\CashBack;
@@ -12,6 +13,8 @@ use Livewire\Component;
 
 class Update extends Component
 {
+    use ResolvesOfferMerchant;
+
     use LivewireAlert;
 
     public string $status = 'active';
@@ -21,7 +24,7 @@ class Update extends Component
     public int $usages_left;
     public float $min_order_value;
     public float|null $max_discount;
-    public float|null $discount_value;
+    public $discount_value;
     public $expired_at;
     public CashBack $cashback;
     public $limit_per_user;
@@ -35,6 +38,8 @@ class Update extends Component
     public function updateMerchantCashback($id, FetchSingleCashBackAction $fetchSingleCashbackAction): void
     {
 
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['edit_cashbacks']), 403);
+        \App\Domain\AppBase\Models\CashBack::where('merchant_id', $this->offerMerchantId())->findOrFail($id);
         $this->cashback = $fetchSingleCashbackAction->handle($id);
         if ($this->cashback) {
             $this->name = $this->cashback->name;
@@ -52,6 +57,14 @@ class Update extends Component
     }
 
 
+    protected function messages(): array
+    {
+        return $this->type === 'percent' ? [
+            'discount_value.max' => __('marketplace::home.cashback_percentage_invalid'),
+            'discount_value.gt' => __('marketplace::home.cashback_percentage_invalid'),
+        ] : [];
+    }
+
     protected function rules(): array
     {
         return [
@@ -60,7 +73,9 @@ class Update extends Component
             'limit_per_user' => 'required',
             'min_order_value' => 'required',
             'max_discount' => 'required',
-            'discount_value' => 'required',
+            'discount_value' => $this->type === 'percent'
+                ? 'required|numeric|gt:0|max:100'
+                : 'required|numeric|gt:0',
             'type' => 'required|string|in:flat,percent',
             'expired_at' => 'required',
             'status' => 'required|string|in:active,inactive',
@@ -75,6 +90,8 @@ class Update extends Component
 
     public function store(UpdateCashBackAction $updateCashbackAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['edit_cashbacks']), 403);
+        \App\Domain\AppBase\Models\CashBack::where('merchant_id', $this->offerMerchantId())->findOrFail($this->cashback->id);
         $data = $this->validate();
         DB::beginTransaction();
         $updateCashbackAction->handle($this->cashback->id ,$data);

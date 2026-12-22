@@ -252,9 +252,7 @@ class Show extends Component
     {
         abort_unless(
             auth('admin')->check()
-                && (CollectionSetting::adminCan('review')
-                    || CollectionSetting::adminCan('approve')
-                    || CollectionSetting::adminCan('correct')),
+                && (CollectionSetting::adminCan('settlements')),
             403
         );
     }

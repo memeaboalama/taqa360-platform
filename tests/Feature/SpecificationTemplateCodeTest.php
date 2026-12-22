@@ -81,6 +81,19 @@ class SpecificationTemplateCodeTest extends TestCase
         $this->assertSame('Updated legacy template', $template->fresh()->meta['name_en']);
     }
 
+    public function test_editing_existing_template_keeps_english_name_when_saved_from_another_tab(): void
+    {
+        $template = $this->template('TPL-EDIT-EN');
+        $editor = new Create();
+        $editor->mount($template->id, 'edit');
+        $this->assertSame('Legacy template', $editor->nameEn);
+        $editor->activeTab = 'fields';
+        $editor->properties = [];
+        $editor->save();
+        $this->assertFalse($editor->getErrorBag()->has('nameEn'));
+        $this->assertSame('Legacy template', $template->fresh()->meta['name_en']);
+    }
+
     public function test_edit_save_preserves_an_empty_code_without_validation_errors(): void
     {
         $template = $this->template('');

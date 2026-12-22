@@ -41,7 +41,9 @@ class All extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('#', 'id')
+            Column::make('#', 'id')->hideIf(true),
+
+            Column::make(__('admin::home.code'), 'code')
                 ->sortable()
                 ->searchable(),
 

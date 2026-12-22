@@ -2,71 +2,38 @@
 
 namespace Tests\Feature;
 
-use Application\Admin\Livewire\Merchant\Tabs\Info\Iban as AdminMerchantIban;
 use App\Domain\AppBase\Models\Setting\Currency;
 use App\Domain\MarketPlace\Models\MerchantIban;
+use App\Domain\MarketPlace\Models\MerchantBankAccountRequest;
+use App\Domain\MarketPlace\Services\BankAccountRequestService;
 use Domain\MarketPlace\Models\Merchant;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminMerchantIbanTest extends TestCase
 {
-    public function test_admin_can_create_and_update_current_iban_for_a_merchant_without_one(): void
+    public function test_admin_can_review_and_approve_a_merchant_iban_request(): void
     {
         [$merchant, $country, $currency] = $this->createTestMerchant();
-        Storage::fake('fileDisk');
-        $iban = 'SA' . strtoupper(str_replace('-', '', (string) Str::uuid()));
-        $updatedIban = 'SA' . strtoupper(str_replace('-', '', (string) Str::uuid()));
+        Storage::fake('local');
+        Notification::fake();
 
         try {
-            $component = Livewire::test(AdminMerchantIban::class, ['merchant_id' => $merchant->id])
-                ->set('current_bank_name', 'Test Bank')
-                ->set('current_beneficiary_full_name', 'Test Beneficiary')
-                ->set('current_iban', $iban)
-                ->call('updateInfo')
-                ->assertHasErrors();
+            $request = app(BankAccountRequestService::class)->submitRequest(
+                $merchant->id,
+                ['bank_name' => 'Test Bank', 'beneficiary_full_name' => 'Test Beneficiary', 'iban' => 'SA0380000000608010167519'],
+                UploadedFile::fake()->image('iban.png', 250, 250),
+                'merchant',
+                $merchant->id
+            );
+            app(BankAccountRequestService::class)->approveRequest($request->id, 901, true);
 
-            $component
-                ->set('iban_file', UploadedFile::fake()->image('iban.png', 250, 250))
-                ->call('updateInfo')
-                ->assertHasNoErrors()
-                ->assertSet('current_iban', $iban);
-
-            $iban = MerchantIban::where('merchant_id', $merchant->id)
-                ->where('is_temp', 0)
-                ->firstOrFail();
-            $this->assertSame('Test Bank', $iban->bank_name);
-            $this->assertSame('Test Beneficiary', $iban->beneficiary_full_name);
-            $this->assertNotEmpty($iban->iban_file);
-
-            MerchantIban::create([
-                'merchant_id' => $merchant->id,
-                'bank_name' => 'Pending Bank',
-                'beneficiary_full_name' => 'Pending Beneficiary',
-                'iban' => 'SA' . strtoupper(str_replace('-', '', (string) Str::uuid())),
-                'is_temp' => 1,
-                'iban_file' => 'upload/file/pending-iban.webp',
-            ]);
-
-            $component
-                ->set('current_iban', $updatedIban)
-                ->call('updateInfo')
-                ->assertHasNoErrors()
-                ->assertSet('current_iban', $updatedIban);
-
-            $iban->refresh();
-            $this->assertSame($updatedIban, $iban->iban);
-            $this->assertNotEmpty($iban->iban_file);
-            $this->assertDatabaseHas('merchant_ibans', [
-                'merchant_id' => $merchant->id,
-                'is_temp' => 1,
-                'bank_name' => 'Pending Bank',
-                'beneficiary_full_name' => 'Pending Beneficiary',
-            ]);
+            $this->assertSame(MerchantBankAccountRequest::STATUS_APPROVED, $request->fresh()->status);
+            $this->assertSame('SA0380000000608010167519', $merchant->approvedIban()->value('iban'));
         } finally {
             $this->deleteTestMerchant($merchant, $country, $currency);
         }
@@ -75,32 +42,30 @@ class AdminMerchantIbanTest extends TestCase
     public function test_accepting_a_requested_iban_replaces_the_current_record_and_clears_the_request(): void
     {
         [$merchant, $country, $currency] = $this->createTestMerchant();
-        $currentFile = 'upload/file/current-iban.webp';
-        $requestedFile = 'upload/file/requested-iban.webp';
+        Storage::fake('local');
+        Notification::fake();
+        $currentFile = 'private/merchant-iban-certificates/current.pdf';
 
-        MerchantIban::create([
+        $current = MerchantIban::create([
             'merchant_id' => $merchant->id,
             'bank_name' => 'Old Bank',
             'beneficiary_full_name' => 'Old Beneficiary',
-            'iban' => 'SA' . strtoupper(str_replace('-', '', (string) Str::uuid())),
+            'iban' => 'SA0380000000608010167519',
             'is_temp' => 0,
+            'is_active' => true,
             'iban_file' => $currentFile,
-        ]);
-        $request = MerchantIban::create([
-            'merchant_id' => $merchant->id,
-            'bank_name' => 'New Bank',
-            'beneficiary_full_name' => 'New Beneficiary',
-            'iban' => $requestedIban = 'SA' . strtoupper(str_replace('-', '', (string) Str::uuid())),
-            'is_temp' => 1,
-            'iban_file' => $requestedFile,
         ]);
 
         try {
-            Livewire::test(AdminMerchantIban::class, ['merchant_id' => $merchant->id])
-                ->call('acceptChanges')
-                ->assertHasNoErrors()
-                ->assertSet('merchantTempIban', null)
-                ->assertSet('current_iban', $requestedIban);
+            $requestedIban = 'SA0380000000608010167519';
+            $request = app(BankAccountRequestService::class)->submitRequest(
+                $merchant->id,
+                ['bank_name' => 'New Bank', 'beneficiary_full_name' => 'New Beneficiary', 'iban' => $requestedIban, 'change_reason' => 'Update company bank details'],
+                UploadedFile::fake()->image('new-iban.png', 250, 250),
+                'merchant',
+                $merchant->id
+            );
+            app(BankAccountRequestService::class)->approveRequest($request->id, 902, true);
 
             $this->assertDatabaseHas('merchant_ibans', [
                 'merchant_id' => $merchant->id,
@@ -108,9 +73,9 @@ class AdminMerchantIbanTest extends TestCase
                 'bank_name' => 'New Bank',
                 'beneficiary_full_name' => 'New Beneficiary',
                 'iban' => $requestedIban,
-                'iban_file' => $requestedFile,
+                'is_active' => true,
             ]);
-            $this->assertDatabaseMissing('merchant_ibans', ['id' => $request->id]);
+            $this->assertDatabaseHas('merchant_ibans', ['id' => $current->id, 'is_active' => false]);
         } finally {
             $this->deleteTestMerchant($merchant, $country, $currency);
         }
@@ -140,6 +105,8 @@ class AdminMerchantIbanTest extends TestCase
 
     private function deleteTestMerchant(Merchant $merchant, int $countryId, int $currencyId): void
     {
+        DB::table('merchant_bank_account_logs')->where('merchant_id', $merchant->id)->delete();
+        DB::table('merchant_bank_account_requests')->where('merchant_id', $merchant->id)->delete();
         DB::table('merchant_ibans')->where('merchant_id', $merchant->id)->delete();
         DB::table('merchants')->where('id', $merchant->id)->delete();
         DB::table('countries')->where('id', $countryId)->delete();

@@ -14,12 +14,13 @@ use Livewire\Component;
 class Create extends Component
 {
     use LivewireAlert;
-    public $permissions, $permissionsShow;
+    public $permissions = [], $permissionsShow;
     public $name = null;
     public PermissionRepository $permissionRepository;
 
     public function mount(FetchPermissionAction $fetchPermissionAction)
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_roles']), 403);
         $this->permissionsShow = $fetchPermissionAction
             ->handle(['team_type' => Admin::class, 'guard_name' => 'admin']);
     }
@@ -29,14 +30,18 @@ class Create extends Component
         return [
             'name' => 'required',
             'permissions' => 'nullable|array',
+            'permissions.*' => ['integer', 'distinct', \Illuminate\Validation\Rule::exists('permissions', 'id')
+                ->where('guard_name', 'admin')->where('team_type', Admin::class)],
         ];
     }
 
     public function store(StoreRoleAction $storeRoleAction)
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_roles']), 403);
         $data = $this->validate();
         $data['team_id'] = 1;
         $data['guard_name'] = 'admin';
+        $data['permissions'] = array_map('intval', $data['permissions'] ?? []);
         DB::beginTransaction();
         $storeRoleAction->handle($data);
         $this->emit('refreshDatatable');

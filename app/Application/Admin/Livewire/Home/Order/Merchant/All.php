@@ -44,7 +44,7 @@ class All extends DataTableComponent
             'total_after_vat',
             'status',
             'created_at'])->
-            with(['merchant:company_name','user:name','branch:title'])->take(10);
+            with(['merchant:id,company_name', 'user:id,name', 'branch:id,title'])->take(10);
     }
 
     public function columns(): array

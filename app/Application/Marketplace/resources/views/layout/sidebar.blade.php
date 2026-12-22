@@ -74,6 +74,7 @@
                     </li>
                 @endMerchantHasRole -->
 
+                @MerchantHasRole(['show_products'])
                 <li class="slide">
                     <a href="{{ route('marketplace:products') }}"
                         class="side-menu__item {{ isActive(route('marketplace:products')) }}">
@@ -81,6 +82,7 @@
                         <span class="side-menu__label">{{ __('admin::main.lang.products') }}</span>
                     </a>
                 </li>
+                @endMerchantHasRole
 
 
 
@@ -108,6 +110,8 @@
                 </li>
                 <!-- End::slide -->
 
+                @endMerchantHasRole
+                @MerchantHasRole(['show_financial reports', 'settlements_financial reports'])
                 <!-- Start::slide -->
                 <li class="slide">
                     <a href="{{ route('marketplace:finance.reports.orders.index') }}"
@@ -119,7 +123,7 @@
                 <!-- End::slide -->
                 @endMerchantHasRole
 
-                @MerchantHasRole(['show_roles'])
+                @MerchantHasRole(['show_coupons'])
                 <li class="slide">
                     <a href="{{ route('marketplace:coupons') }}" class="side-menu__item {{ isActive(route('marketplace:coupons')) }}">
                         <i class="bx bxs-coupon side-menu__icon"></i>
@@ -128,7 +132,7 @@
                 </li>
                 @endMerchantHasRole
 
-                @MerchantHasRole(['show_roles'])
+                @MerchantHasRole(['show_cashbacks'])
                 <li class="slide">
                     <a href="{{ route('marketplace:cashbacks') }}" class="side-menu__item {{ isActive(route('marketplace:cashbacks')) }}">
                         <i class="bx bxs-coupon side-menu__icon"></i>

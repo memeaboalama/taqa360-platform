@@ -35,7 +35,9 @@ class Create extends Component
             'limit_per_user' => 'required',
             'min_order_value' => 'required',
             'max_discount' => 'required',
-            'discount_value' => 'required',
+            'discount_value' => $this->type === 'percent'
+                ? 'required|numeric|gt:0|max:100'
+                : 'required|numeric|gt:0',
             'period' => 'required',
             'type' => 'required|string|in:flat,percent',
             'service_type_id' => 'required',
@@ -58,6 +60,7 @@ class Create extends Component
 
     public function store(StoreCashBackAction $storeCashBackAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_cashbacks']), 403);
         $data = $this->validate();
         DB::beginTransaction();
         $storeCashBackAction->handle($data);

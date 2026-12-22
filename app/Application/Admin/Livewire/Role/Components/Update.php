@@ -21,7 +21,9 @@ class Update extends Component
 
     public function mount(int $roleId, FetchPermissionAction $fetchPermissionAction, FetchSingleRoleAction $fetchSingleRoleAction)
     {
-        $this->role = $fetchSingleRoleAction->handle(['id' => $roleId]);
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_roles']), 403);
+        $this->role = $fetchSingleRoleAction->handle(['id' => $roleId, 'guard_name' => 'admin', 'team_id' => 1]);
+        abort_unless($this->role, 404);
         $this->name = (strstr($this->role->name, '_', true)) ? strstr($this->role->name, '_', true) : $this->role->name;
         $this->permissions = $this->role->permissions()->pluck('permission_id')->toArray();
         $this->permissionsEdit = $fetchPermissionAction
@@ -32,14 +34,20 @@ class Update extends Component
     {
         return [
             'name' => 'required',
-            'permissions' => 'nullable',
+            'permissions' => 'nullable|array',
+            'permissions.*' => ['integer', 'distinct', \Illuminate\Validation\Rule::exists('permissions', 'id')
+                ->where('guard_name', 'admin')->where('team_type', Admin::class)],
         ];
     }
 
     public function update(UpdateRoleAction $updateRoleAction)
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_roles']), 403);
+        \Spatie\Permission\Models\Role::where('guard_name', 'admin')
+            ->where('team_id', 1)->findOrFail($this->role->id);
         $data = $this->validate();
         $data['team_id'] = 1;
+        $data['permissions'] = array_map('intval', $data['permissions'] ?? []);
         DB::beginTransaction();
         $updateRoleAction->handle($this->role->id, $data);
         $this->emit('refreshDatatable');

@@ -4,41 +4,36 @@ namespace Tests\Feature\Auth;
 
 use App\Domain\User\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class PasswordConfirmationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_confirm_password_screen_can_be_rendered(): void
+    public function test_unverified_login_is_routed_to_the_otp_verification_flow(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email_verified_at' => null]);
+        $user->forceFill(['password' => Hash::make('password')])->save();
 
-        $response = $this->actingAs($user)->get('/confirm-password');
-
-        $response->assertStatus(200);
-    }
-
-    public function test_password_can_be_confirmed(): void
-    {
-        $user = User::factory()->create();
-
-        $response = $this->actingAs($user)->post('/confirm-password', [
+        $response = $this->post(route('auth.login.post'), [
+            'email' => $user->email,
             'password' => 'password',
         ]);
 
-        $response->assertRedirect();
-        $response->assertSessionHasNoErrors();
+        $response->assertRedirect(route('verify'));
+        $this->assertGuest();
+        $this->assertSame($user->id, session('ecommerce_user_id_for_verification'));
     }
 
-    public function test_password_is_not_confirmed_with_invalid_password(): void
+    public function test_password_update_requires_an_authenticated_customer(): void
     {
-        $user = User::factory()->create();
-
-        $response = $this->actingAs($user)->post('/confirm-password', [
-            'password' => 'wrong-password',
+        $response = $this->post(route('account.update-password'), [
+            'current_password' => 'password',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
         ]);
 
-        $response->assertSessionHasErrors();
+        $response->assertRedirect(route('auth.login'));
     }
 }

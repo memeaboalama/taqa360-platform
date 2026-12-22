@@ -7,7 +7,7 @@
                 <div class="col-xl-4">
                     <label for="visa_commission" class="form-label text-default">{{ __('admin::home.Visa') }} <span class="text-danger">*</span></label>
                     <input  type="number"
-                            step="0.05"
+                            step="any"
                             min="0.00"
                             max="100"
                             class="form-control form-control-lg @error('visa_commission') is-invalid @enderror"
@@ -21,7 +21,7 @@
                 <div class="col-xl-4">
                     <label for="master_commission" class="form-label text-default">{{ __('admin::home.Master Card') }} <span class="text-danger">*</span></label>
                     <input  type="number"
-                            step="0.05"
+                            step="any"
                             min="0.00"
                             max="100"
                             class="form-control form-control-lg @error('master_commission') is-invalid @enderror"
@@ -34,7 +34,7 @@
                 <div class="col-xl-4">
                     <label for="mada_commission" class="form-label text-default">{{ __('admin::home.Mada') }} <span class="text-danger">*</span></label>
                     <input  type="number"
-                            step="0.05"
+                            step="any"
                             min="0.00"
                             max="100"
                             class="form-control form-control-lg @error('mada_commission') is-invalid @enderror"
@@ -47,7 +47,7 @@
                 <div class="col-xl-4">
                     <label for="apple_commission" class="form-label text-default">{{ __('admin::home.Apple Pay') }}</label>
                     <input  type="number"
-                            step="0.05"
+                            step="any"
                             min="0.00"
                             max="100"
                             class="form-control form-control-lg @error('apple_commission') is-invalid @enderror"
@@ -60,7 +60,7 @@
                 <div class="col-xl-4">
                     <label for="stc_commission" class="form-label text-default">{{ __('admin::home.STC Pay') }}</label>
                     <input  type="number"
-                            step="0.05"
+                            step="any"
                             min="0.00"
                             max="100"
                             class="form-control form-control-lg @error('stc_commission') is-invalid @enderror"
@@ -72,29 +72,6 @@
                 </div>
             </div>
 
-            <hr class="my-4">
-            <h5 class="fw-bold mb-3">{{ __('admin::home.moyasar_settings') }}</h5>
-            <div class="row gy-3">
-                <div class="col-xl-6">
-                    <label for="moyasar_key" class="form-label text-default">{{ __('admin::home.moyasar_key') }}</label>
-                    <input type="text"
-                           class="form-control form-control-lg @error('moyasar_key') is-invalid @enderror"
-                           id="moyasar_key"
-                           wire:model.defer="moyasar_key"
-                           placeholder="pk_test_... / pk_live_...">
-                    @error('moyasar_key') <span class="d-block text-danger">{{ $message }}</span>@enderror
-                </div>
-                <div class="col-xl-6">
-                    <label for="moyasar_secret" class="form-label text-default">{{ __('admin::home.moyasar_secret') }}</label>
-                    <input type="text"
-                           class="form-control form-control-lg @error('moyasar_secret') is-invalid @enderror"
-                           id="moyasar_secret"
-                           wire:model.defer="moyasar_secret"
-                           placeholder="sk_test_... / sk_live_...">
-                    @error('moyasar_secret') <span class="d-block text-danger">{{ $message }}</span>@enderror
-                </div>
-            </div>
-            @AdminHasRole(['edit delivery fees_settings'])
             <div class="row gy-3 mt-3">
                 <div class="d-flex justify-content-center mt-4">
                     <button type="submit" class="btn btn-md btn-primary px-4">
@@ -107,7 +84,6 @@
                     </button>
                 </div>
             </div>
-            @endAdminHasRole
 
             
         </form>

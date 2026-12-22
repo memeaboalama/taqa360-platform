@@ -233,7 +233,7 @@
                      <i class="ti-arrow-left arrow-start"></i> @lang('ecommerce::ecommerce.back_to_orders')
                  </a>
                  <h2 class="mt-2 fw-bold">@lang('ecommerce::ecommerce.order_details') <span class="text-primary num">{{ $order->code ?? $order->order_number ?? $order->id }}</span></h2>
-                 <span class="text-muted small" dir="ltr">{{ $order->created_at->format('d/m/Y - H:i') }}</span>
+                 <span class="text-muted small" dir="ltr">{{ $order->displayOrderDate('d/m/Y - H:i') }}</span>
             </div>
         </div>
 
@@ -262,6 +262,9 @@
                             </div>
                             <div class="product-info">
                                 <span class="product-name">{{ $item->item_name ?? $item->item->title ?? __('ecommerce::ecommerce.product_label') }}</span>
+                                    @if($order->displayStatus() === \App\Application\Marketplace\Enums\MerchantOrderStatuses::PREVIOUS && $item->item_id && $item->item)
+                                        <a class="d-block text-decoration-underline" href="{{ route('product.show', $item->item_id) }}#review-form">@lang('ecommerce::reviews.rate')</a>
+                                    @endif
                             </div>
                             <div class="product-qty">
                                 x {{ $item->qty }}
@@ -353,7 +356,7 @@
 
                     <div class="cancel-btn-wrapper">
                         @php
-                            $statusVal = $order->status instanceof \UnitEnum ? $order->status->value : $order->status;
+                            $statusVal = $order->displayStatus()?->value;
 
                             $forbiddenStatuses = [
                                 \App\Application\Marketplace\Enums\MerchantOrderStatuses::READY->value,
@@ -364,7 +367,7 @@
                                 \App\Application\Marketplace\Enums\MerchantOrderStatuses::CURRENT->value
                             ];
 
-                            $isCancellable = !in_array($statusVal, $forbiddenStatuses);
+                            $isCancellable = $order->displayStatus() !== null && !in_array($statusVal, $forbiddenStatuses);
                         @endphp
 
                         @if($isCancellable)
@@ -397,7 +400,11 @@
                                      {{ $reason }}
                                  </div>
                              @endif
-                        @else
+                        @elseif(in_array($statusVal, [
+                            \App\Application\Marketplace\Enums\MerchantOrderStatuses::CURRENT->value,
+                            \App\Application\Marketplace\Enums\MerchantOrderStatuses::READY->value,
+                            \App\Application\Marketplace\Enums\MerchantOrderStatuses::ON_WAY->value,
+                        ], true))
                             <button class="btn-cancel-disabled" disabled title="@lang('ecommerce::ecommerce.job_is_in_progress')">
                                 <i class="ti-lock"></i> @lang('ecommerce::ecommerce.cancel_order')
                             </button>
@@ -449,7 +456,7 @@
 
                         <div class="summary-row total">
                             <span>@lang('ecommerce::ecommerce.grand_total')</span>
-                            <span>{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->total_after_vat ?: $order->total) }}</span>
+                            <span>{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->total_after_vat ?? $order->total_after_discount ?? $order->merchantGross) }}</span>
                         </div>
                     </div>
 

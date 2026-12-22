@@ -58,7 +58,7 @@
                                 <div class="col-xl-6">
                                     <label for="dateOfBirth" class="form-label text-black">@lang('admin::home.Date Of Birth')</label>
                                     <input type="date" class="form-control" id="dateOfBirth"
-                                           wire:model.defer="dateOfBirth">
+                                           max="{{ \App\Rules\DriverBirthDate::latest() }}" wire:model.defer="dateOfBirth">
                                     @error('dateOfBirth') <span
                                         class="text-danger  d-block">{{ $message }}</span> @enderror
                                 </div>

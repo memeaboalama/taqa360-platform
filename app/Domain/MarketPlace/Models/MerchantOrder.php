@@ -6,7 +6,8 @@ use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Application\Marketplace\Enums\MerchantOrderMarks;
 use App\Application\Marketplace\Enums\MerchantOrderHistoryStatuses;
 use App\Domain\AppBase\Models\CashBack;
-use App\Domain\AppBase\Models\GeneralSetting;
+use App\Domain\MarketPlace\Services\GatewayFees;
+use App\Domain\MarketPlace\Services\MerchantCommission;
 use App\Domain\AppBase\Models\Promocode;
 use App\Domain\User\Models\User;
 use App\Domain\User\Models\UserAddress;
@@ -127,6 +128,12 @@ class MerchantOrder extends Model
         return $this->hasOne(OrderSettlement::class, 'order_id')->latestOfMany();
     }
 
+    public function pendingReturn(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(DriverCollectionFailureReport::class, 'order_id')
+            ->whereIn('status', DriverCollectionFailureReport::RETURN_BLOCKING_STATUSES);
+    }
+
     public function collectionFailureReports(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(DriverCollectionFailureReport::class, 'order_id')->latest('id');
@@ -170,27 +177,44 @@ class MerchantOrder extends Model
         return $this->hasMany(MerchantOrderItem::class, 'order_id');
     }
 
-    public function getStatusLabelAttribute()
+    public function displayStatus(): ?MerchantOrderStatuses
     {
-        return $this->status instanceof MerchantOrderStatuses ? $this->status->trans() : $this->status;
+        return MerchantOrderStatuses::tryFrom((string) ($this->attributes['status'] ?? ''));
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return $this->displayStatus()?->trans() ?? __('marketplace::home.unknown_order_status');
+    }
+
+    public function displayOrderDate(string $format): string
+    {
+        $raw = $this->attributes['created_at'] ?? null;
+        if (blank($raw) || str_starts_with((string) $raw, '0000-00-00')) {
+            return '—';
+        }
+
+        try {
+            return $this->asDateTime($raw)->format($format);
+        } catch (\InvalidArgumentException $exception) {
+            return '—';
+        }
     }
 
     public function getOperationalStatusLabelAttribute(): string
     {
-        if ($this->status === MerchantOrderStatuses::UPCOMING && (string) $this->service_type_id !== '2') {
+        if ($this->displayStatus() === MerchantOrderStatuses::UPCOMING && (string) $this->service_type_id !== '2') {
             return $this->driver_id
-                ? __('lang.order_status.assigned_driver_awaiting_acceptance')
-                : __('lang.order_status.awaiting_driver');
+                ? __('marketplace::home.assigned_driver_awaiting_acceptance')
+                : __('marketplace::home.awaiting_driver');
         }
 
-        return $this->status instanceof MerchantOrderStatuses
-            ? $this->status->trans()
-            : (string) $this->status;
+        return $this->status_label;
     }
 
     public function getStatusColorAttribute()
     {
-        return $this->status instanceof MerchantOrderStatuses ? $this->status->color() : 'secondary';
+        return $this->displayStatus()?->color() ?? 'bg-secondary';
     }
 
     public function orderDiscounts(): \Illuminate\Database\Eloquent\Relations\BelongsTo
@@ -374,17 +398,26 @@ class MerchantOrder extends Model
     protected function paymentLabel(): Attribute
     {
         return new Attribute(
-            get: fn() => self::resolvePaymentLabel($this->payment_status, $this->payment_method)
+            get: function () {
+                $status = $this->payment_status;
+                if ($this->displayStatus() === MerchantOrderStatuses::CANCELLED
+                    && in_array($status, ['pending', 'unpaid'], true)) {
+                    return __('ecommerce::ecommerce.checkout_confirmation_state_cancelled');
+                }
+
+                return self::resolvePaymentLabel($status, $this->payment_method);
+            }
         );
     }
 
     protected function paymentColor(): Attribute
     {
         return new Attribute(
-            get: fn() => match($this->payment_status) {
+            get: fn() => match($status = $this->payment_status) {
                 'paid' => 'bg-success',
-                'unpaid', 'failed' => 'bg-danger',
-                'pending' => 'bg-warning',
+                'unpaid', 'pending' => $this->displayStatus() === MerchantOrderStatuses::CANCELLED
+                    ? 'bg-secondary' : ($status === 'pending' ? 'bg-warning' : 'bg-danger'),
+                'failed' => 'bg-danger',
                 default => 'bg-secondary',
             }
         );
@@ -461,20 +494,22 @@ class MerchantOrder extends Model
         // return $this->payment()->firstWhere('status', 'paid');
     }
 
+    protected function merchantFundedDiscount(): Attribute
+    {
+        return Attribute::get(function (): float {
+            // The promocode column stores text and shadows the relationship.
+            $promo = $this->promocode_id ? $this->getRelationValue('promocode') : null;
+
+            return $promo?->merchant_id && (int) $promo->merchant_id === (int) $this->merchant_id
+                ? (float) $this->discount : 0.0;
+        });
+    }
+
     protected function commissionFromSub(): Attribute
     {
-        $discount = 0;
-        if ($this->promocode_id) {
-            $payment_commission = $this->paymentCommissionFromSub();
-            $promo = Promocode::with([])->select(['*'])->where(['id' => $this->promocode_id])->first();
-            // $discount = $this->promocode?->hasMerchant() ? $this->discount : 0;
-            if ($promo && $promo->merchant_id && $promo->merchant_id == $this->merchant_id)
-                $discount = $this->discount;
-        }
-
-        return new Attribute(
-            get: fn() => round(($this->commission_rate * ($this->subtotal - $discount)) / 100, 2)
-        );
+        return Attribute::get(fn () => MerchantCommission::amount(
+            $this->reportSubtotal, $this->merchantFundedDiscount, (float) $this->commission_rate
+        ));
     }
 
     protected function driverCommission(): Attribute
@@ -520,67 +555,85 @@ class MerchantOrder extends Model
             get: fn() => number_format($refundpaymentWithStore, 2)
         );
     }
+    protected function merchantReportDue(): Attribute
+    {
+        return Attribute::get(function (): ?float {
+            if ($this->displayStatus() === null) {
+                return null;
+            }
+            if (in_array($this->displayStatus(), [MerchantOrderStatuses::CANCELLED, MerchantOrderStatuses::EXPIRED], true)) {
+                return 0.0;
+            }
+
+            $ledger = app(OrderPaymentLedger::class)->forOrder($this);
+            if ($ledger['remaining'] > 0 || $ledger['collected'] <= $ledger['refunded']) {
+                return 0.0;
+            }
+
+            return $this->dueToMerchantFromSub;
+        })->shouldCache();
+    }
+
+    public static function reportAmount(?float $amount): string
+    {
+        return $amount === null ? __('marketplace::home.merchant_due_undefined') : number_format($amount, 2);
+    }
+
+    public static function reportTotal($orders, string $field): string
+    {
+        $total = 0;
+        foreach ($orders as $order) {
+            if ($order->{$field} === null) {
+                return self::reportAmount(null);
+            }
+            $total += $order->{$field};
+        }
+
+        return self::reportAmount($total);
+    }
+
+    protected function reportSubtotal(): Attribute
+    {
+        return Attribute::get(fn () => (float) ($this->attributes['subtotal'] ?? $this->subtotal));
+    }
+
+    protected function merchantGross(): Attribute
+    {
+        return Attribute::get(fn () => round($this->reportSubtotal + (float) $this->vat, 2));
+    }
+
     protected function dueToMerchantFromSub(): Attribute
     {
-        $payment_commission = 0;
-        // $discount = $this->promocode?->hasMerchant() ? $this->discount : 0;
-        // $discount = 0;
-        if ($this?->refPayment) {
-            $payment_commission = $this->paymentCommissionFromSub();
-        }
-        // $discount = $this->promocode?->hasMerchant() ? $this->discount : 0;
-        $discount = 0;
-        if ($this->promocode_id) {
-            $payment_commission = $this->paymentCommissionFromSub();
-            $promo = Promocode::with([])->select(['*'])->where(['id' => $this->promocode_id])->first();
-            // $discount = $this->promocode?->hasMerchant() ? $this->discount : 0;
-            if ($promo && $promo->merchant_id && $promo->merchant_id == $this->merchant_id)
-                $discount = $this->discount;
-        }
-
-        $refundpaymentWithStore = 0;
-        if ($this->refundpayment) {
-            $refundpaymentWithStore = RefundPayment::where('order_id', $this->id)
-                ->where('calculated_on', 'store')
-                ->where(function ($query) {
-                    $query->where('status', 'executed')
-                        ->orWhereNull('status');
-                })
-                ->sum('amount');
-        }
-        return new Attribute(
-            get: fn() => round($this->subtotal - $discount - $this->commissionFromSub - $payment_commission - $refundpaymentWithStore, 2)
-        );
+        return Attribute::get(fn () => $this->reportPaymentCommission === null ? null : round(
+            $this->merchantGross - $this->merchantFundedDiscount - $this->commissionFromSub
+            - $this->reportPaymentCommission - $this->reportStoreRefund, 2
+        ));
     }
+
+    protected function reportStoreRefund(): Attribute
+    {
+        return Attribute::get(fn (): float => (float) RefundPayment::where('order_id', $this->id)
+            ->where('calculated_on', 'store')
+            ->where(function ($query) {
+                $query->where('status', 'executed')->orWhereNull('status');
+            })
+            ->sum('amount'))->shouldCache();
+    }
+
+    protected function reportPaymentCommission(): Attribute
+    {
+        return Attribute::get(fn () => GatewayFees::forOrder($this))->shouldCache();
+    }
+
     protected function PaymentCommission(): Attribute
     {
-        $payment_commission = 0;
-        // $discount = $this->promocode?->hasMerchant() ? $this->discount : 0;
-        // $discount = 0;
-        if ($this?->refPayment) {
-            $payment_commission = $this->paymentCommissionFromSub();
-        }
-        return new Attribute(
-            get: fn() => number_format($payment_commission, 2)
-        );
+        return Attribute::get(fn () => $this->reportPaymentCommission === null
+            ? __('marketplace::home.merchant_due_undefined') : number_format($this->reportPaymentCommission, 2));
     }
 
-    public function paymentCommissionFromSub()
+    public function paymentCommissionFromSub(): ?float
     {
-
-        $maymentMethod = $this?->refPayment?->source_company ?? null;
-        $paidAmount = ((float)($this?->refPayment?->amount ?? 0)) / 100;
-        $paymets_commission = GeneralSetting::select(
-            'visa_commission AS visa',
-            'master_commission AS master',
-            'mada_commission AS mada',
-            'apple_commission AS applepay',
-            'stc_commission AS stcpay'
-        )->first();
-
-        $commission = $paymets_commission[$maymentMethod] ?? 0;
-        $commission_noVat = 1 + (($commission * $paidAmount) / 100);
-        return round((($commission_noVat * 15) / 100) + $commission_noVat, 2);
+        return $this->reportPaymentCommission;
     }
 
     protected function dueToDriver(): Attribute

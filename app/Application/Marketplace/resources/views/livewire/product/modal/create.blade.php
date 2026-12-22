@@ -64,11 +64,11 @@
                                                         <!-- Product Title -->
                                                         @foreach(LaravelLocalization::getSupportedLocales() as $localeCode => $properties)
                                                         @php($otherLocale = $localeCode === 'ar' ? 'en' : 'ar')
-                                                        <div class="{{ $localeCode === 'ar' ? 'col-xl-6' : 'col-xl-5' }}">
+                                                        <div wire:key="create-product-title-{{$localeCode}}" class="{{ $localeCode === 'ar' ? 'col-xl-6' : 'col-xl-5' }}">
                                                             <label for="title-{{$localeCode}}" class="form-label text-black">
                                                                 {{ __('admin::main.fields.title') }} {{$properties['native']}} <span class="text-danger">*</span>
                                                                 <button type="button" class="p-0 border-0 bg-transparent text-primary align-middle ms-1" id="translate-title-{{$localeCode}}"
-                                                                    onclick="translateLocalizedField('title-{{$localeCode}}','title-{{$otherLocale}}','{{$localeCode}}','{{$otherLocale}}',true)"
+                                                                    onclick="translateCreateProductField('title-{{$localeCode}}','title-{{$otherLocale}}','{{$localeCode}}','{{$otherLocale}}',true)"
                                                                     title="{{ __('admin::main.actions.translate') }}"
                                                                     style="cursor: pointer;">
                                                                     <i class="ri-refresh-line"></i>
@@ -78,7 +78,7 @@
                                                                 id="title-{{$localeCode}}"
                                                                 placeholder="{{ __('admin::main.fields.title') }}"
                                                                 wire:model.defer="title.{{$localeCode}}"
-                                                                onblur="translateLocalizedField('title-{{$localeCode}}','title-{{$otherLocale}}','{{$localeCode}}','{{$otherLocale}}',false)">
+                                                                onblur="translateCreateProductField('title-{{$localeCode}}','title-{{$otherLocale}}','{{$localeCode}}','{{$otherLocale}}',false)">
                                                             @error('title.' . $localeCode)
                                                             <span class="text-danger d-block mt-2">{{ $message }}</span>
                                                             @enderror
@@ -101,11 +101,11 @@
                                                         <!-- Product Description -->
                                                         @foreach(LaravelLocalization::getSupportedLocales() as $localeCode => $properties)
                                                         @php($otherLocale = $localeCode === 'ar' ? 'en' : 'ar')
-                                                        <div class="col-xl-6">
+                                                        <div wire:key="create-product-description-{{$localeCode}}" class="col-xl-6">
                                                             <label for="description-{{$localeCode}}" class="form-label text-black">
                                                                 {{ __('admin::main.fields.description') }} {{$properties['native']}} <span class="text-danger">*</span>
                                                                 <button type="button" class="p-0 border-0 bg-transparent text-primary align-middle ms-1" id="translate-description-{{$localeCode}}"
-                                                                    onclick="translateLocalizedField('description-{{$localeCode}}','description-{{$otherLocale}}','{{$localeCode}}','{{$otherLocale}}',true)"
+                                                                    onclick="translateCreateProductField('description-{{$localeCode}}','description-{{$otherLocale}}','{{$localeCode}}','{{$otherLocale}}',true)"
                                                                     title="{{ __('admin::main.actions.translate') }}"
                                                                     style="cursor: pointer;">
                                                                     <i class="ri-refresh-line"></i>
@@ -116,7 +116,7 @@
                                                                 placeholder="{{ __('admin::main.fields.description') }}"
                                                                 wire:model.defer="description.{{$localeCode}}"
                                                                 rows="3"
-                                                                onblur="translateLocalizedField('description-{{$localeCode}}','description-{{$otherLocale}}','{{$localeCode}}','{{$otherLocale}}',false)"></textarea>
+                                                                onblur="translateCreateProductField('description-{{$localeCode}}','description-{{$otherLocale}}','{{$localeCode}}','{{$otherLocale}}',false)"></textarea>
                                                             @error('description.' . $localeCode)
                                                             <span class="text-danger d-block mt-2">{{ $message }}</span>
                                                             @enderror
@@ -181,7 +181,7 @@
                                                          </div>
 
                                                         @if($main_category_id)
-                                                            <div class="col-md-4">
+                                                            <div wire:key="create-product-brand_id" class="col-md-4">
                                                                 <label for="brand_id" class="form-label text-black">
                                                                     {{ __('admin::main.fields.brand') }}
                                                                 </label>
@@ -268,7 +268,7 @@
                                                         @endif
 
                                                         <!-- Price and Details -->
-                                                        <div class="col-xl-6">
+                                                        <div wire:key="create-product-default_price" class="col-xl-6">
                                                             <label for="default_price" class="form-label text-black">
                                                                 {{ __('admin::main.fields.default_price') }} <span class="text-danger">*</span>
                                                             </label>
@@ -276,13 +276,13 @@
 min="0" step="0.01"
 id="default_price"
 placeholder="{{ __('admin::main.fields.default_price') }}"
-wire:model="default_price">
+wire:model.defer="default_price">
 @error('default_price')
 <span class="text-danger d-block mt-2">{{ $message }}</span>
 @enderror
 </div>
 
-<div class="col-xl-4">
+<div wire:key="create-product-stock" class="col-xl-4">
 <label for="stock" class="form-label text-black">
 {{ __('admin::main.fields.stock') }}
 </label>
@@ -326,15 +326,15 @@ wire:model.defer="stock">
                                                         </div> -->
 
                                                         <!-- Image Upload -->
-                                                        <div class="col-xl-6">
+                                                        <div wire:key="create-product-image" class="col-xl-6">
                                                             <label for="image" class="form-label text-black">
-                                                                {{ __('admin::main.fields.image') }}
+                                                                {{ __('admin::main.fields.image') }} <span class="text-danger">*</span>
                                                             </label>
                                                             <input type="file" class="form-control @error('image') is-invalid @enderror"
                                                                 id="image"
-                                                                wire:model.defer="image"
+                                                                wire:model="image"
                                                                 accept="image/jpeg,image/png,image/gif,image/svg+xml"
-                                                                required>
+                                                                aria-required="true">
                                                             <small class="text-muted d-block mt-2">@lang('marketplace::products.images_hint')</small>
                                                             @error('image')
                                                             <span class="text-danger d-block mt-2">{{ $message }}</span>
@@ -448,7 +448,7 @@ wire:model.defer="stock">
                                                 <table class="table">
                                                     <thead>
                                                         <th>{{ __('admin::main.home.servicer type') }}</th>
-                                                        <th>{{ __('marketplace::home.service_price') }}</th>
+                                                        <th>{{ __('marketplace::home.service_price') }} <span class="text-danger">*</span></th>
                                                         <th>{{ __('admin::main.home.status') }}</th>
                                                     </thead>
                                                     <tbody>
@@ -500,7 +500,7 @@ wire:model.defer="stock">
 </div>
 
 <script>
-    function translateLocalizedField(sourceId, targetId, from, to, force) {
+    function translateCreateProductField(sourceId, targetId, from, to, force) {
         if (typeof window.__translationInProgress === 'undefined') {
             window.__translationInProgress = {};
         }
@@ -513,6 +513,7 @@ wire:model.defer="stock">
 
         if (!force && (targetEl.value || '').trim() !== '') return;
 
+        var initialTarget = targetEl.value;
         var key = sourceId;
         if (window.__translationInProgress[key]) return;
         window.__translationInProgress[key] = true;
@@ -532,7 +533,7 @@ wire:model.defer="stock">
             })
             .then(function(data) {
                 var translated = data && data.responseData && data.responseData.translatedText;
-                if (translated) {
+                if (translated && sourceEl.value.trim() === text && targetEl.value === initialTarget) {
                     targetEl.value = translated;
                     targetEl.dispatchEvent(new Event('input', {
                         bubbles: true

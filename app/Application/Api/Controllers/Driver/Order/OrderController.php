@@ -68,6 +68,10 @@ class OrderController extends Controller
                 $q->whereNull('driver_id')->whereIn('id', $temp_order);
                 //->where('status', MerchantOrderStatuses::UPCOMING->value)
             })
+            ->with(['orders_history' => fn ($history) => $history->whereIn('action', [
+                MerchantOrderHistoryStatuses::DRIVER_ACCEPT->value,
+                MerchantOrderHistoryStatuses::DRIVER_ASSIGNED_MANUALLY->value,
+            ])])
             ->orderBy('created_at', 'DESC')->get();
         // Log::channel('console')->error("driver : " . json_encode($temp_order) . "rejected ");
         // Log::channel('console')->error("driver : " . json_encode($order) . "rejected ");
@@ -78,7 +82,14 @@ class OrderController extends Controller
     public function show(DetailsOrderRequest $request): \Illuminate\Http\JsonResponse
     {
         $data = $request->validated();
-        return $this->responseData(["order" => new OrderResource(MerchantOrder::query()->find($data["order_id"]))]);
+        $driver = auth()->user();
+        abort_unless($driver instanceof Driver, 403);
+        $order = MerchantOrder::whereKey($data['order_id'])->where(function ($q) use ($driver) {
+            $q->where('driver_id', $driver->id)->orWhere(fn ($offer) => $offer->whereNull('driver_id')
+                ->whereHas('temp_orders', fn ($temp) => $temp->where('driver_id', $driver->id)->where('has_accept', false)));
+        })->firstOrFail();
+
+        return $this->responseData(['order' => new OrderResource($order)]);
     }
 
     public function reportDeliveryFailure(Request $request, CollectionFailureWorkflow $workflow): \Illuminate\Http\JsonResponse
@@ -227,89 +238,18 @@ class OrderController extends Controller
 
         // Log::info(auth()->id());
         $order = MerchantOrder::find($data["order_id"]);
-        // Log::info("Driver OrderController UpdateOrderRequest data");
-        // Log::info($data);
-        // Log::info("Driver OrderController UpdateOrderRequest Order");
-        // Log::info($order);
-        if ($data["status"] == "accept" && !$order->driver_id) {
-            // $assigned = MerchantOrder::where('driver_id', auth()->id())->where('id', '<>', $data["order_id"])
-            //     ->whereIn('status',
-
-            //         [
-            //             MerchantOrderStatuses::UPCOMING->value,
-            //             MerchantOrderStatuses::ON_WAY->value,
-            //             MerchantOrderStatuses::CURRENT->value,
-            //             MerchantOrderStatuses::READY->value
-
-            //         ]
-            //     )->get();
-
-
-            // if ($assigned->isNotEmpty())
-            //     return $this->errorResponse('400', 'can not assign this order you have another one now');
-
-            if ($order->driver_id != $driver_auth_id && $order->driver_id != null)
-                return $this->errorResponse('400', 'can not assign this order is taken by another driver');
-        } else if ($data["status"] == "reject" && !$order->driver_id) {
-            Log::channel()->info("driver : " . json_encode($driver_auth_user) . "rejected ");
+        if (!$order || ($order->driver_id && (int) $order->driver_id !== (int) $driver_auth_id)) {
+            return $this->errorResponse('403', 'Order is no longer assigned to you');
+        }
+        if ($data['status'] === 'reject' && $order->driver_id) {
+            return $this->errorResponse('400', 'Order already assigned');
         }
 
-
-        if (($data["status"] == "accept" || $data["status"] == "reject") && $order->driver_id) {
-            return $this->errorResponse('400', 'can not assign this order already assigned');
-        }
-
-
-        if ($data["status"] == "accept" && $order->status == MerchantOrderStatuses::UPCOMING) {
-            $accepted = \Illuminate\Support\Facades\DB::transaction(function () use ($driver_auth_id, $driver_auth_user, $order) {
-                Driver::query()->whereKey($driver_auth_id)->lockForUpdate()->first();
-                $lockedOrder = MerchantOrder::query()->whereKey($order->id)->lockForUpdate()->first();
-                if (!$lockedOrder || $lockedOrder->driver_id || $lockedOrder->status != MerchantOrderStatuses::UPCOMING) {
-                    return false;
-                }
-
-                $hasActiveOrder = MerchantOrder::query()
-                    ->where('driver_id', $driver_auth_id)
-                    ->whereDoesntHave('collectionFailureReports', function ($reports) {
-                        $reports->whereIn('status', CollectionFailureWorkflow::OPEN_STATUSES);
-                    })
-                    ->whereIn('status', [
-                        MerchantOrderStatuses::UPCOMING->value,
-                        MerchantOrderStatuses::CURRENT->value,
-                        MerchantOrderStatuses::READY->value,
-                        MerchantOrderStatuses::ON_WAY->value,
-                        MerchantOrderStatuses::WILL_BE_LATE->value,
-                    ])
-                    ->exists();
-                if ($hasActiveOrder) {
-                    return false;
-                }
-
-                $lockedOrder->update([
-                    'driver_id' => $driver_auth_id,
-                    'status' => MerchantOrderStatuses::CURRENT->value,
-                    'commission_from_driver' => $driver_auth_user->taken_commission,
-                ]);
-                return true;
-            });
-
-            if (!$accepted) {
-                return $this->errorResponse('400', 'You already have an active order or this order is no longer available');
+        if ($data['status'] === 'accept') {
+            $order = app(\App\Domain\MarketPlace\Services\DriverAssignment::class)->accept($order->id, $driver_auth_user, true);
+            if (!$order) {
+                return $this->errorResponse('400', 'Order is no longer available');
             }
-            $order->refresh();
-            $driver_auth_user->notify(new OrderAssigned($order));
-            TempOrder::query()
-                ->where('driver_id', $driver_auth_id)
-                ->where('order_id', $data["order_id"])
-                ->where('has_accept', false)->update(['has_accept' => true]);
-
-            $reason = 'Driver accept';
-            $this->logOrderHistoryAction->handle(
-                $order->id,
-                MerchantOrderHistoryStatuses::DRIVER_ACCEPT->value,
-                $reason,
-                $driver_auth_user
-            );
             if ($order->elmOrder) {
                 $order->elmOrder->update(['elm_upload_status' => ElmOrderStatuses::DRIVER_ASSIGNED->value]);
             }
@@ -331,20 +271,10 @@ class OrderController extends Controller
             ) {
                 return $this->errorResponse('400', 'can not update this order not ready');
             } else if ($data["status"] == MerchantOrderStatuses::ON_WAY->value && $order->status == MerchantOrderStatuses::READY) {
-                $order->update(['status' => $data["status"]]);
-                TempOrder::query()
-                    ->where('driver_id', $driver_auth_id)
-                    ->where('order_id', $data["order_id"])
-                    ->where('has_accept', true)->update(['status' => $data["status"]]);
-
-
-                $reason = 'Driver on way';
-                $this->logOrderHistoryAction->handle(
-                    $order->id,
-                    MerchantOrderHistoryStatuses::DRIVER_ON_WAY->value,
-                    $reason,
-                    $driver_auth_user
-                );
+                if (!app(\App\Domain\MarketPlace\Services\DriverAssignment::class)->start($order->id, $driver_auth_user)) {
+                    return $this->errorResponse('400', 'Accept the assigned order before starting delivery');
+                }
+                $order->refresh();
                 dispatch_sync(new SendNotifyOrderToUser("طلب قيد التوصيل", "لقد تم الانتهاء من تجهيز طلبك من المتجر وجاري التوصيل", $order, $order->user));
             }
 

@@ -5,6 +5,17 @@
     <div class="row">
         <div class="col-xl-12">
             <div class="card custom-card">
+                @unless($invoiceIssuerConfigured)
+                    <div class="card-body">
+                        <div class="alert alert-warning mb-0" role="alert">
+                            <h5 class="alert-heading">{{ __('admin::home.invoice_issuer_setup_required_title') }}</h5>
+                            <p class="mb-2">{{ __('admin::home.invoice_issuer_setup_required') }}</p>
+                            <a class="btn btn-primary" href="{{ route('admin:settings.index') }}">
+                                {{ __('admin::home.open_invoice_issuer_settings') }}
+                            </a>
+                        </div>
+                    </div>
+                @else
                 <div class="row mb-0">
                     <livewire:admin::finance.reports.driver.invoice.components.filter/>
                 </div>
@@ -14,6 +25,7 @@
                         <livewire:admin::finance.reports.driver.invoice.table.all/>
                     </div>
                 </div>
+                @endunless
             </div>
         </div>
     </div>

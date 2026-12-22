@@ -3,6 +3,7 @@
 namespace Application\Admin\Controllers\Finance\Reports\Driver;
 
 use App\Domain\MarketPlace\Actions\Dashboard\Order\FetchSingleOrderAction;
+use App\Domain\AppBase\Models\GeneralSetting;
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use Mpdf\Config\ConfigVariables;
@@ -19,7 +20,13 @@ class InvoiceDeliveryController extends Controller
 {
     public function index()
     {
-        return view('admin::pages.finance.reports.driver.invoice.index');
+        $settings = GeneralSetting::query()->first();
+        $invoiceIssuerConfigured = filled($settings?->invoice_issuer_name)
+            && filled($settings?->invoice_issuer_address)
+            && filled($settings?->invoice_issuer_tax_number)
+            && preg_match('/^[0-9]{15}$/', (string) $settings->invoice_issuer_tax_number) === 1;
+
+        return view('admin::pages.finance.reports.driver.invoice.index', compact('invoiceIssuerConfigured'));
     }
 
     public function show($orderId, FetchSingleOrderAction $fetchSingleOrderAction)
@@ -29,15 +36,37 @@ class InvoiceDeliveryController extends Controller
         if ($order)
         {
             $date = Carbon::parse($order->created_at)->toIso8601String();
+            $settings = GeneralSetting::query()->first();
+            if (blank($settings?->invoice_issuer_name)
+                || blank($settings?->invoice_issuer_address)
+                || preg_match('/^[0-9]{15}$/', (string) $settings?->invoice_issuer_tax_number) !== 1) {
+                return redirect()->route('admin:finance.reports.drivers.invoice.delivery');
+            }
+            $logoPath = config('brand.brands.' . config('app.brand') . '.logo');
+            $logoFile = $logoPath ? public_path($logoPath) : null;
+            $invoiceIssuer = [
+                'name' => $settings->invoice_issuer_name,
+                'address' => $settings->invoice_issuer_address,
+                'tax_number' => $settings->invoice_issuer_tax_number,
+                'email' => config('invoice.issuer.email', $settings?->support_email),
+                'phone' => config('invoice.issuer.phone', $settings?->support_phone),
+                'logo' => $logoFile && is_file($logoFile) ? base64_encode(file_get_contents($logoFile)) : null,
+            ];
 
             $displayQRCode = GenerateQrCode::fromArray([
-                new Seller("شركة توصيل الخليجية للتجارة"),
-                new TaxNumber("310564268100003"),
+                new Seller($invoiceIssuer['name']),
+                new TaxNumber($invoiceIssuer['tax_number'] ?: ''),
                 new InvoiceDate($date),
                 new InvoiceTotalAmount($order?->delivery_fee),
                 new InvoiceTaxAmount($order->deliveryVat)
             ])->render();
-            $html = view('admin::pages.pdf.finance.reports.driver.invoice.index', compact('order', 'displayQRCode'))->render();
+            $html = view('admin::pages.pdf.finance.reports.driver.invoice.index', compact('order', 'displayQRCode', 'invoiceIssuer'))->render();
+            // Blade templates saved with a UTF-8 BOM cause mPDF to reject the
+            // otherwise valid document as malformed UTF-8.
+            $html = preg_replace('/^\xEF\xBB\xBF/', '', $html) ?? $html;
+            if (!mb_check_encoding($html, 'UTF-8')) {
+                $html = iconv('UTF-8', 'UTF-8//IGNORE', $html) ?: '';
+            }
 
             $defaultConfig = (new ConfigVariables())->getDefaults();
             $defaultFontConfig = (new FontVariables())->getDefaults();

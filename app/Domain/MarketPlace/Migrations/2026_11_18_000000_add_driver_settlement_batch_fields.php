@@ -9,8 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('order_settlements', function (Blueprint $table) {
-            $table->unsignedBigInteger('batch_id')->nullable()->index();
-            $table->date('supply_date')->nullable();
+            if (!Schema::hasColumn('order_settlements', 'batch_id')) {
+                $table->unsignedBigInteger('batch_id')->nullable()->index();
+            }
+            if (!Schema::hasColumn('order_settlements', 'supply_date')) {
+                $table->date('supply_date')->nullable();
+            }
         });
     }
 

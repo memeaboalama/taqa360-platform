@@ -34,6 +34,8 @@ class All extends DataTableComponent
 
     public function builder(): Builder
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['show_roles']), 403);
+        $this->merchantId = auth('merchant')->id() ?? auth('merchant_employee')->user()->merchant_id;
         return $this->roleRepository->getAsBuilder(cols:['id', 'name'], filters:['guard_name' => 'merchant_employee', 'team_id' => $this->merchantId]);
     }
 

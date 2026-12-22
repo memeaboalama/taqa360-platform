@@ -53,7 +53,7 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">@lang('admin::home.specification_name_en') <span class="text-danger">*</span></label>
-                        <input type="text" dir="ltr" class="form-control @error('nameEn') is-invalid @enderror" wire:model.defer="nameEn">
+                        <input type="text" dir="ltr" class="form-control @error('nameEn') is-invalid @enderror" wire:model="nameEn" autocomplete="off"
                         @error('nameEn')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-12">

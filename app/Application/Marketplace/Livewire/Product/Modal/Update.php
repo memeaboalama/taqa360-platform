@@ -19,6 +19,8 @@ use Livewire\WithFileUploads;
 
 class Update extends Component
 {
+    use \Application\Marketplace\Livewire\Concerns\AuthorizesMerchantProducts;
+
     use LivewireAlert, WithFileUploads;
 
     public $status = 'active';
@@ -71,6 +73,7 @@ class Update extends Component
 
     public function updateProduct($id, FetchSingleItemAction $action): void
     {
+        $this->merchantId = $this->productMerchantId('edit', $this->merchantId);
         $product = $action->handle($id, $this->merchantId);
 
         if ($product) {
@@ -436,6 +439,7 @@ class Update extends Component
 
     public function store(UpdateItemAction $action): void
     {
+        $this->merchantId = $this->productMerchantId('edit', $this->merchantId);
         $data = $this->validate(attributes: $this->nickNames());
 
         DB::beginTransaction();

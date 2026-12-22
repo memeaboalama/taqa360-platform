@@ -5,8 +5,6 @@ namespace Application\Marketplace\Livewire\Finance\Reports\Order\Components;
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\MarketPlace\Models\PaymentCorrectionRequest;
 use App\Domain\MarketPlace\Services\OrderPaymentLedger;
-use App\Domain\AppBase\Models\GeneralSetting;
-use App\Domain\AppBase\Models\RefundPayment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -21,6 +19,8 @@ class CollectionSettlement extends Component
     public $toDate = '';
     public $collectionStatus = '';
     public $settlementStatus = '';
+
+    private const PAGE = 'settlementPage';
 
     protected $paginationTheme = 'bootstrap';
 
@@ -39,13 +39,15 @@ class CollectionSettlement extends Component
             'settlementStatus' => ['nullable', 'in:not_submitted,pending_review,approved'],
         ]);
 
-        $this->resetPage();
+        $this->resetPage(self::PAGE);
     }
 
     public function clearFilters(): void
     {
-        $this->reset(['code', 'fromDate', 'toDate', 'collectionStatus', 'settlementStatus']);
-        $this->resetPage();
+        $this->reset('code', 'fromDate', 'toDate', 'collectionStatus', 'settlementStatus');
+        $this->resetValidation();
+        $this->dispatchBrowserEvent('merchant-report-code-cleared');
+        $this->resetPage(self::PAGE);
     }
 
     private function merchantId(): ?int
@@ -143,78 +145,20 @@ class CollectionSettlement extends Component
 
     private function merchantEntitlement(MerchantOrder $order): ?array
     {
-        if (empty($order->package_id)
-            || $order->commission_rate === null
-            || $order->commission_amount === null) {
-            return null;
-        }
-
-        $deductions = $this->merchantDeductions($order);
-        if ($deductions === null) {
+        $amount = $order->merchantReportDue;
+        if ($amount === null) {
             return null;
         }
 
         return [
-            'amount' => round(
-                (float) $order->subtotal
-                - $deductions['discount']
-                - $deductions['commission']
-                - $deductions['payment_fee']
-                - $deductions['refund'],
-                2
-            ),
-            'deductions' => $deductions,
+            'amount' => $amount,
+            'deductions' => [
+                'commission' => $order->commissionFromSub,
+                'discount' => $order->merchantFundedDiscount,
+                'payment_fee' => $order->reportPaymentCommission,
+                'refund' => $order->reportStoreRefund,
+            ],
         ];
-    }
-
-    private function merchantDeductions(MerchantOrder $order): ?array
-    {
-        $promo = $order->refPromocode;
-        $discount = $promo && (int) $promo->merchant_id === (int) $order->merchant_id
-            ? (float) $order->discount
-            : 0.0;
-        $paymentFee = $this->paymentFee($order);
-        if ($paymentFee === null) {
-            return null;
-        }
-        $storeRefunds = (float) RefundPayment::query()
-            ->where('order_id', $order->id)
-            ->where('calculated_on', 'store')
-            ->where(function (Builder $query): void {
-                $query->where('status', 'executed')->orWhereNull('status');
-            })
-            ->sum('amount');
-
-        return [
-            'commission' => (float) $order->commissionFromSub,
-            'discount' => $discount,
-            'payment_fee' => $paymentFee,
-            'refund' => $storeRefunds,
-        ];
-    }
-
-    private function paymentFee(MerchantOrder $order): ?float
-    {
-        $payment = $order->refPayment;
-        if (!$payment || MerchantOrder::isCashOnDeliveryMethod($order->payment_method)) {
-            return 0.0;
-        }
-
-        $field = match (strtolower(str_replace([' ', '_', '-'], '', (string) $payment->source_company))) {
-            'visa' => 'visa_commission',
-            'master', 'mastercard' => 'master_commission',
-            'mada' => 'mada_commission',
-            'applepay' => 'apple_commission',
-            'stcpay' => 'stc_commission',
-            default => null,
-        };
-        $setting = $field ? GeneralSetting::query()->first() : null;
-
-        if (!$field || !$setting || $setting->{$field} === null) {
-            return null;
-        }
-
-        return (float) $order->paymentCommissionFromSub();
     }
 
     private function reportRow(MerchantOrder $order, OrderPaymentLedger $ledger): array
@@ -282,8 +226,9 @@ class CollectionSettlement extends Component
 
     public function render(): \Illuminate\Contracts\View\View
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['settlements_financial reports']), 403);
         $ledger = app(OrderPaymentLedger::class);
-        $orders = $this->scopedQuery()->orderByDesc('id')->paginate(15);
+        $orders = $this->scopedQuery()->orderByDesc('id')->paginate(15, ['*'], self::PAGE);
         $orders->setCollection($orders->getCollection()->map(
             fn (MerchantOrder $order): array => $this->reportRow($order, $ledger)
         ));

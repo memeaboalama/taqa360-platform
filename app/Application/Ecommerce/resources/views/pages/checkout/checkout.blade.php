@@ -1033,7 +1033,7 @@
                         <section class="checkout-section">
                             <h2 class="section-heading">@lang('ecommerce::ecommerce.order_notes')</h2>
                             <div class="section-content">
-                                <textarea class="compact-input" name="note" rows="3" placeholder="@lang('ecommerce::ecommerce.order_notes_placeholder')"></textarea>
+                                <textarea class="compact-input" name="note" rows="3" placeholder="@lang('ecommerce::ecommerce.order_notes_placeholder')">{{ old('note') }}</textarea>
                             </div>
                         </section>
                     </div>

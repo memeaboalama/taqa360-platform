@@ -93,7 +93,7 @@
                         <select class="form-control" id="cashBack-filter" wire:model.defer="cashBack_id">
                             <option selected value="">-- {{ __('admin::home.Select') }} --</option>
                             @foreach($cashBack as $valueCashBack)
-                                <option value="{{ $valueCashBack->id }}">{{ $valueCashBack->name }}</option>
+                                <option value="{{ data_get($valueCashBack, 'id') }}">{{ data_get($valueCashBack, 'name') }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -152,7 +152,7 @@
                         <select class="form-control" id="status-filter" wire:model.defer="branch_id">
                             <option selected value="">-- {{ __('admin::home.Select') }} --</option>
                             @foreach($branches as $branch)
-                                <option value="{{ $branch->id }}">({{ $branch->merchant->company_name }}) - {{ $branch->title }}</option>
+                                <option value="{{ data_get($branch, 'id') }}">({{ data_get($branch, 'merchant.company_name') }}) - {{ data_get($branch, 'title') }}</option>
                             @endforeach
                         </select>
                     </div>

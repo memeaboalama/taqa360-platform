@@ -2,6 +2,7 @@
 
 namespace Application\Marketplace\Livewire\Cashback\Modal;
 
+use Application\Marketplace\Livewire\Concerns\ResolvesOfferMerchant;
 use App\Domain\AppBase\Actions\CashBack\StoreCashBackAction;
 use App\Domain\AppBase\Models\CashBack;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 class Create extends Component
 {
+    use ResolvesOfferMerchant;
+
     use LivewireAlert;
 
     public string $status = 'inactive';
@@ -28,9 +31,16 @@ class Create extends Component
     public $period=1;
 
     public function mount(){
-        // $this->merchant_id = resolve('_InitialMerchant');
-        $this->merchant_id = resolve('_InitialMerchant');
+        $this->merchant_id = $this->offerMerchantId();
     }
+    protected function messages(): array
+    {
+        return $this->type === 'percent' ? [
+            'discount_value.max' => __('marketplace::home.cashback_percentage_invalid'),
+            'discount_value.gt' => __('marketplace::home.cashback_percentage_invalid'),
+        ] : [];
+    }
+
     protected function rules(): array
     {
         return [
@@ -39,7 +49,9 @@ class Create extends Component
             'limit_per_user' => 'required',
             'min_order_value' => 'required',
             'max_discount' => 'required',
-            'discount_value' => 'required',
+            'discount_value' => $this->type === 'percent'
+                ? 'required|numeric|gt:0|max:100'
+                : 'required|numeric|gt:0',
             'period' => 'required',
             'type' => 'required|string|in:flat,percent',
             'expired_at' => 'required',
@@ -58,7 +70,9 @@ class Create extends Component
 
     public function store(StoreCashBackAction $storeCashbackAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['create_cashbacks']), 403);
         $data = $this->validate();
+        $data['merchant_id'] = $this->offerMerchantId();
         DB::beginTransaction();
         CashBack::create($data);
         $this->emit('refreshDatatable');

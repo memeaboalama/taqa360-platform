@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class DriverCollectionFailureReport extends Model
 {
+    public const OPEN_STATUSES = ['open', 'retry_requested', 'return_requested', 'driver_returned'];
+    public const RETURN_BLOCKING_STATUSES = ['return_requested', 'driver_returned'];
+    public const RETRY_ALLOWING_STATUSES = ['open', 'retry_requested'];
+
     protected $fillable = [
         'order_id',
         'driver_id',

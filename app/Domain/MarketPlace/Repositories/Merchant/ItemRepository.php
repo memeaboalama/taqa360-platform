@@ -168,7 +168,8 @@ public function countMenuItems(int $merchant_id): int
             'files'
         ];
 
-        $query = $this->filterMerchantItems($filters, $merchant_id, $with);
+        $query = $this->filterMerchantItems($filters, $merchant_id, $with)
+            ->withReviewSummary();
         $query = $this->applySorting($query, $filters['sort_by'] ?? 'latest');
 
         if (isset($filters['paginated']) && $filters['paginated']) {

@@ -34,7 +34,7 @@
                                                 id="edit_{{ $key }}{{ $permission['id'] }}">
                                             @if(LaravelLocalization::getCurrentLocale() == 'en')
                                                 <label class="form-check-label" style="cursor: pointer" for="edit_{{ $key }}{{ $permission['id'] }}">
-                                                    {{  ucfirst(explode('_', trim($permission['name']))[0]) }}
+                                                    {{  ucfirst(explode('_', trim($permission['display_name'] ?? $permission['name']))[0]) }}
                                                 </label>
                                             @elseif(LaravelLocalization::getCurrentLocale() == 'ar')
                                                 <label class="form-check-label" style="cursor: pointer" for="edit_{{ $key }}{{ $permission['id'] }}">

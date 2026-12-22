@@ -109,7 +109,7 @@ class All extends DataTableComponent
                     echo number_format($value, 2) . ' SAR';
                 })
                 ->footer(function($rows) {
-                    return __('admin::home.totalOrder') .' : '. $rows->sum('total_after_vat');
+                    return __('admin::home.totalOrder') .' : '. number_format($rows->sum('total_after_vat'), 2);
                 })
                 ->searchable(),
 
@@ -119,7 +119,7 @@ class All extends DataTableComponent
                     echo number_format($value, 2) . ' SAR';
                 })
                 ->footer(function($rows) {
-                    return __('admin::home.totalOrder') .' : '. $rows->sum('delivery_fee');
+                    return __('admin::home.totalOrder') .' : '. number_format($rows->sum('delivery_fee'), 2);
                 })
                 ->searchable(),
 
@@ -134,7 +134,7 @@ class All extends DataTableComponent
                 })
 
                 ->footer(function($rows) {
-                    return __('admin::home.totalOrder') .' : '. number_format($rows->sum(function($row) {return $row->driverCommission;}));
+                    return __('admin::home.totalOrder') .' : '. number_format($rows->sum(function($row) {return $row->driverCommission;}), 2);
                 })
                 ->searchable(),
 
@@ -146,7 +146,7 @@ class All extends DataTableComponent
                 })
 
                 ->footer(function($rows) {
-                    return __('admin::home.totalOrder') .' : '. number_format($rows->sum(function($row) {return $row->dueToDriver;}));
+                    return __('admin::home.totalOrder') .' : '. number_format($rows->sum(function($row) {return $row->dueToDriver;}), 2);
                 })
                 ->searchable(),
 

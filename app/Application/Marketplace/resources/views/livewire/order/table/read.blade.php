@@ -3,7 +3,6 @@
         ? $order->status
         : \App\Application\Marketplace\Enums\MerchantOrderStatuses::tryFrom((string) $order->status);
     $statusVal = $statusEnum?->value ?? (string) $order->status;
-    $statusLabel = $statusEnum?->trans() ?? __('lang.order_status.' . $statusVal);
     $statusBadge = match ($statusVal) {
         'completed', 'confirmed' => 'od-badge-green',
         'ready', 'on-way' => 'od-badge-blue',
@@ -21,17 +20,14 @@
     $paymentLabel = $paymentLedger['payment_label'] ?? $paymentStatus;
     $serviceName = $order->type_service?->name;
     $requiresDriver = $serviceName !== 'without_delivery' && (string) $order->service_type_id !== '2';
-    $operationalStatusLabel = $statusVal === 'confirmed' && $requiresDriver
-        ? ($order->driver_id
-            ? __('lang.order_status.assigned_driver_awaiting_acceptance')
-            : __('lang.order_status.awaiting_driver'))
-        : $order->operational_status_label;
+    $operationalStatusLabel = $requiresDriver ? $order->operational_status_label : $statusEnum?->trans();
+    $statusLabel = $operationalStatusLabel ?: '—';
     if ($order->driver) {
-        $driverAssignmentLabel = $statusVal === 'confirmed'
-            ? $operationalStatusLabel
-            : 'تم تعيين السائق';
+        $awaitingAcceptance = in_array($statusVal, ['confirmed','started-work','ready'], true)
+            && !$order->isAcceptedByDriver((int) $order->driver_id);
+        $driverAssignmentLabel = $awaitingAcceptance ? 'بانتظار قبول السائق' : 'تم تعيين السائق';
         $driverUnassignedMessage = 'تم ربط الطلب بالسائق ' . $order->driver->name . '.';
-        $driverAssignmentBadge = 'od-badge-green';
+        $driverAssignmentBadge = $awaitingAcceptance ? 'od-badge-blue' : 'od-badge-green';
     } elseif (!$requiresDriver) {
         $driverAssignmentLabel = 'لا يلزم تعيين سائق';
         $driverUnassignedMessage = 'هذا الطلب مخصص للاستلام من المتجر.';
@@ -228,6 +224,17 @@
         'returned', 'rejected' => 'od-badge-red',
         default => 'od-badge-gray',
     };
+    $collectionClosed = $isCashOnDelivery && in_array($statusVal, ['cancelled', 'expired'], true);
+    $remainingToCollect = $collectionClosed ? 0 : ($paymentLedger['remaining'] ?? $dueAmount);
+    if ($collectionClosed) {
+        $collectionStatusLabel = 'التحصيل غير مطلوب';
+        $collectionStatusBadge = 'od-badge-gray';
+        if (($paymentLedger['collected'] ?? 0) <= 0) {
+            $paymentLabel = $collectionStatusLabel;
+            $paymentBadge = $collectionStatusBadge;
+            $remittanceLabel = 'لا يوجد مبلغ للتوريد';
+        }
+    }
     $paymentMovements = $paymentLedger['movements'] ?? [];
     $paymentMovementCount = count($paymentMovements);
 @endphp
@@ -242,7 +249,7 @@
                 <span class="od-badge {{ $paymentBadge }}">{{ $paymentLabel }}</span>
             </div>
             <p class="od-subtitle">
-                <span>رقم الطلب: {{ $order->id }}</span>
+                <span>المعرّف الداخلي: {{ $order->id }}</span>
                 <span class="mx-1">·</span>
                 <span>تاريخ الإنشاء: {{ $order->created_at?->format('Y-m-d H:i') ?: '—' }}</span>
                 @if($order->merchant_name)
@@ -294,14 +301,14 @@
             </div>
         </div>
         <div class="od-page-actions no-print">
-            @if(in_array($statusVal, ['pending', 'started-work', 'confirmed']))
+            @if((($adminContext ?? false) ? \Illuminate\Support\Facades\Blade::check('AdminHasRole', ['cancel_order operations']) : \Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['cancel_orders'])) && in_array($statusVal, ['pending', 'started-work', 'confirmed', 'ready', 'on-way', 'will-be-late']))
                 <button wire:click="$emit('cancelOrder', {{ $order->id }})" class="od-btn od-btn-danger">
                     <i class="ri-close-circle-line"></i>
                     <span>إلغاء الطلب</span>
                 </button>
             @endif
 
-            @if(!($adminContext ?? false) && $statusVal === 'pending')
+            @if((($adminContext ?? false) ? \Illuminate\Support\Facades\Blade::check('AdminHasRole', ['change status_order operations']) : \Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['accept_orders'])) && $statusVal === 'pending')
                 <button wire:click="acceptOrder" class="od-btn od-btn-primary"
                         wire:loading.attr="disabled" wire:target="acceptOrder">
                     <span wire:loading.class="d-none" wire:target="acceptOrder">
@@ -318,7 +325,7 @@
                     <i class="ri-time-line me-1"></i>
                     {{ $operationalStatusLabel }}
                 </span>
-            @elseif(!($adminContext ?? false) && $statusVal === 'confirmed' && !$requiresDriver)
+            @elseif((($adminContext ?? false) ? \Illuminate\Support\Facades\Blade::check('AdminHasRole', ['change status_order operations']) : \Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['prepare_orders'])) && $statusVal === 'confirmed' && !$requiresDriver)
                 <button wire:click="startOrder" class="od-btn od-btn-primary"
                         wire:loading.attr="disabled" wire:target="startOrder">
                     <span wire:loading.class="d-none" wire:target="startOrder">
@@ -330,7 +337,7 @@
                         <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
                     </span>
                 </button>
-            @elseif(!($adminContext ?? false) && $statusVal === 'started-work' && ($order->driver || !$requiresDriver))
+            @elseif((($adminContext ?? false) ? \Illuminate\Support\Facades\Blade::check('AdminHasRole', ['change status_order operations']) : \Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['prepare_orders'])) && $statusVal === 'started-work' && ($order->driver || !$requiresDriver))
                 <button wire:click="markAsReady" class="od-btn od-btn-primary"
                         wire:loading.attr="disabled" wire:target="markAsReady">
                     <span wire:loading.class="d-none" wire:target="markAsReady">
@@ -529,7 +536,7 @@
                         </div>
                         <div class="is-balance">
                             <span>المتبقي للتحصيل</span>
-                            <strong>{{ number_format((float) ($paymentLedger['remaining'] ?? $dueAmount), 2) }} ر.س</strong>
+                            <strong>{{ number_format((float) $remainingToCollect, 2) }} ر.س</strong>
                         </div>
                         <div>
                             <span>المسترد</span>
@@ -539,13 +546,14 @@
 
                     <div class="od-payment-meta">
                         <span><i class="ri-time-line"></i> آخر تحصيل</span>
-                        <strong>{{ $paymentLedger['collection_date'] ?: 'لم يسجل تحصيل بعد' }}</strong>
+                        <strong>{{ $paymentLedger['collection_date'] ?: ($collectionClosed ? 'لا يوجد تحصيل' : 'لم يسجل تحصيل بعد') }}</strong>
                     </div>
                     <div class="od-payment-meta">
                         <span><i class="ri-shield-check-line"></i> التوريد للإدارة</span>
                         <span class="od-badge {{ $remittanceBadge }}">{{ $remittanceLabel }}</span>
                     </div>
 
+                    @if(!$collectionClosed || ($paymentLedger['collected'] ?? 0) > 0)
                     <div class="od-payment-actions">
                         @if((float) ($paymentLedger['collected'] ?? 0) > 0)
                             <a class="od-btn" href="#payment-movements">
@@ -557,10 +565,15 @@
                             </button>
                         @endif
                     </div>
+                    @endif
                     <p class="od-helper">
+                        @if($collectionClosed)
+                            لا يلزم تحصيل أي مبلغ إضافي. تظهر قيمة الطلب الأصلية للتوثيق فقط.
+                        @else
                         {{ $isCashOnDelivery
                             ? 'يسجل السائق استلام النقد من لوحته؛ وتظهر هنا حركة التحصيل والمبلغ ووقت التسجيل.'
                             : 'تُعرض هنا حركات الدفع الإلكتروني والتحصيل المسجلة لهذا الطلب.' }}
+                        @endif
                     </p>
                 </div>
 
@@ -623,7 +636,7 @@
                     <div class="od-payment-empty">
                         <i class="ri-wallet-3-line"></i>
                         <span>لا توجد حركات دفع أو تحصيل مسجلة.</span>
-                        @if($isCashOnDelivery)
+                        @if($isCashOnDelivery && !$collectionClosed)
                             <span>تظهر الحركات بعد تسجيل التحصيل من السائق.</span>
                         @endif
                     </div>
@@ -687,7 +700,7 @@
                                 @endforeach
                             </div>
                         @endif
-                        @if(($canConfirmReturnedOrder ?? false) && $collectionFailureReport->status === 'driver_returned')
+                        @if(($canConfirmReturnedOrder ?? false) && \Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['receive returns_orders']) && $collectionFailureReport->status === 'driver_returned')
                             <div class="alert alert-warning mt-3 mb-0">
                                 <div class="fw-semibold">@lang('admin::home.return_receipt_confirmation_required')</div>
                                 <p class="mb-2">@lang('admin::home.return_receipt_confirmation_help')</p>
@@ -770,7 +783,7 @@
                         <div class="od-history-item {{ !$loop->last ? 'mb-3' : '' }}">
                             <span class="od-history-dot"><i class="ri-check-line"></i></span>
                             <span>
-                                <span class="od-history-title">{{ $historyLabel($event->action) }}</span>
+                                <span class="od-history-title">{{ $event->action === 'driver-assign-manually' && str_starts_with((string) $event->reason, 'تغيير السائق') ? 'تم تغيير السائق' : $historyLabel($event->action) }}</span>
                                 <span class="od-history-meta">{{ $event->created_at?->format('Y-m-d H:i') ?: '—' }}</span>
                                 @if($event->reason)
                                     <span class="od-history-reason">{{ $event->reason }}</span>
@@ -795,6 +808,7 @@
                         @else
                             <div class="od-empty">لا توجد ملاحظات إدارية محفوظة لهذا الطلب.</div>
                         @endif
+                        @AdminHasRole(['edit_order operations'])
                         <form class="od-note-editor" wire:submit.prevent="saveAdminNote">
                             <textarea class="form-control" wire:model.defer="adminNoteDraft"
                                       maxlength="1500" rows="3"
@@ -814,6 +828,7 @@
                                 </span>
                             </button>
                         </form>
+                        @endAdminHasRole
                         <p class="od-helper">تظهر هذه الملاحظة لفريق الإدارة فقط.</p>
                     </div>
                 </section>
@@ -858,7 +873,7 @@
                         </div>
                     @endif
                     <div class="od-amount-row od-amount-total">
-                        <span>الإجمالي المستحق</span>
+                        <span>{{ $collectionClosed ? 'قيمة الطلب الأصلية' : 'الإجمالي المستحق' }}</span>
                         <span class="od-total-value">{{ number_format($dueAmount, 2) }} ر.س</span>
                     </div>
                     <p class="od-tax-caption">الإجمالي حسب قيمة الطلب المحفوظة.</p>
@@ -944,9 +959,12 @@
                                 <a class="od-link" href="tel:{{ $order->driver->phone }}" dir="ltr">{{ $order->driver->phone }}</a>
                             </div>
                         @endif
+                        @if($canReplaceDriver ?? false)
+                            @include('admin::livewire.order.table.driver-change')
+                        @endif
                     @else
                         <div class="od-empty">{{ $driverUnassignedMessage }}</div>
-                        @if(($adminContext ?? false) && $requiresDriver && in_array($statusVal, ['confirmed', 'ready'], true))
+                        @if(($adminContext ?? false) && \Illuminate\Support\Facades\Blade::check('AdminHasRole', ['assign_order operations']) && $requiresDriver && in_array($statusVal, ['confirmed', 'ready'], true))
                             <div class="od-driver-assign">
                                 <label class="od-driver-assign-label" for="order-driver-select">
                                     إسناد سائق يدويًا

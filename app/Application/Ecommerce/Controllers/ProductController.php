@@ -252,7 +252,7 @@ class ProductController extends Controller
                  return redirect()->route('wishlist.index');
             }
 
-            $count = Favorite::where('user_id', $user->id)->count();
+            $count = Favorite::where('user_id', $user->id)->visibleInWishlist()->count();
             $message = $status === 'added' ? __('ecommerce::ecommerce.product_added_to_wishlist') : __('ecommerce::ecommerce.product_removed_from_wishlist');
 
 
@@ -278,7 +278,7 @@ class ProductController extends Controller
         }
 
         if ($request->ajax()) {
-            $count = Favorite::where('user_id', $user->id)->count();
+            $count = Favorite::where('user_id', $user->id)->visibleInWishlist()->count();
             $message = $status === 'added' ? __('ecommerce::ecommerce.product_added_to_wishlist') : __('ecommerce::ecommerce.product_removed_from_wishlist');
 
             return response()->json([

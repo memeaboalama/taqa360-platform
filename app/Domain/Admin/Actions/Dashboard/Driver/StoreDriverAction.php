@@ -16,10 +16,12 @@ class StoreDriverAction
         $this->driverRepository = $driverRepository;
     }
 
-    public function handle(array $data = []): ?\Illuminate\Database\Eloquent\Model
+    public function handle(array $data = [], bool $passwordAlreadyHashed = false): ?\Illuminate\Database\Eloquent\Model
     {
-//        $data['location'] = new Point($data['latitude'], $data['longitude'], 4326);
-        $data['password'] = Hash::make($data['password']);
+        if (!$passwordAlreadyHashed) {
+            $data['password'] = Hash::make($data['password']);
+        }
+
         return $this->driverRepository->store($data);
     }
 }

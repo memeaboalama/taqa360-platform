@@ -405,16 +405,6 @@
                                             <i class="fa fa-user-circle-o" aria-hidden="true"></i>
                                             <strong><a href="#">{{ $product->merchant->name }}</a></strong>
                                         </p>
-                                        <div class="merchant-rating d-flex align-items-center">
-                                            <div class="rating">
-                                                <i class="fa fa-star active"></i>
-                                                <i class="fa fa-star active"></i>
-                                                <i class="fa fa-star active"></i>
-                                                <i class="fa fa-star active"></i>
-                                                <i class="fa fa-star"></i>
-                                            </div>
-                                            <span class="ms-2 text-muted">(4.5 | 120 @lang('ecommerce::ecommerce.reviews'))</span>
-                                        </div>
                                         <p class="branch-location mt-2">
                                             <i class="fa fa-map-marker" aria-hidden="true"></i>
                                             @lang('ecommerce::ecommerce.branch'): <strong>@lang('ecommerce::ecommerce.main_branch_riyadh')</strong>
@@ -659,80 +649,7 @@
                                     </div>
 
                                     <div class="tab-pane fade" id="top-review" role="tabpanel" aria-labelledby="review-top-tab">
-                                        @if($product->reviews && $product->reviews->count() > 0)
-                                            <div class="reviews-list mb-4">
-                                                @foreach($product->reviews as $review)
-                                                <div class="review-item border-bottom pb-3 mb-3">
-                                                    <div class="review-header d-flex justify-content-between">
-                                                        <div class="reviewer-info">
-                                                            <strong>{{ $review->user->name ?? __('ecommerce::ecommerce.anonymous') }}</strong>
-                                                            <div class="rating">
-                                                                @for($i = 1; $i <= 5; $i++)
-                                                                    <i class="fa fa-star{{ $i <= $review->rating ? ' active' : '' }}"></i>
-                                                                @endfor
-                                                            </div>
-                                                        </div>
-                                                        <small class="text-muted">{{ $review->created_at->format('M d, Y') }}</small>
-                                                    </div>
-                                                    @if($review->title)
-                                                        <h6 class="mt-2">{{ $review->title }}</h6>
-                                                    @endif
-                                                    <p class="mb-0">{{ $review->comment }}</p>
-                                                </div>
-                                                @endforeach
-                                            </div>
-                                        @else
-                                            <p class="text-muted">@lang('ecommerce::ecommerce.no_reviews_yet')</p>
-                                        @endif
-
-                                        <div class="review-form-section">
-                                            <h5 class="mb-3">@lang('ecommerce::ecommerce.add_your_review')</h5>
-                                            <form class="theme-form review-form" action="" method="POST" up-submit up-target="#top-review" up-scroll="false">
-                                                @csrf
-                                                <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                                <div class="form-row row g-3">
-                                                    <div class="col-md-12">
-                                                        <div class="media d-flex">
-                                                            <label class="me-3">@lang('ecommerce::ecommerce.rating')</label>
-                                                            <div class="media-body">
-                                                                <div class="rating three-star comment_rate" data-rating="0">
-                                                                    <i class="fa fa-star" data-value="1"></i>
-                                                                    <i class="fa fa-star" data-value="2"></i>
-                                                                    <i class="fa fa-star" data-value="3"></i>
-                                                                    <i class="fa fa-star" data-value="4"></i>
-                                                                    <i class="fa fa-star" data-value="5"></i>
-                                                                    <input type="hidden" name="rating" id="rating-value" value="0">
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-md-6">
-                                                        <label for="name">@lang('ecommerce::ecommerce.name')</label>
-                                                        <input type="text" class="form-control" name="name" id="name" placeholder="@lang('ecommerce::ecommerce.enter_your_name')" required
-                                                               value="{{ auth()->user() ? auth()->user()->name : '' }}">
-                                                    </div>
-                                                    <div class="col-md-6">
-                                                        <label for="email">@lang('ecommerce::ecommerce.email')</label>
-                                                        <input type="email" dir="ltr" class="form-control" name="email" id="email" placeholder="@lang('ecommerce::ecommerce.email')" required
-                                                               value="{{ auth()->user() ? auth()->user()->email : '' }}">
-                                                    </div>
-                                                    <div class="col-md-12">
-                                                        <label for="title">@lang('ecommerce::ecommerce.review_title')</label>
-                                                        <input type="text" class="form-control" name="title" id="title" placeholder="@lang('ecommerce::ecommerce.enter_review_title')" required>
-                                                    </div>
-                                                    <div class="col-md-12">
-                                                        <label for="comment">@lang('ecommerce::ecommerce.your_review')</label>
-                                                        <textarea class="form-control" name="comment" id="comment" placeholder="@lang('ecommerce::ecommerce.write_your_review')" rows="6" required></textarea>
-                                                    </div>
-                                                    <div class="col-md-12">
-                                                        <button type="submit" class="theme_btn review_btn">
-                                                            @lang('ecommerce::ecommerce.submit_review')
-                                                            <span class="theme_btn_eff"></span>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </form>
-                                        </div>
+                                        @include('ecommerce::pages.product.partials.reviews')
                                     </div>
                                 </div>
                             </div>
@@ -857,49 +774,6 @@ function initProductPage() {
     if (!quantityInput) return;
     if (initializedProductSections.has(quantityInput)) return;
     initializedProductSections.add(quantityInput);
-
-    const stars = document.querySelectorAll('.comment_rate .fa-star');
-    const ratingInput = document.getElementById('rating-value');
-
-    if (stars.length > 0 && ratingInput) {
-        stars.forEach(star => {
-            star.addEventListener('click', function() {
-                const rating = this.getAttribute('data-value');
-                ratingInput.value = rating;
-
-                stars.forEach(s => {
-                    if (s.getAttribute('data-value') <= rating) {
-                        s.classList.add('active');
-                    } else {
-                        s.classList.remove('active');
-                    }
-                });
-            });
-
-            star.addEventListener('mouseover', function() {
-                const rating = this.getAttribute('data-value');
-                stars.forEach(s => {
-                    if (s.getAttribute('data-value') <= rating) {
-                        s.classList.add('hover');
-                    } else {
-                        s.classList.remove('hover');
-                    }
-                });
-            });
-        });
-
-        document.querySelector('.comment_rate').addEventListener('mouseleave', function() {
-            const currentRating = ratingInput.value;
-            stars.forEach(s => {
-                if (s.getAttribute('data-value') <= currentRating) {
-                    s.classList.add('active');
-                } else {
-                    s.classList.remove('active');
-                }
-                s.classList.remove('hover');
-            });
-        });
-    }
 
     const shareButtons = document.querySelectorAll('.product-social a');
     shareButtons.forEach(button => {

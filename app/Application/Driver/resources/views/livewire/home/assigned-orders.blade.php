@@ -35,7 +35,11 @@
                                     <td>{{ number_format($order->total_after_vat, 2) }} SAR</td>
                                     <td>
                                         <span class="badge {{ $order->status_color }}">
-                                            {{ $order->status ? __("driver::home.order_status_" . (is_object($order->status) ? $order->status->value : $order->status)) : '-' }}
+                                            @if($order->pendingReturn)
+                                                {{ __('driver::home.collection_failure_status_' . $order->pendingReturn->status) }}
+                                            @else
+                                                {{ $order->status ? __("driver::home.order_status_" . (is_object($order->status) ? $order->status->value : $order->status)) : '-' }}
+                                            @endif
                                         </span>
                                     </td>
                                     <td>{{ \Carbon\Carbon::parse($order->created_at)->format('Y-m-d H:i') }}</td>
@@ -48,8 +52,11 @@
                                            style="width:1.75rem;height:1.75rem;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;"
                                            title="{{ __('driver::home.View') }}"
                                            onclick="Livewire.emit('showOrderDetails', {{ $order->id }})"><i class="ri-eye-line" style="margin:0"></i></a>
-                                        @if(in_array($statusVal, [
+                                        @if($order->pendingReturn)
+                                            {{-- View details only while the return is pending. --}}
+                                        @elseif(in_array($statusVal, [
                                             \App\Application\Marketplace\Enums\MerchantOrderStatuses::UPCOMING->value,
+                                            \App\Application\Marketplace\Enums\MerchantOrderStatuses::CURRENT->value,
                                             \App\Application\Marketplace\Enums\MerchantOrderStatuses::READY->value,
                                         ], true) && !$acceptedByDriver)
                                             <button type="button" class="btn btn-sm btn-success"

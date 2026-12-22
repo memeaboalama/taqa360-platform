@@ -21,6 +21,11 @@ class Favorite extends Model
     ];
 
 
+    public function scopeVisibleInWishlist($query)
+    {
+        return $query->whereHas('item', fn ($query) => $query->where('status', 'active')->availableForStorefront());
+    }
+
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(User::class,'user_id','id');

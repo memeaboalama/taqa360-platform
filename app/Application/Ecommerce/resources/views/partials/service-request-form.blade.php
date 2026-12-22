@@ -3,6 +3,31 @@
 @endphp
 
 <style>
+    .sr-review-section {
+        border: 1px solid #dce4ec;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 16px;
+    }
+
+    .sr-review-section dl {
+        display: grid;
+        grid-template-columns: minmax(100px, 30%) minmax(0, 1fr);
+        gap: 10px 16px;
+        margin: 12px 0 0;
+    }
+
+    .sr-review-section dd {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 540px) {
+        .sr-review-section dl { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+        .sr-review-section dd { margin-bottom: 8px; }
+    }
+
     .service-request-page {
         min-height: 70vh;
         padding: 34px 0 56px;
@@ -342,7 +367,7 @@
                     </button>
                     <button type="button" class="sr-stepper-item" data-step-target="2" disabled>
                         <span class="sr-stepper-number">2</span>
-                        <span>@lang('ecommerce::ecommerce.sr_page_step_details')</span>
+                        <span>@lang('ecommerce::ecommerce.sr_academic_details')</span>
                     </button>
                     <button type="button" class="sr-stepper-item" data-step-target="3" disabled>
                         <span class="sr-stepper-number">3</span>
@@ -780,8 +805,8 @@
                         <div class="sr-section-heading">
                             <span class="sr-section-number">2</span>
                             <div>
-                                <h2>@lang('ecommerce::ecommerce.sr_page_step_details')</h2>
-                                <p>@lang('ecommerce::ecommerce.sr_urgency_hint')</p>
+                                <h2>@lang('ecommerce::ecommerce.sr_academic_details')</h2>
+                                <p>@lang('ecommerce::ecommerce.sr_academic_details_help')</p>
                             </div>
                         </div>
                     <div class="row g-3">
@@ -870,9 +895,39 @@
                             <span class="sr-section-number">3</span>
                             <div>
                                 <h2>@lang('ecommerce::ecommerce.sr_page_step_files')</h2>
-                                <p>@lang('ecommerce::ecommerce.sr_attachments_hint')</p>
+                                <p>@lang('ecommerce::ecommerce.sr_form_review_help')</p>
                             </div>
                         </div>
+                        @foreach ([
+                            1 => ['sr_page_step_basics', [
+                                'title' => 'sr_request_title',
+                                'service' => 'sr_page_summary_service',
+                                'education' => 'education_level',
+                                'major' => 'academic_major',
+                            ]],
+                            2 => ['sr_academic_details', [
+                                'budget' => 'sr_page_summary_budget',
+                                'urgency' => 'sr_page_summary_urgency',
+                                'description' => 'sr_description',
+                                'notes' => 'additional_notes',
+                            ]],
+                        ] as $reviewStep => [$heading, $fields])
+                            <section class="sr-review-section">
+                                <div class="d-flex align-items-center justify-content-between gap-2">
+                                    <h3 class="h6 mb-0">{{ __('ecommerce::ecommerce.' . $heading) }}</h3>
+                                    <button type="button" class="btn btn-link p-0" data-review-edit="{{ $reviewStep }}"
+                                        aria-label="{{ __('ecommerce::ecommerce.edit') }} {{ __('ecommerce::ecommerce.' . $heading) }}">
+                                        @lang('ecommerce::ecommerce.edit')
+                                    </button>
+                                </div>
+                                <dl>
+                                    @foreach ($fields as $field => $label)
+                                        <dt>{{ __('ecommerce::ecommerce.' . $label) }}</dt>
+                                        <dd data-review-value="{{ $field }}" dir="auto">—</dd>
+                                    @endforeach
+                                </dl>
+                            </section>
+                        @endforeach
                     <div class="row g-3">
                         <!-- Attachments -->
                         <div class="col-12">
@@ -1067,6 +1122,7 @@
             previousBtn.hidden = activeStep === 1;
             nextBtn.hidden = activeStep === 3;
             submitBtn.hidden = activeStep !== 3;
+            if (activeStep === 3) updateSummary();
         }
 
         function updateSummary() {
@@ -1083,6 +1139,24 @@
             const urgency = form.querySelector('input[name="urgency_level"]:checked');
             summaryUrgency.textContent = urgency ?
                 urgency.nextElementSibling.textContent.trim() : '—';
+
+            if (activeStep !== 3) return;
+            const education = form.elements.namedItem('education_level');
+            const review = {
+                title: form.elements.namedItem('title').value.trim(),
+                service: summaryService.textContent.trim(),
+                education: education?.value ? education.selectedOptions[0].textContent.trim() : '',
+                major: majorOtherInput && !majorOtherInput.disabled
+                    ? majorOtherInput.value.trim()
+                    : (academicMajorSelect?.value ? academicMajorSelect.selectedOptions[0].textContent.trim() : ''),
+                budget: summaryBudget.textContent,
+                urgency: summaryUrgency.textContent,
+                description: form.elements.namedItem('description').value.trim(),
+                notes: form.elements.namedItem('additional_notes').value.trim(),
+            };
+            form.querySelectorAll('[data-review-value]').forEach(function(field) {
+                field.textContent = review[field.dataset.reviewValue] || '—';
+            });
         }
 
         setActiveStep(1);
@@ -1093,6 +1167,15 @@
             button.addEventListener('click', function() {
                 const targetStep = Number(button.dataset.stepTarget);
                 if (targetStep < activeStep) setActiveStep(targetStep);
+            });
+        });
+
+        form.querySelectorAll('[data-review-edit]').forEach(function(button) {
+            button.addEventListener('click', function() {
+                setActiveStep(Number(button.dataset.reviewEdit));
+                const panel = form.querySelector('[data-step-panel]:not([hidden])');
+                panel.querySelector('input:not([type="hidden"]):not(:disabled), select, textarea')?.focus({ preventScroll: true });
+                panel.scrollIntoView({ block: 'start' });
             });
         });
 

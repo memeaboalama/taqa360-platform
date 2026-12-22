@@ -46,7 +46,7 @@ class PermissionWalletCouponsSeeder extends Seeder
             ],
         ];
 
-        $group_name = ['en' => 'wallet coupons', 'ar' => "الكوبونات المحفظة"];
+        $group_name = ['en' => 'wallet coupons', 'ar' => "كوبونات المحفظة"];
 
         foreach ($permissions as $key => $permission) {
             $this->permissionRepository->store([

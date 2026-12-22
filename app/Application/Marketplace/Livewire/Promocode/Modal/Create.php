@@ -2,6 +2,7 @@
 
 namespace Application\Marketplace\Livewire\Promocode\Modal;
 
+use Application\Marketplace\Livewire\Concerns\ResolvesOfferMerchant;
 use App\Domain\AppBase\Actions\Promocode\StorePromocodeAction;
 use App\Domain\AppBase\Models\Promocode;
 use Domain\SalesAgent\Models\SalesAgent;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class Create extends Component
 {
+    use ResolvesOfferMerchant;
+
     use LivewireAlert;
 
     public string $status = 'active';
@@ -33,14 +36,25 @@ class Create extends Component
     protected $listeners = ['selectSalesAgent'];
     public function mount()
     {
-        $this->merchant_id = resolve('_InitialMerchant');
+        $this->merchant_id = $this->offerMerchantId();
     }
+    protected function messages(): array
+    {
+        return [
+            'usages_left.integer' => __('marketplace::home.coupon_positive_count'),
+            'usages_left.min' => __('marketplace::home.coupon_positive_count'),
+            'limit_per_user.integer' => __('marketplace::home.coupon_positive_count'),
+            'limit_per_user.min' => __('marketplace::home.coupon_positive_count'),
+            'limit_per_user.lte' => __('marketplace::home.coupon_user_limit_exceeded'),
+        ];
+    }
+
     protected function rules(): array
     {
         return [
             'code' => 'required|unique:promocodes,code',
-            'usages_left' => 'required',
-            'limit_per_user' => 'required',
+            'usages_left' => 'bail|required|integer|min:1',
+            'limit_per_user' => 'bail|required|integer|min:1|lte:usages_left',
             'min_order_value' => 'required',
             'max_discount' => 'required',
             'discount_value' => 'required',
@@ -69,7 +83,9 @@ class Create extends Component
 
     public function store(StorePromocodeAction $storePromocodeAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['create_coupons']), 403);
         $data = $this->validate();
+        $data['merchant_id'] = $this->offerMerchantId();
         DB::beginTransaction();
         Promocode::create($data);
         // $storePromocodeAction->handle($data);

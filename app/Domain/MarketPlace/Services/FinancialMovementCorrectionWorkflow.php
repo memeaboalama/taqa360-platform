@@ -91,6 +91,7 @@ class FinancialMovementCorrectionWorkflow
             $origin = $this->resolveOrigin($order, $movementType, $movementId, true);
             $originalAmount = $this->effectiveAmount($movementType, $movementId, $origin['amount']);
             $correctedAmount = $this->validatedAmount((string) $validated['correctedAmount']);
+            $this->checkRefundCoverage($order, $movementType, $origin, $correctedAmount);
 
             if ($this->toMinor($originalAmount) === $this->toMinor($correctedAmount)) {
                 throw ValidationException::withMessages([
@@ -157,6 +158,7 @@ class FinancialMovementCorrectionWorkflow
             }
 
             $correctedAmount = (float) $request->corrected_amount;
+            $this->checkRefundCoverage($order, $request->movement_type, $origin, $correctedAmount);
             $request->update([
                 'status' => 'approved',
                 'adjustment_amount' => round($correctedAmount - $currentAmount, 2),
@@ -267,6 +269,20 @@ class FinancialMovementCorrectionWorkflow
         throw ValidationException::withMessages([
             'correction' => 'نوع الحركة غير قابل للتصحيح من هذا النموذج.',
         ]);
+    }
+
+    private function checkRefundCoverage(MerchantOrder $order, string $type, array $origin, float $amount): void
+    {
+        if ($type !== 'collection') {
+            return;
+        }
+
+        $refunds = app(RefundExecutionWorkflow::class)->availableForCollection($order, $origin['model']);
+        if ($this->toMinor($amount) < $this->toMinor($refunds['refunded_amount'] + $refunds['pending_amount'])) {
+            throw ValidationException::withMessages([
+                'correctedAmount' => 'لا يمكن تخفيض التحصيل عن مجموع الاستردادات المنفذة والمحجوزة.',
+            ]);
+        }
     }
 
     private function effectiveAmount(string $movementType, int $movementId, float $baseAmount): float

@@ -20,7 +20,7 @@ class CheckMerchantPermission
      * @param null $permission
      * @return Application|\Illuminate\Foundation\Application|RedirectResponse|Redirector|mixed|Response
      */
-    public function handle(Request $request, Closure $next, $permission = null): mixed
+    public function handle(Request $request, Closure $next, ...$permissions): mixed
     {
         if (Auth::guard('merchant_employee')->check()) setPermissionsTeamId(Auth::guard('merchant_employee')->user()->merchant_id);
         if (Auth::guard('merchant')->check()) setPermissionsTeamId(Auth::guard('merchant')->user()->id);
@@ -28,7 +28,7 @@ class CheckMerchantPermission
         if (Auth::guard('merchant')->check()) {
             return $next($request);
 
-        } elseif (Auth::guard('merchant_employee')->check() && Auth::guard('merchant_employee')->user()->hasAnyPermission($permission)) {
+        } elseif (Auth::guard('merchant_employee')->check() && Auth::guard('merchant_employee')->user()->hasAnyPermission($permissions)) {
             return $next($request);
         }
         abort(403);

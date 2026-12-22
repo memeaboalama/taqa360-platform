@@ -2,6 +2,7 @@
 
 namespace Application\Marketplace\Livewire\Promocode\Table;
 
+use Application\Marketplace\Livewire\Concerns\ResolvesOfferMerchant;
 use App\Domain\AppBase\Models\Promocode;
 use App\Domain\AppBase\Repositories\PromocodeRepository;
 use Carbon\Carbon;
@@ -13,8 +14,9 @@ use Support\Traits\Datatables\TableConfiguration;
 
 class All extends DataTableComponent
 {
+    use ResolvesOfferMerchant;
+
     use TableConfiguration;
-    public $merchantId;
 
     protected PromocodeRepository $promocodeRepository;
     public function __construct()
@@ -30,14 +32,11 @@ class All extends DataTableComponent
         $this->setPrimaryKey('id')->setSearchStatus(false);
     }
 
-    public function mount(): void
-    {
-        $this->merchantId = resolve('_InitialMerchant');
-    }
 
     public function builder(): Builder
     {
-        return $this->promocodeRepository->builder(condition:['merchant_id' => $this->merchantId], order:'desc');
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['show_coupons']), 403);
+        return $this->promocodeRepository->builder(condition:['merchant_id' => $this->offerMerchantId()], order:'desc');
     }
     public function refreshMerchantPromocode()
     {
@@ -55,11 +54,16 @@ class All extends DataTableComponent
             Column::make(__('admin::home.Code'), 'code')
                 ->sortable()
                 ->searchable(),
-            Column::make( __('admin::home.Usage Lift'), 'usages_left')
+            Column::make(__('admin::home.actions'), 'action')
+                ->label(function ($row, Column $column) {
+                    return view('marketplace::livewire.promocode.table.action')->withRow($row);
+                }),
+
+            Column::make( __('marketplace::home.coupon_total_uses'), 'usages_left')
                 ->sortable()
                 ->searchable(),
 
-            Column::make( __('admin::home.limit per user'), 'limit_per_user')
+            Column::make( __('marketplace::home.coupon_user_limit'), 'limit_per_user')
                 ->sortable()
                 ->searchable(),    
                 
@@ -108,6 +112,10 @@ class All extends DataTableComponent
             Column::make(__('admin::home.status'), 'status')
                 ->sortable()
                 ->format(function ($value, $row, Column $column) {
+                    if ($row->expired_at && $row->expired_at->lt(now()->startOfSecond())) {
+                        echo '<span class="badge bg-danger">' . __('marketplace::home.promocode_expired') . '</span>';
+                        return;
+                    }
                     if ($value->value == 'active') {
                         echo '<span class="badge bg-success">' . __("marketplace::lang.$value->value") . '</span>';
                     } else {
@@ -118,23 +126,18 @@ class All extends DataTableComponent
 
             Column::make(__('admin::home.Date'), 'created_at')
                 ->format(function ($value, $row, Column $column) {
-                    echo Carbon::parse($value)->format('j F Y');
+                    echo $value ? Carbon::parse($value)->format('j F Y') : '—';
                 })
                 ->sortable()
                 ->searchable(),
 
             Column::make(__('admin::home.Expire At'), 'expired_at')
                 ->format(function ($value, $row, Column $column) {
-                    echo Carbon::parse($value)->format('j F Y');
+                    echo $value ? Carbon::parse($value)->format('j F Y') : '—';
                 })
                 ->sortable()
                 ->searchable(),
 
-    
-            Column::make(__('admin::home.actions'), 'action')
-                ->label(function ($row, Column $column) {
-                    return view('marketplace::livewire.promocode.table.action')->withRow($row);
-                })
         ];
     }
 }

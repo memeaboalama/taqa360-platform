@@ -29,11 +29,11 @@
                                                 class="form-check-input form-checked-success"
                                                 type="checkbox"
                                                 value="{{ $permission['id'] }}"
-                                                wire:model.defer="permissions.{{$permission['id']}}"
+                                                wire:model.defer="permissions"
                                                 id="add_{{ $key }}{{ $permission['id'] }}">
                                             @if(LaravelLocalization::getCurrentLocale() == 'en')
                                                 <label class="form-check-label" style="cursor: pointer" for="add_{{ $key }}{{ $permission['id'] }}">
-                                                    {{  ucfirst(explode('_', trim($permission['name']))[0]) }}
+                                                    {{  ucfirst(explode('_', trim($permission['display_name'] ?? $permission['name']))[0]) }}
                                                 </label>
                                             @elseif(LaravelLocalization::getCurrentLocale() == 'ar')
                                                 <label class="form-check-label" style="cursor: pointer" for="add_{{ $key }}{{ $permission['id'] }}">

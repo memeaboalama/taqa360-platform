@@ -104,13 +104,7 @@ class Read extends Component
     {
         $query = Driver::query()
             ->where('status', 'active')
-            ->withExists(['orders as has_active_order' => fn ($orders) => $orders->whereIn('status', [
-                MerchantOrderStatuses::UPCOMING->value,
-                MerchantOrderStatuses::CURRENT->value,
-                MerchantOrderStatuses::READY->value,
-                MerchantOrderStatuses::ON_WAY->value,
-                MerchantOrderStatuses::WILL_BE_LATE->value,
-            ])]);
+            ->withExists(['acceptedActiveOrders as has_active_order']);
         $branch = $this->order?->branch;
         if ($branch?->latitude && $branch?->longitude) {
             $location = new \MatanYadaev\EloquentSpatial\Objects\Point(
@@ -129,6 +123,7 @@ class Read extends Component
 
     public function assignDriver(): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['assign_order operations']), 403);
         if (!$this->selected_driver_id) {
             $this->alert('warning', __('admin::home.Please Select Driver'));
             return;
@@ -141,13 +136,7 @@ class Read extends Component
         $driverModel = Driver::query()
             ->whereKey($this->selected_driver_id)
             ->where('status', 'active')
-            ->whereDoesntHave('orders', fn ($orders) => $orders->whereIn('status', [
-                    MerchantOrderStatuses::UPCOMING->value,
-                    MerchantOrderStatuses::CURRENT->value,
-                    MerchantOrderStatuses::READY->value,
-                    MerchantOrderStatuses::ON_WAY->value,
-                    MerchantOrderStatuses::WILL_BE_LATE->value,
-                ]))
+            ->whereDoesntHave('acceptedActiveOrders')
             ->first();
         if (!$driverModel) {
             $this->alert('warning', 'لديه طلب حاليًا');
@@ -177,6 +166,7 @@ class Read extends Component
 
     public function confirmCashCollection(): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['collect_order operations']), 403);
         $status = $this->order->status instanceof MerchantOrderStatuses
             ? $this->order->status->value
             : (string) $this->order->status;
@@ -436,6 +426,7 @@ class Read extends Component
     }
     public function updateNote(): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_order operations']), 403);
         $orderRepo = new MerchantOrderRepository(new MerchantOrder());
         $orderAction = new OrderAction($orderRepo);
         $order = DB::transaction(
@@ -451,6 +442,7 @@ class Read extends Component
 
     public function updateMark(): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_order operations']), 403);
         $markValue = $this->mark instanceof MerchantOrderMarks ? $this->mark->value : $this->mark;
         $mark = is_string($markValue) ? MerchantOrderMarks::tryFrom($markValue) : null;
         if (!$mark) {

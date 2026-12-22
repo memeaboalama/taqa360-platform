@@ -33,6 +33,7 @@ class OrderResource extends JsonResource
             "merchant_name" => $this->merchant_name,
             "branch" => $this->branch?->title,
             'status' => $this->status,
+            'is_accepted_by_driver' => $this->driver_id && $this->resource->isAcceptedByDriver((int) $this->driver_id),
             "timing" => $this->status == MerchantOrderStatuses::PREVIOUS ? "history" : "current",
 
             'code' => $this->code,

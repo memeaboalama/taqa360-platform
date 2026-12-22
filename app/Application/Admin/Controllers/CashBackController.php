@@ -8,6 +8,7 @@ class CashBackController extends Controller
 {
     public function index()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_cashbacks']), 403);
         return view('admin::pages.cashbacks.index');
     }
 

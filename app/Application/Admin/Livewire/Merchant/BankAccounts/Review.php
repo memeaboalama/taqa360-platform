@@ -27,6 +27,7 @@ class Review extends Component
 
     public function loadRequest(): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_bank accounts', 'review_bank accounts']), 403);
         $this->bankRequest = MerchantBankAccountRequest::with([
             'merchant',
             'previousIban',
@@ -43,6 +44,7 @@ class Review extends Component
 
     public function approve(BankAccountRequestService $service): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['review_bank accounts']), 403);
         if (!$this->document_verified) {
             $this->addError('document_verified', __('admin::home.confirm_iban_document_match_required'));
             return;
@@ -63,6 +65,7 @@ class Review extends Component
 
     public function reject(BankAccountRequestService $service): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['review_bank accounts']), 403);
         $this->validate([
             'rejection_reason' => 'required|string|min:5|max:1000',
         ], [], [
@@ -85,6 +88,7 @@ class Review extends Component
 
     public function render()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_bank accounts', 'review_bank accounts']), 403);
         return view('admin::livewire.merchant.bank-accounts.review');
     }
 }

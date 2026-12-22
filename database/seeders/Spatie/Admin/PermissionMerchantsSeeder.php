@@ -31,7 +31,7 @@ class PermissionMerchantsSeeder extends Seeder
 
             [
                 'en'=> 'show details',
-                'ar'=> 'عرض التفاصيب'
+                'ar'=> 'عرض التفاصيل'
             ],
             [
                 'en'=> 'track',

@@ -127,9 +127,9 @@ class AdminServiceManagementTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.service.name', 'خدمة');
 
-        $this->postJson('/_test/admin/edu/services', ['description' => ['ar' => 'وصف']])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('name');
+        $missingName = $this->postJson('/_test/admin/edu/services', ['description' => ['ar' => 'وصف']])
+            ->assertUnprocessable();
+        $this->assertArrayHasKey('name', $missingName->json('data'));
     }
 
     public function test_services_index_returns_only_requested_page_and_pagination_metadata(): void
@@ -247,11 +247,13 @@ class AdminServiceManagementTest extends TestCase
     {
         foreach (['fixed', 'from'] as $mode) {
             $payload = array_merge($this->servicePayload('Price'), ['pricing_mode' => $mode]);
-            $this->postJson('/_test/admin/edu/services', $payload)
-                ->assertUnprocessable()->assertJsonValidationErrors('price');
+            $missingPrice = $this->postJson('/_test/admin/edu/services', $payload)
+                ->assertUnprocessable();
+            $this->assertArrayHasKey('price', $missingPrice->json('data'));
             $payload['price'] = -1;
-            $this->postJson('/_test/admin/edu/services', $payload)
-                ->assertUnprocessable()->assertJsonValidationErrors('price');
+            $negativePrice = $this->postJson('/_test/admin/edu/services', $payload)
+                ->assertUnprocessable();
+            $this->assertArrayHasKey('price', $negativePrice->json('data'));
         }
     }
 }

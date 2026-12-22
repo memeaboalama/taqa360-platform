@@ -172,8 +172,8 @@
                                     <span class="order-id num">#{{ $order->code ?? $order->order_number ?? $order->id }}</span>
                                 </td>
                                 <td data-label="@lang('ecommerce::ecommerce.date')">
-                                    <span class="date-text">{{ $order->created_at->format('d M Y') }}</span>
-                                    <small class="d-block text-muted" style="font-size: 11px; margin-top: 3px;">{{ $order->created_at->format('h:i A') }}</small>
+                                    <span class="date-text">{{ $order->displayOrderDate('d M Y') }}</span>
+                                    <small class="d-block text-muted" style="font-size: 11px; margin-top: 3px;">{{ $order->displayOrderDate('h:i A') }}</small>
                                 </td>
                                 <td data-label="@lang('ecommerce::ecommerce.items')">
                                     <div class="d-flex align-items-center gap-2">
@@ -187,7 +187,7 @@
                                     </span>
                                 </td>
                                 <td data-label="@lang('ecommerce::ecommerce.amount')">
-                                    <span class="total-price"><small class="fw-normal text-muted">{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->total_after_vat ?: $order->total) }}</small></span>
+                                    <span class="total-price"><small class="fw-normal text-muted">{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->total_after_vat ?? $order->total_after_discount ?? $order->merchantGross) }}</small></span>
                                     @if($order->discount > 0)
                                         <div class="small text-danger fw-bold mt-1" style="font-size: 11px;">
                                             @lang('ecommerce::ecommerce.discount'): -{{ number_format($order->discount, 2) }}
@@ -209,7 +209,7 @@
             @if($orders->hasPages())
                 <div class="pagination_sec mt-4">
                     <div class="content_detail__pagination cdp">
-                        {{ $orders->links('vendor.pagination.custom') }}
+                        {{ $orders->links(view()->exists('vendor.pagination.custom') ? 'vendor.pagination.custom' : 'pagination::bootstrap-4') }}
                     </div>
                 </div>
             @endif

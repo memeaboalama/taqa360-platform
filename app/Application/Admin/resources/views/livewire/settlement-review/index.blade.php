@@ -62,7 +62,7 @@
                             <td>{{ $settlement->driver?->name ?? '—' }}</td>
                             <td>{{ __('admin::home.' . ($settlement->recipient === 'merchant' ? 'merchant_recipient' : 'platform_recipient')) }}</td>
                             <td>{{ ($lastSubmission?->created_at ?? $settlement->created_at)?->format('Y-m-d H:i') ?? '—' }}</td>
-                            <td>{{ number_format($settlement->batch_amount, 2) }} SAR</td>
+                            <td>{{ number_format($settlement->batch_amount, 2) }} @lang('admin::home.SARR')</td>
                             <td>{{ $settlement->batch_orders_count }}</td>
                             <td>{{ __('admin::home.supply_method_' . $settlement->method) }}</td>
                             <td>

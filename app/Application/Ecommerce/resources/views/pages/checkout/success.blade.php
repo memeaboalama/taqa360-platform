@@ -1,9 +1,16 @@
 @extends('ecommerce::layout.store-layout')
 
 @php
-    $confirmationTitle = $confirmationState === 'cod_pending'
-        ? __('ecommerce::ecommerce.checkout_confirmation_title_cod_pending')
-        : __('ecommerce::ecommerce.checkout_confirmation_title');
+    $cancelled = $confirmationState === 'cancelled';
+    $confirmationTitle = match ($confirmationState) {
+        'cancelled', 'cod_pending' => __('ecommerce::ecommerce.checkout_confirmation_title_' . $confirmationState),
+        default => __('ecommerce::ecommerce.checkout_confirmation_title'),
+    };
+    $amountLabel = match ($confirmationState) {
+        'cancelled' => 'original_order_amount',
+        'cod_pending' => 'amount_due_on_delivery',
+        default => 'amount_due',
+    };
     $orderDate = $order->created_at?->copy()->locale(app()->getLocale());
     $orderDateLabel = $orderDate
         ? $orderDate->translatedFormat('j F Y – g:i') . ' ' . __('ecommerce::ecommerce.time_period_' . ($orderDate->hour >= 12 ? 'pm' : 'am'))
@@ -184,7 +191,7 @@
             <section class="checkout-success-panel" role="status" aria-live="polite">
                 @php
                     $isPaid = $confirmationState === 'paid';
-                    $isFailed = $confirmationState === 'failed';
+                    $isFailed = $cancelled || $confirmationState === 'failed';
                     $isWarning = !$isPaid && !$isFailed;
                 @endphp
                 <div class="checkout-success-icon {{ $isFailed ? 'is-failed' : ($isWarning ? 'is-warning' : '') }}"
@@ -208,10 +215,12 @@
                     </div>
                     <div>
                         <dt>@lang('ecommerce::ecommerce.payment_status')</dt>
-                        <dd>@lang('ecommerce::ecommerce.checkout_confirmation_state_' . $confirmationState)</dd>
+                        <dd>{{ $cancelled && $paymentSummary['collected'] > 0
+                            ? $paymentSummary['payment_label']
+                            : __('ecommerce::ecommerce.checkout_confirmation_state_' . $confirmationState) }}</dd>
                     </div>
                     <div class="confirmation-total">
-                        <dt>{{ __('ecommerce::ecommerce.' . ($confirmationState === 'cod_pending' ? 'amount_due_on_delivery' : 'amount_due')) }}</dt>
+                        <dt>{{ __('ecommerce::ecommerce.' . $amountLabel) }}</dt>
                         <dd>{{ \App\Domain\AppBase\Models\Setting\Currency::format($paymentSummary['due']) }}</dd>
                     </div>
                     <div class="confirmation-total">
@@ -234,4 +243,9 @@
             </section>
         </div>
     </main>
+    <script>
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) window.location.reload();
+        });
+    </script>
 @endsection

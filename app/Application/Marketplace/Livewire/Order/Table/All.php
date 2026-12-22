@@ -40,7 +40,7 @@ class All extends DataTableComponent
 
     public function configure(): void
     {
-        $this->setPrimaryKey('id')->setSearchStatus(false)->setRefreshTime(10000); // تحديث تلقائي كل 10 ثوانٍ
+        $this->setPrimaryKey('id')->setAdditionalSelects(['merchant_orders.driver_id', 'merchant_orders.service_type_id'])->setSearchStatus(false)->setRefreshTime(10000); // تحديث تلقائي كل 10 ثوانٍ
     }
 
     public function refreshOrders(array $filters = [])
@@ -66,7 +66,9 @@ class All extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('#', 'id')
+            Column::make('#', 'id')->hideIf(true),
+
+            Column::make(__('admin::home.code'), 'code')
                 ->sortable()
                 ->searchable(),
 

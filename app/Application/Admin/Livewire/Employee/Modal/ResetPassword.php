@@ -9,6 +9,11 @@ use Livewire\Component;
 
 class ResetPassword extends Component
 {
+    public function boot(): void
+    {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_employees']), 403);
+    }
+
     use LivewireAlert;
 
     public int|null $element_id = null;
@@ -40,6 +45,7 @@ class ResetPassword extends Component
 
     public function store(ResetEmployeePasswordAction $resetEmployeePasswordAction): void
     {
+        \Domain\Admin\Models\Admin::where('type', 'employee')->findOrFail($this->element_id);
         $data = $this->validate();
         DB::beginTransaction();
         try {

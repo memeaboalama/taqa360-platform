@@ -7,6 +7,7 @@ use App\Domain\MarketPlace\Actions\Api\Wallet\WalletOrderAction;
 use App\Domain\MarketPlace\Models\CollectionSetting;
 use App\Domain\MarketPlace\Models\MerchantOrder;
 use App\Domain\MarketPlace\Models\OrderSettlement;
+use App\Domain\MarketPlace\Models\PaymentCorrectionRequest;
 use Domain\Admin\Models\Admin;
 use Domain\AppBase\Models\Payment;
 use Illuminate\Database\Eloquent\Collection;
@@ -293,7 +294,11 @@ class RefundExecutionWorkflow
     {
         $amount = $payment->captured ?: $payment->amount;
 
-        return round((float) $amount / 100, 2);
+        $adjustment = PaymentCorrectionRequest::query()->where('order_id', $order->id)
+            ->where('movement_type', 'collection')->where('movement_id', $payment->id)
+            ->where('status', 'approved')->sum('adjustment_amount');
+
+        return round(max(0, (float) $amount / 100 + (float) $adjustment), 2);
     }
 
     private function refundsForCollection(MerchantOrder $order, Payment $payment)
@@ -361,7 +366,7 @@ class RefundExecutionWorkflow
         abort_unless(
             auth('admin')->check()
                 && (int) auth('admin')->id() === (int) $admin->id
-                && ($admin->type === 'admin' || $admin->hasAnyRole(['create_refundpayments', 'show_roles'])),
+                && \Illuminate\Support\Facades\Blade::check('AdminHasRole', ['create_refundpayments']),
             403
         );
     }

@@ -39,7 +39,7 @@ class PermissionSalesAgentSeeder extends Seeder
             ],
             [
                 'en'=> 'edit',
-                'ar'=> 'تعديل المعلومات الاساسية'
+                'ar'=> 'تعديل المعلومات الأساسية'
             ],
             [
                 'en'=> 'delete',

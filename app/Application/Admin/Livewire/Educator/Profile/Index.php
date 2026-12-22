@@ -25,6 +25,7 @@ class Index extends Component
 
     public function changeStatus($newStatus)
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['approve_educators']), 403);
         $this->educator->status = $newStatus;
         $this->educator->save();
         $this->alert('success', __('admin::educators.status_updated'));
@@ -47,6 +48,7 @@ class Index extends Component
 
     public function rejectAccount(): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['approve_educators']), 403);
         $this->validate(
             ['rejection_reason' => 'required|string|max:500'],
             ['rejection_reason.required' => __('admin::educators.rejection_reason_required')]

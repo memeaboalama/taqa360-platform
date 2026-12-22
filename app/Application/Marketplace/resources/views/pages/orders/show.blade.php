@@ -1,5 +1,5 @@
 @extends('marketplace::layout.layout')
-@section('title',"تفاصيل الطلب #" . $order->id)
+@section('title',"تفاصيل الطلب #" . ($order->code ?: $order->id))
 
 @include('marketplace::pages.orders.partials.styles')
 

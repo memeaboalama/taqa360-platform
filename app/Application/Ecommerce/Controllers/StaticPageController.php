@@ -7,14 +7,11 @@ use App\Domain\AppBase\Actions\Home\FetchHomeDataAction;
 use App\Domain\AppBase\Models\Location\City;
 use App\Domain\AppBase\Models\Location\Country;
 use App\Domain\MarketPlace\Models\Favorite;
-use App\Domain\MarketPlace\Models\MerchantOrderItem;
-use App\Domain\MarketPlace\Models\ProductReview;
 use App\Http\Controllers\Controller;
 use Domain\MarketPlace\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 
 class StaticPageController extends Controller
 {
@@ -172,7 +169,7 @@ class StaticPageController extends Controller
             $query->with(['files']);
         }])
             ->where('user_id', $user->id)
-            ->whereHas('item', fn ($query) => $query->where('status', 'active')->availableForStorefront())
+            ->visibleInWishlist()
             ->latest()
             ->paginate(12);
 
@@ -196,7 +193,7 @@ class StaticPageController extends Controller
             ->withReviewSummary()
             ->where('id', $item_id)
             ->where('status', 'active')
-            ->availableForStorefront()
+            ->availableForStorefront(!(Auth::check() && \App\Domain\MarketPlace\Models\ProductReview::purchase((int) $item_id, Auth::id())))
             ->first();
 
         if (!$product) {
@@ -212,18 +209,6 @@ class StaticPageController extends Controller
             ->limit(4)
             ->get();
 
-        $hasCompletedPurchase = Auth::check() && MerchantOrderItem::query()
-            ->where('item_id', $product->id)
-            ->whereHas('order', fn ($query) => $query
-                ->where('user_id', Auth::id())
-                ->where('status', MerchantOrderStatuses::PREVIOUS->value))
-            ->exists();
-        $existingReview = Auth::check() ? ProductReview::query()
-            ->where('item_id', $product->id)
-            ->where('user_id', Auth::id())
-            ->first() : null;
-        $canReview = $hasCompletedPurchase && $existingReview === null;
-
         $isFavorite = Auth::check() && Favorite::where('user_id', Auth::id())
             ->where('item_id', $product->id)
             ->exists();
@@ -236,10 +221,7 @@ class StaticPageController extends Controller
             'product',
             'relatedProducts',
             'isFavorite',
-            'relatedFavoriteIds',
-            'canReview',
-            'hasCompletedPurchase',
-            'existingReview'
+            'relatedFavoriteIds'
         ));
     }
 }

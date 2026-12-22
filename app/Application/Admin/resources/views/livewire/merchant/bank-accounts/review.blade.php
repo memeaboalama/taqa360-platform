@@ -120,7 +120,7 @@
     </div>
 
     {{-- Decision Section --}}
-    @if($bankRequest->status === 'pending_review')
+    @if(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['review_bank accounts']) && $bankRequest->status === 'pending_review')
         <div class="card custom-card border mb-4">
             <div class="card-header">
                 <h6 class="card-title mb-0">{{ __('admin::home.review_decision') }}</h6>

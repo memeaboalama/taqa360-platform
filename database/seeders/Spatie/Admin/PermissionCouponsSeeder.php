@@ -49,7 +49,7 @@ class PermissionCouponsSeeder extends Seeder
         $group_name = ['en' => 'coupons', 'ar' => "الكوبونات"];
 
         foreach ($permissions as $key => $permission) {
-            $this->permissionRepository->store([
+            $this->permissionRepository->registerPermission([
                 'team_type' => $this->team_type
                 ,
                 'name' => $permission['en'] . '_' . $group_name['en']

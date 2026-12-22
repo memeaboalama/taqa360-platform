@@ -29,7 +29,7 @@ class UpdateDriverRequest extends FormRequest
             'elm_errors' => 'nullable|array',
             'IdentityTypeId' => 'nullable|string',
             'Id_expire_date' => 'nullable|string',
-            'dateOfBirth' => 'nullable|string',
+            'dateOfBirth' => ['nullable', new \App\Rules\DriverBirthDate()],
             'city_id' => 'nullable|integer',
             'region_id' => 'nullable|integer',
             'car_type_id' => 'nullable|integer',

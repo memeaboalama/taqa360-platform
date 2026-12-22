@@ -26,6 +26,7 @@ class Approve extends Component
 
     public function accept(ApproveEducatorAction $approveEducatorAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['approve_educators']), 403);
         if (!$this->educator_id) {
             $this->alert('error', __('admin::home.something_went_wrong'));
             return;

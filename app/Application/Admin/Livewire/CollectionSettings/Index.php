@@ -99,7 +99,7 @@ class Index extends Component
 
         setPermissionsTeamId(1);
         return $admin->type === 'admin'
-            || $admin->hasAnyPermission(['admin', 'edit delivery fees_settings']);
+            || $admin->hasAnyPermission(['edit_collection settings']);
     }
 
     private function authorizeSettings(bool $editing = false): void
@@ -111,8 +111,8 @@ class Index extends Component
 
         setPermissionsTeamId(1);
         $permissions = $editing
-            ? ['admin', 'edit delivery fees_settings']
-            : ['admin', 'show delivery fees_settings', 'edit delivery fees_settings'];
+            ? ['edit_collection settings']
+            : ['show_collection settings', 'edit_collection settings'];
 
         abort_unless($admin->type === 'admin' || $admin->hasAnyPermission($permissions), 403);
     }

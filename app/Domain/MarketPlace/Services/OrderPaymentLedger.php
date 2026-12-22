@@ -59,6 +59,7 @@ class OrderPaymentLedger
             : MerchantOrder::resolvePaymentStatus($payment, 'unpaid', $order->payment_method);
         $isPaid = $paymentStatus === 'paid';
         $refunded = (float) $executedRefunds->sum('amount');
+        $driverRefunds = $executedRefunds->where('funded_by', 'driver')->where('driver_id', $order->driver_id);
         $pendingRefundAmount = (float) $refunds
             ->where('status', 'pending')
             ->sum('amount');
@@ -67,9 +68,12 @@ class OrderPaymentLedger
             : ($refunded > 0
                 ? ($refunded + 0.009 >= $collected ? 'refunded' : 'partially_refunded')
                 : 'none');
-        $deliveryStatus = $order->status instanceof MerchantOrderStatuses
-            ? $order->status
-            : MerchantOrderStatuses::tryFrom((string) $order->status);
+        $deliveryStatus = $order->displayStatus();
+        $closed = in_array($deliveryStatus, [MerchantOrderStatuses::CANCELLED, MerchantOrderStatuses::EXPIRED], true);
+        $summary = self::summarize($due, $collected, $refunded);
+        if ($closed) {
+            $summary['remaining'] = 0.0;
+        }
 
         $movements = [];
         foreach ($confirmedPayments as $confirmedPayment) {
@@ -82,6 +86,11 @@ class OrderPaymentLedger
                 'record_id' => $confirmedPayment->id,
                 'number' => $confirmedPayment->payment_id,
                 'amount' => $movementAmount,
+                'remittable' => round($movementAmount + $corrections->where('movement_type', 'collection')
+                    ->where('movement_id', $confirmedPayment->id)->sum('adjustment_amount')
+                    - $driverRefunds->filter(fn ($refund) => $refund->collection_payment_record_id
+                        ? (int) $refund->collection_payment_record_id === (int) $confirmedPayment->id
+                        : $refund->payment_id === $confirmedPayment->payment_id)->sum('amount'), 2),
                 'method' => $this->paymentMethodLabel($order, $confirmedPayment),
                 'collector' => $this->collectorName($order, $confirmedPayment, $settlement),
                 'occurred_at' => $this->dateLabel($confirmedPayment->capturedAt ?: $confirmedPayment->created_at),
@@ -164,9 +173,11 @@ class OrderPaymentLedger
             'payment' => $payment,
             'settlement' => $settlement,
             'payment_status' => $paymentStatus,
-            'payment_label' => MerchantOrder::resolvePaymentLabel($paymentStatus, $order->payment_method),
-            'delivery_status' => $deliveryStatus?->value ?? (string) $order->status,
-            'delivery_status_label' => $deliveryStatus?->trans() ?? (string) $order->status,
+            'payment_label' => $closed && $collected <= 0 && MerchantOrder::isCashOnDeliveryMethod($order->payment_method)
+                ? __('ecommerce::ecommerce.checkout_confirmation_state_cancelled')
+                : MerchantOrder::resolvePaymentLabel($paymentStatus, $order->payment_method),
+            'delivery_status' => $deliveryStatus?->value ?? (string) $order->getRawOriginal('status'),
+            'delivery_status_label' => $order->status_label,
             'settlement_status' => !$settlement || in_array($settlement->status, ['returned', 'rejected'], true)
                 ? 'not_submitted'
                 : ($settlement->status === 'approved' ? 'approved' : 'pending_review'),
@@ -175,9 +186,11 @@ class OrderPaymentLedger
                 ? $this->dateLabel($latestCollection->capturedAt ?: $latestCollection->created_at)
                 : null,
             'refund_status' => $refundStatus,
+            'driver_refunded' => round((float) $driverRefunds->sum('amount'), 2),
+            'driver_refund_pending' => $refunds->where('status', 'pending')->where('funded_by', 'driver')->isNotEmpty(),
             'pending_refund_amount' => round($pendingRefundAmount, 2),
             'payment_method' => $this->paymentMethodLabel($order, $payment),
-            ...self::summarize($due, $collected, $refunded),
+            ...$summary,
             'custody' => $custody,
             'movements' => $movements,
         ];

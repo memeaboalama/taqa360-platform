@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'heading' => 'Customer reviews',
+    'saved_pending' => 'Your rating (:rating out of 5) was saved. It will be public once approved.',
+    'rate' => 'Rate this product',
+    'edit' => 'Edit your review',
+    'verified' => 'Verified purchase',
+    'question' => 'How was your experience with this product?',
+    'comment' => 'Share your experience',
+    'optional' => 'Optional',
+    'placeholder' => 'How was the quality? Did it meet your expectations?',
+    'choose' => 'Choose a rating from 1 to 5 stars.',
+    'limit' => 'Enter a comment of up to 500 characters.',
+    'star1' => 'Poor',
+    'star2' => 'Fair',
+    'star3' => 'Good',
+    'star4' => 'Very good',
+    'star5' => 'Excellent',
+    'count' => 'ratings',
+    'save' => 'Save changes',
+    'rejected' => 'Your review was not published. Edit it to submit it again.',
+    'moderation' => 'Changes will be reviewed before publication.',
+    'out_of' => 'out of 5',
+];

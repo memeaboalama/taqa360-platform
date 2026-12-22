@@ -41,7 +41,7 @@
 {{-- @if($products->hasPages())
 <div class="pagination_sec">
     <div class="content_detail__pagination cdp">
-        {{ $products?->links('vendor.pagination.custom') }}
+        {{ $products?->links(view()->exists('vendor.pagination.custom') ? 'vendor.pagination.custom' : 'pagination::bootstrap-4') }}
     </div>
 </div>
 @endif --}}

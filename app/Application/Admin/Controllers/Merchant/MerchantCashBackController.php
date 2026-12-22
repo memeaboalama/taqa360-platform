@@ -8,6 +8,7 @@ class MerchantCashBackController extends Controller
 {
     public function index()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_merchant cashbacks']), 403);
         return view('admin::pages.cashbacks.merchants.index');
     }
 

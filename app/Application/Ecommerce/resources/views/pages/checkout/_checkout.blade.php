@@ -182,7 +182,7 @@
 
                             <div class="group-part">
                                 <h5 class="sub-title">@lang('ecommerce::ecommerce.order_notes')</h5>
-                                <textarea class="compact-input" name="note" rows="3" placeholder="@lang('ecommerce::ecommerce.order_notes_placeholder')"></textarea>
+                                <textarea class="compact-input" name="note" rows="3" placeholder="@lang('ecommerce::ecommerce.order_notes_placeholder')">{{ old('note') }}</textarea>
                             </div>
 
                         </div>

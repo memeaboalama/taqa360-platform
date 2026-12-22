@@ -14,6 +14,11 @@ use Livewire\Component;
 
 class Update extends Component
 {
+    public function boot(): void
+    {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_employees']), 403);
+    }
+
 
     use LivewireAlert;
 
@@ -44,7 +49,8 @@ class Update extends Component
     protected function rules(): array
     {
         return [
-            'role' => 'required|exists:roles,id',
+            'role' => ['required', 'integer', \Illuminate\Validation\Rule::exists('roles', 'id')
+                ->where('guard_name', 'admin')->where('team_id', 1)],
             'name' => 'required|string|min:2|max:120',
             'email' => 'required|string|min:8|max:200|unique:admins,email,' . $this->element_id,
             'status' => 'required|string|in:active,inactive',
@@ -58,6 +64,7 @@ class Update extends Component
 
     public function store(UpdateEmployeeAction $updateEmployeeAction): void
     {
+        \Domain\Admin\Models\Admin::where('type', 'employee')->findOrFail($this->element_id);
         $data = $this->validate();
         DB::beginTransaction();
         $updateEmployeeAction->handle($this->element_id, $data);

@@ -185,7 +185,7 @@ class CheckoutController extends Controller
         if (!$isNewAddress && isset($data['address_id'])) {
             $data['address'] = $user->addresses()->find($data['address_id']);
             if (!$data['address']) {
-                return redirect()->route('checkout')->with('error', __('ecommerce::ecommerce.invalid_address'));
+                return redirect()->route('checkout')->withInput()->with('error', __('ecommerce::ecommerce.invalid_address'));
             }
         }
 
@@ -380,6 +380,7 @@ class CheckoutController extends Controller
             ->findOrFail($orderId);
         $paymentSummary = app(OrderPaymentLedger::class)->forOrder($order);
         $confirmationState = match (true) {
+            $order->displayStatus() === MerchantOrderStatuses::CANCELLED => 'cancelled',
             $paymentSummary['payment_status'] === 'paid' => 'paid',
             $paymentSummary['payment_status'] === 'failed' => 'failed',
             MerchantOrder::isCashOnDeliveryMethod($order->payment_method)
@@ -388,11 +389,11 @@ class CheckoutController extends Controller
             default => 'pending',
         };
 
-        return view('ecommerce::pages.checkout.success', compact(
+        return response()->view('ecommerce::pages.checkout.success', compact(
             'order',
             'paymentSummary',
             'confirmationState'
-        ));
+        ))->header('Cache-Control', 'private, no-store');
     }
 
     private function payWithMada($order)

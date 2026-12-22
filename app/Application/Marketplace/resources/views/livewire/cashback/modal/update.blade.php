@@ -63,7 +63,7 @@
 
                                             <div class="col-xl-4">
                                                 <label for="type" class="form-label text-black">{{__('admin::home.Type')}} <span class="text-danger">*</span></label>
-                                                <select class="form-control @error('type') is-invalid @enderror" wire:model.defer="type">
+                                                <select class="form-control @error('type') is-invalid @enderror" wire:model="type">
                                                     <option value="">{{__('admin::home.Select Type')}}</option>
                                                     <option value="percent">{{__('admin::home.Percent')}}</option>
                                                     <option value="flat">{{__('admin::home.Flat')}}</option>
@@ -77,10 +77,15 @@
 
                                             <div class="col-xl-4">
                                                 <label for="max_discount" class="form-label text-black">{{__('admin::home.Discount Value')}} <span class="text-danger">*</span></label>
-                                                <input type="number" step="0.5" min="0" class="form-control @error("discount_value") is-invalid @enderror"
+                                                <input type="number" step="any" min="0" required
+                                                       @if($type === 'percent') max="100" @endif
+                                                       class="form-control @error("discount_value") is-invalid @enderror"
                                                        id="discount_value"
                                                        placeholder="0" wire:model.defer="discount_value">
 
+                                                @if($type === 'percent')
+                                                    <small class="form-text d-block">{{ __('marketplace::home.cashback_percentage_hint') }}</small>
+                                                @endif
                                                 @error("discount_value") <span
                                                     class="text-danger d-block mt-2">{{ $message }}</span> @enderror
 

@@ -16,6 +16,7 @@ class Update extends Component
 {
     use LivewireAlert;
     public $role;
+    public $name = null;
     public $permissions = [];
     public $permissionsEdit = [];
     public $merchantId;
@@ -30,7 +31,8 @@ class Update extends Component
 
     public function updateRole($id, FetchSingleRoleAction $fetchSingleRoleAction): void
     {
-        $role = $fetchSingleRoleAction->handle(['id' => $id], ['permissions']);
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['edit_roles']), 403);
+        $role = $fetchSingleRoleAction->handle(['id' => $id, 'guard_name' => 'merchant_employee', 'team_id' => auth('merchant')->id() ?? auth('merchant_employee')->user()?->merchant_id], ['permissions']);
         if ($role) {
             $this->role = $role;
             $this->name = (strstr($role->name, '_', true)) ? strstr($role->name, '_', true) : $role->name;
@@ -44,13 +46,21 @@ class Update extends Component
         return [
             'name' => 'required',
             'permissions' => 'nullable|array',
+            'permissions.*' => ['integer', 'distinct', \Illuminate\Validation\Rule::exists('permissions', 'id')
+                ->where('guard_name', 'merchant_employee')->where('team_type', Merchant::class)],
         ];
     }
 
     public function store(UpdateRoleAction $updateRoleAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('MerchantHasRole', ['edit_roles']), 403);
+        $this->merchantId = auth('merchant')->id() ?? auth('merchant_employee')->user()?->merchant_id;
+        abort_unless($this->merchantId, 403);
+        \Spatie\Permission\Models\Role::where('guard_name', 'merchant_employee')
+            ->where('team_id', $this->merchantId)->findOrFail($this->role->id);
         $data = $this->validate();
         $data['team_id'] = $this->merchantId;
+        $data['permissions'] = array_map('intval', $data['permissions'] ?? []);
         DB::beginTransaction();
         $updateRoleAction->handle($this->role->id,$data);
         $this->emit('refreshDatatable');

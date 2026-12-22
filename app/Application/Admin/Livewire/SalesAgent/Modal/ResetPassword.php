@@ -36,6 +36,7 @@ class ResetPassword extends Component
 
     public function resetPassword(UpdateSalesAgentAction $updateSalesAgentAction): void
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_sales agent']), 403);
         $data = $this->validate();
 
         $updated = DB::transaction(

@@ -8,6 +8,7 @@ class MerchantCouponController extends Controller
 {
     public function index()
     {
+        abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['show_merchant coupons']), 403);
         return view('admin::pages.promocodes.merchants.index');
     }
 

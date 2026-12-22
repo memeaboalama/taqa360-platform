@@ -36,13 +36,15 @@
                             <dd class="col-sm-8">{{ $report->decider?->name ?? '—' }} · {{ $report->decided_at?->format('Y-m-d H:i') ?? '—' }}</dd>
                         @endif
                     </dl>
-                    @if($report->status === 'open')
+                    @if(\App\Domain\MarketPlace\Models\CollectionSetting::adminCan('resolve') && in_array($report->status, ['open', 'retry_requested'], true))
                         <div class="mt-4">
                             <div class="alert alert-info py-2">@lang('admin::home.collection_failure_return_workflow_help')</div>
                             <label class="form-label">@lang('admin::home.collection_failure_instructions')</label>
                             <textarea class="form-control mb-2" wire:model.defer="instructions" maxlength="2000" required></textarea>
                             @error('instructions') <span class="text-danger">{{ $message }}</span> @enderror
-                            <button type="button" class="btn btn-success" wire:click="requestRetry" wire:loading.attr="disabled">@lang('admin::home.retry_collection')</button>
+                            @if($report->status === 'open')
+                                <button type="button" class="btn btn-success" wire:click="requestRetry" wire:loading.attr="disabled">@lang('admin::home.retry_collection')</button>
+                            @endif
                             <button type="button" class="btn btn-warning" wire:click="requestReturn" wire:loading.attr="disabled">@lang('admin::home.direct_return')</button>
                         </div>
                     @endif

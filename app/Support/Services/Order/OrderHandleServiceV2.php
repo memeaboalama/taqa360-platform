@@ -2,6 +2,8 @@
 
 namespace App\Support\Services\Order;
 
+use App\Domain\MarketPlace\Services\MerchantCommission;
+
 
 use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Domain\AppBase\Models\WalletTransaction;
@@ -57,10 +59,8 @@ class OrderHandleServiceV2
         // Fallback for package_id if package is null (though it unlikely should be if merchant exists)
         $package_id = $cart->typeServices?->package_id ?? $package?->id ?? 0;
         
-        $discount_rate_type_service=$cart->typeServices?->discount_rate??0;
-        $commission_type_service=$cart->typeServices?->commission ?? $package?->commission ?? 0;
-        $commission_rate= ($commission_type_service-($discount_rate_type_service * $commission_type_service) / 100) ?? $merchant?->commissionPercentage ?? 0;
-        $commission_amount =  number_format(($commission_rate * ($cart->subtotal - $cart->discount)) / 100, 2)??0;
+        $commission_rate = MerchantCommission::rate($cart->typeServices, $package);
+        $commission_amount = MerchantCommission::forCart($cart, $commission_rate);
         if ($data['merchantBalance'] == 1) {
             $from_merchant_balance = $this->fromUserMerchantBalance($user, $merchant, $total);
             $total -= $from_merchant_balance;
