@@ -9,6 +9,7 @@ use App\Domain\AppBase\Models\CashBack;
 use App\Domain\MarketPlace\Services\GatewayFees;
 use App\Domain\MarketPlace\Services\MerchantCommission;
 use App\Domain\AppBase\Models\Promocode;
+use App\Domain\AppBase\Models\Offer;
 use App\Domain\User\Models\User;
 use App\Domain\User\Models\UserAddress;
 use App\Support\Traits\Models\BelongsToMerchant;
@@ -87,6 +88,7 @@ class MerchantOrder extends Model
         'ask_receipt',
         'promocode',
         'promocode_id',
+        'offer_id',
         'cash_back',
         'cash_back_id',
         'service_type_id',
@@ -126,6 +128,11 @@ class MerchantOrder extends Model
     public function settlement(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(OrderSettlement::class, 'order_id')->latestOfMany();
+    }
+
+    public function payoutItems(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(MerchantPayoutItem::class, 'order_id');
     }
 
     public function pendingReturn(): \Illuminate\Database\Eloquent\Relations\HasOne
@@ -170,6 +177,28 @@ class MerchantOrder extends Model
     public function promocode(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Promocode::class, 'promocode_id', 'id');
+    }
+
+    public function offer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Offer::class, 'offer_id');
+    }
+
+    public function discountSourceLabel(): string
+    {
+        if ($this->offer_id) {
+            return __('ecommerce::ecommerce.platform_offer_source', ['code' => $this->promocode ?: $this->offer?->customerCode()]);
+        }
+
+        if ($this->promocode_id) {
+            $promo = $this->promocode()->first();
+            $code = $this->promocode ?: $promo?->code;
+            return ($promo?->source ?? 'Coupon') === 'Offer'
+                ? __('ecommerce::ecommerce.platform_offer_source', ['code' => $code])
+                : __('ecommerce::ecommerce.store_coupon_source', ['code' => $code]);
+        }
+
+        return (float) $this->discount > 0 ? __('ecommerce::ecommerce.manual_discount_source') : '—';
     }
 
     public function orderItems(): \Illuminate\Database\Eloquent\Relations\HasMany
@@ -497,10 +526,10 @@ class MerchantOrder extends Model
     protected function merchantFundedDiscount(): Attribute
     {
         return Attribute::get(function (): float {
-            // The promocode column stores text and shadows the relationship.
-            $promo = $this->promocode_id ? $this->getRelationValue('promocode') : null;
+            $promo = $this->promocode_id ? Promocode::query()->find($this->promocode_id) : null;
 
-            return $promo?->merchant_id && (int) $promo->merchant_id === (int) $this->merchant_id
+            return $promo && ($promo->source ?? 'Coupon') === 'Coupon'
+                && $promo->merchant_id && (int) $promo->merchant_id === (int) $this->merchant_id
                 ? (float) $this->discount : 0.0;
         });
     }

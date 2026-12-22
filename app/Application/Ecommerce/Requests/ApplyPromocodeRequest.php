@@ -14,7 +14,7 @@ class ApplyPromocodeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'promocode' => ['required', 'string', 'max:50'],
+            'promocode' => ['required', 'string', 'max:100'],
         ];
     }
 

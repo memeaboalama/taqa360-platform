@@ -869,6 +869,7 @@
                                 <div>
                                     <h3 class="voucher-title">{{ $voucher['title'] }}</h3>
                                     <p class="voucher-sub">{{ $voucher['subtitle'] }}</p>
+                                    <small class="voucher-sub">{{ $voucher['source_label'] }}</small>
                                 </div>
                                 <span class="voucher-badge">{{ $voucher['badge'] }}</span>
                             </div>
@@ -878,6 +879,9 @@
                                     <i class="fa fa-copy"></i> @lang('ecommerce::ecommerce.copy_code')
                                 </button>
                             </div>
+                            @if(!empty($voucher['terms']))
+                                <p class="voucher-sub mt-2 mb-0">{{ $voucher['terms'] }}</p>
+                            @endif
                         </div>
                     @endforeach
                 </div>

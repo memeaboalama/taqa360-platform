@@ -30,6 +30,8 @@ class NotificationFeedComposer
     public function compose(View $view): void
     {
         $view->with('notificationFeed', collect());
+        $view->with('notificationUnreadCount', 0);
+        $view->with('notificationAudience', null);
 
         $settings = self::VIEWS[$view->getName()] ?? null;
         if ($settings === null) {
@@ -38,7 +40,10 @@ class NotificationFeedComposer
 
         foreach ($settings['guards'] as $guard) {
             if (Auth::guard($guard)->check()) {
-                $view->with('notificationFeed', $this->fetchNotifications->handle($settings['audience']));
+                $recipient = Auth::guard($guard)->user();
+                $view->with('notificationAudience', $settings['audience']);
+                $view->with('notificationFeed', $this->fetchNotifications->handle($settings['audience'], $recipient));
+                $view->with('notificationUnreadCount', $this->fetchNotifications->unreadCount($settings['audience'], $recipient));
 
                 return;
             }

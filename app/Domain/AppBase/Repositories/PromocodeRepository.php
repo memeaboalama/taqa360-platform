@@ -28,15 +28,19 @@ class PromocodeRepository extends EloquentMainRepository
 
     public function filterPromocodes(array $filters = [], array $with = [], array $cols = [], array $conditions = []): \Illuminate\Database\Eloquent\Builder
     {
-        $query = $this->modal
-            ->with($with)
-            ->select($cols)
-            ->where($conditions)
-            ->newQuery();
+        // Start with a fresh builder so table-level search state cannot leak
+        // into the explicit filter query between Livewire requests.
+        $query = $this->modal->newQuery()->with($with);
+        if ($cols !== []) {
+            $query->select($cols);
+        }
+        if ($conditions !== []) {
+            $query->where($conditions);
+        }
         return $this->applyFiltersV2($query, $filters);
     }
 
-    protected function applyFilters(array $filters = [], $query): \Illuminate\Database\Eloquent\Builder
+    protected function applyFilters($query, array $filters = []): \Illuminate\Database\Eloquent\Builder
     {
         return $this->applyFiltersV2($query, $filters);
     }
@@ -52,8 +56,9 @@ class PromocodeRepository extends EloquentMainRepository
 
 
 
-        if (isset($filters['code']) && $filters['code'] != null)
-            $query->where('code', $filters['code']);
+        if (isset($filters['code']) && trim((string) $filters['code']) !== '') {
+            $query->where('code', trim((string) $filters['code']));
+        }
 
 
 

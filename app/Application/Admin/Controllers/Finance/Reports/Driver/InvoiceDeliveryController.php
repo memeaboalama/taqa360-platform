@@ -40,7 +40,8 @@ class InvoiceDeliveryController extends Controller
             if (blank($settings?->invoice_issuer_name)
                 || blank($settings?->invoice_issuer_address)
                 || preg_match('/^[0-9]{15}$/', (string) $settings?->invoice_issuer_tax_number) !== 1) {
-                return redirect()->route('admin:finance.reports.drivers.invoice.delivery');
+                return redirect()->route('admin:settings.index', ['tab' => 'invoice-issuer'])
+                    ->with('invoice_issuer_setup_required', true);
             }
             $logoPath = config('brand.brands.' . config('app.brand') . '.logo');
             $logoFile = $logoPath ? public_path($logoPath) : null;

@@ -97,7 +97,7 @@
                                             <div class="col-xl-4">
                                                 <label class="form-label text-black">{{__('admin::home.Sales Agents')}}</label>
                                                 <livewire:admin::promocode.search.search />
-                                                @error('district_id') <span class="d-inline-block text-danger">{{ $message }}</span> @enderror
+                                                @error('sales_agent_id') <span class="d-inline-block text-danger">{{ $message }}</span> @enderror
                                             </div>
 
                                             <div class="col-xl-6">
@@ -105,7 +105,7 @@
                                                 <input type="date" class="form-control @error("expired_at") is-invalid @enderror"
                                                        id="expired_at" wire:model.defer="expired_at">
 
-                                                @error("date") <span
+                                                @error("expired_at") <span
                                                     class="text-danger d-block mt-2">{{ $message }}</span> @enderror
 
                                             </div>
@@ -115,6 +115,7 @@
                                                     <option value="">{{__('admin::home.Select Discount type')}}</option>
                                                     <option value="order">{{__('admin::home.Order')}}</option>
                                                     <option value="delivery">{{__('admin::home.Delivery')}}</option>
+                                                    <option value="total">{{__('admin::home.total_amount')}}</option>
                                                 </select>
 
                                                 @error("type_discount") <span

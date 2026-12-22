@@ -4,6 +4,7 @@ use App\Application\Admin\Controllers\Merchant\MerchantController;
 use App\Application\Admin\Controllers\Merchant\BankAccountRequestController;
 use App\Application\Admin\Controllers\Merchant\PackageController;
 use App\Application\Admin\Controllers\Merchant\MerchantOrdersController;
+use App\Application\Admin\Controllers\MerchantPayoutController;
 use App\Application\Admin\Controllers\ProviderController;
 use App\Application\Admin\Controllers\ServicesController;
 use App\Application\Admin\Controllers\SettlementProofController;
@@ -144,6 +145,12 @@ Route::group(
                     });
                 });
             });
+        });
+        Route::prefix('merchant-payouts')->as('merchant-payouts.')->group(function () {
+            Route::get('/', [MerchantPayoutController::class, 'index'])->name('index');
+            Route::post('/', [MerchantPayoutController::class, 'store'])->name('store');
+            Route::post('/{batch}/approve', [MerchantPayoutController::class, 'approve'])->whereNumber('batch')->name('approve');
+            Route::get('/{batch}/proof', [MerchantPayoutController::class, 'proof'])->whereNumber('batch')->name('proof');
         });
 
         Route::prefix('drivers')->as('drivers.')->group(function () {

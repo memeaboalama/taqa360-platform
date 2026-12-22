@@ -33,6 +33,12 @@
                                                     class="text-danger d-block mt-2">{{ $message }}</span> @enderror
 
                                             </div>
+                                            <div class="col-xl-6">
+                                                <label for="code" class="form-label text-black">{{__('admin::home.Customer offer code')}}</label>
+                                                <input type="text" class="form-control @error('code') is-invalid @enderror" id="code" wire:model.defer="code" dir="ltr" autocomplete="off">
+                                                <small class="text-muted">{{__('admin::home.Customer offer code help')}}</small>
+                                                @error('code') <span class="text-danger d-block mt-2">{{ $message }}</span> @enderror
+                                            </div>
                                             <div class="col-xl-4">
                                                 <label for="expired_at" class="form-label text-black">{{__('admin::home.Expire At')}}</label>
                                                 <input type="date" class="form-control @error("expired_at") is-invalid @enderror"
@@ -61,7 +67,7 @@
                                 <div class="card-body row">
                                     @if($offerId==1)
                                             <div class="col-xl-3">
-                                                <label for="type" class="form-label text-black">{{__('admin::home.Usage Lift')}}</label>
+                                                <label for="usages_left" class="form-label text-black">{{__('admin::home.Maximum total uses')}}</label>
                                                 <input type="number" step="1" min="0" class="form-control @error("usages_left") is-invalid @enderror"
                                                        id="usages_left"
                                                        placeholder="0" wire:model.defer="usages_left">
@@ -71,7 +77,7 @@
 
                                             </div>
                                             <div class="col-xl-3">
-                                                <label for="type" class="form-label text-black">{{__('admin::home.limit per user')}}</label>
+                                                <label for="limit_per_user" class="form-label text-black">{{__('admin::home.Maximum uses per customer')}}</label>
                                                 <input type="number" step="1" min="1" class="form-control @error("limit_per_user") is-invalid @enderror"
                                                        id="limit_per_user"
                                                        placeholder="0" wire:model.defer="limit_per_user">
@@ -127,7 +133,7 @@
 
                                             @endif
                                             <div class="col-xl-3">
-                                                <label for="period" class="form-label text-black">{{__('admin::home.Offer Period')}}</label>
+                                                <label for="period" class="form-label text-black">{{__('admin::home.Offer duration in days')}}</label>
                                                 <input type="number" step="1" min="1" class="form-control @error("period") is-invalid @enderror"
                                                        id="period"
                                                        placeholder="1" wire:model.defer="period">

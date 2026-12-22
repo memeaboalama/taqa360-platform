@@ -43,7 +43,8 @@ class Filter extends Component
 
     public function filterCode(): void
     {
-        $this->filters['code'] =  $this->code;
+        $this->code = trim((string) $this->code) ?: null;
+        $this->filters['code'] = $this->code;
         $this->emit('refreshPromocode', $this->filters);
     }
 

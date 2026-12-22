@@ -77,14 +77,17 @@
                 </div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card custom-card h-100">
-                <div class="card-body">
-                    <div class="text-muted mb-1">{{ __('marketplace::home.payout_status') }}</div>
-                    <strong>{{ __('marketplace::home.payout_not_recorded') }}</strong>
-                </div>
-            </div>
-        </div>
+        @foreach([
+            ['label' => __('marketplace::home.payout_waiting_remittance'), 'value' => $totals['payout_waiting_remittance']],
+            ['label' => __('marketplace::home.payout_available'), 'value' => $totals['payout_available']],
+            ['label' => __('marketplace::home.payout_paid'), 'value' => $totals['payout_paid']],
+            ['label' => __('marketplace::home.payout_blocked'), 'value' => $totals['payout_blocked']],
+        ] as $payoutTotal)
+            <div class="col-sm-6 col-xl-3"><div class="card custom-card h-100"><div class="card-body">
+                <div class="text-muted mb-1">{{ $payoutTotal['label'] }}</div>
+                <strong>{{ number_format($payoutTotal['value'], 2) }} {{ __('admin::home.SARR') }}</strong>
+            </div></div></div>
+        @endforeach
     </div>
 
     <div class="table-responsive">

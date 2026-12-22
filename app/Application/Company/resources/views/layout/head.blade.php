@@ -24,6 +24,7 @@
 
     <!-- Style Css -->
     <link href="{{ asset('assets/vendor/css/styles.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('assets/vendor/css/visible-scrollbars.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/vendor/css/taqa-branding.css') }}" rel="stylesheet">
 
 

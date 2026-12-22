@@ -917,7 +917,6 @@
                                         @endforeach
                                     </div>
                                 @endif
-
                                 <label class="address-option address-option-new" style="display:block;margin-top:12px">
                                     <input type="radio" name="address_id" value="new" id="new-address-radio"
                                         {{ old('address_id') === 'new' ? 'checked' : '' }}>
@@ -957,6 +956,8 @@
 
                                         <div class="form-field">
                                             <label>@lang('ecommerce::ecommerce.city') *</label>
+                                            <input type="search" class="compact-input location-option-search" data-search-select="new-address-city"
+                                                placeholder="@lang('ecommerce::ecommerce.search_city')" autocomplete="off">
                                             <select class="compact-input" name="new_address_city_id" id="new-address-city">
                                                 <option value="">@lang('ecommerce::ecommerce.select_city')</option>
                                                 @foreach ($cities as $city)
@@ -1046,7 +1047,7 @@
                                 <label class="sidebar-label">@lang('ecommerce::ecommerce.promo_code')</label>
                                 @if ($cart->promocode)
                                     <div class="applied-coupon-info">
-                                        <div class="coupon-badge"><i class="fa fa-ticket"></i> <span
+                                        <div class="coupon-badge"><i class="fa fa-ticket"></i> <span>{{ $cart->offer_id ? __('ecommerce::ecommerce.platform_offer_badge') : __('ecommerce::ecommerce.store_coupon_badge') }}</span> <span
                                                 class="coupon-code ltr">{{ $cart->promocode }}</span></div>
                                         <button type="submit" form="remove-coupon-form"
                                             class="btn-secondary">@lang('ecommerce::ecommerce.remove')</button>
@@ -1059,6 +1060,7 @@
                                             class="btn-apply">@lang('ecommerce::ecommerce.apply')</button>
                                     </div>
                                 @endif
+                                <small class="text-muted d-block mt-2">@lang('ecommerce::ecommerce.promo_code_policy')</small>
                                 @if (session('coupon_success'))
                                     <div class="coupon-message coupon-success" role="status">
                                         {{ session('coupon_success') }}</div>
@@ -1177,6 +1179,20 @@
             var countrySelect = document.getElementById('new-address-country');
             var citySelect = document.getElementById('new-address-city');
             var districtSelect = document.getElementById('new-address-district');
+            var citySearch = document.querySelector('[data-search-select="new-address-city"]');
+
+            function filterSelectOptions(searchInput, select) {
+                if (!searchInput || !select) return;
+                var query = searchInput.value.trim().toLocaleLowerCase();
+                Array.prototype.forEach.call(select.options, function(option, index) {
+                    option.hidden = index > 0 && query !== '' && !option.text.toLocaleLowerCase().includes(query);
+                });
+            }
+
+            if (citySearch && citySelect) {
+                citySearch.addEventListener('input', function() { filterSelectOptions(citySearch, citySelect); });
+                citySelect.addEventListener('change', function() { citySearch.value = ''; filterSelectOptions(citySearch, citySelect); });
+            }
             var latitudeInput = document.getElementById('new-address-latitude');
             var longitudeInput = document.getElementById('new-address-longitude');
             var mapElement = document.getElementById('checkout-location-map');
@@ -1203,6 +1219,10 @@
                     });
                     citySelect.value = selectedCityId || '';
                     citySelect.disabled = countryCities.length === 0;
+                    if (citySearch) {
+                        citySearch.value = '';
+                        filterSelectOptions(citySearch, citySelect);
+                    }
                 };
 
                 populateCities(initialCityId);

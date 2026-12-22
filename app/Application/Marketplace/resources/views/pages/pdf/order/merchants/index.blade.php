@@ -130,6 +130,7 @@
             <th>{{ __('marketplace::home.payment_fee') }}</th>
             <th>{{ __('admin::home.commission percentage') }}</th>
             <th>{{ __('admin::home.commission') }}</th>
+            <th>{{ __('admin::home.Discount source and code') }}</th>
             <th>{{ __('admin::home.Due to the merchant') }}</th>
             <th>{{ __('admin::home.date') }}</th>
             <th>{{ __('admin::home.status') }}</th>
@@ -148,6 +149,7 @@
             <td>{{ $order->PaymentCommission }}</td>
             <td>{{ $order->commission_rate }}%</td>
             <td>{{ number_format($order->commissionFromSub, 2) }}</td>
+            <td>{{ $order->discountSourceLabel() }}</td>
             <td>{{ $order::reportAmount($order->merchantReportDue) }}</td>
             <td>{{ $order->displayOrderDate('Y-m-d') }}</td>
             <td>{{ $order->operational_status_label }}</td>

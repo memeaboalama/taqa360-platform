@@ -2325,7 +2325,7 @@ class CollectionSettlementAcceptanceTest extends TestCase
             ->assertDontSee(__('marketplace::home.merchant_due_undefined'))
             ->assertSee(__('marketplace::home.payment_fee') . ': 0.00')
             ->assertSee(__('marketplace::home.not_remitted'))
-            ->assertSee(__('marketplace::home.payout_not_recorded'))
+            ->assertSee(__('marketplace::home.payout_waiting_remittance'))
             ->set('collectionStatus', 'collected')
             ->call('applyFilters')
             ->assertSee($authorizedOrder->code)

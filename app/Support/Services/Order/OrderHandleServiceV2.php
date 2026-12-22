@@ -78,6 +78,7 @@ class OrderHandleServiceV2
             'merchant_branch_id' => $branch->id,
             'promocode' => $cart?->promocode,
             'promocode_id' => $cart?->promocode_id,
+            'offer_id' => $cart?->offer_id,
             'cash_back' => $cart?->cash_back,
             'cash_back_id' => $cart?->cash_back_id,
             'service_type_id' => $cart?->service_type_id,

@@ -10,7 +10,7 @@
                         <div class="alert alert-warning mb-0" role="alert">
                             <h5 class="alert-heading">{{ __('admin::home.invoice_issuer_setup_required_title') }}</h5>
                             <p class="mb-2">{{ __('admin::home.invoice_issuer_setup_required') }}</p>
-                            <a class="btn btn-primary" href="{{ route('admin:settings.index') }}">
+                            <a class="btn btn-primary" href="{{ route('admin:settings.index', ['tab' => 'invoice-issuer']) }}">
                                 {{ __('admin::home.open_invoice_issuer_settings') }}
                             </a>
                         </div>

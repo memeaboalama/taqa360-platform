@@ -1,6 +1,6 @@
 @php
     $notificationVariant = $notificationVariant ?? 'dashboard';
-    $notificationCount = $notifications->count();
+    $notificationCount = $notificationUnreadCount ?? $notifications->filter(fn ($notification) => !($notification->is_read ?? false))->count();
     $notificationIsRtl = in_array(app()->getLocale(), ['ar', 'he'], true);
     $includeNotificationDropdown = $includeNotificationDropdown ?? true;
     $includeNotificationModal = $includeNotificationModal ?? true;
@@ -42,9 +42,13 @@
             <div class="notification-center__list">
                 @foreach($notifications as $notification)
                     <button type="button"
-                            class="notification-center__item"
+                            class="notification-center__item {{ ($notification->is_read ?? false) ? 'is-read' : 'is-unread' }}"
                             data-bs-toggle="modal"
                             data-bs-target="#notificationDetailsModal"
+                            data-notification-id="{{ $notification->id }}"
+                            data-notification-source="{{ $notification->notification_source ?? 'feed' }}"
+                            data-notification-audience="{{ $notificationAudience ?? '' }}"
+                            data-notification-read-url="{{ route('notification-feed.read', ['notification' => $notification->id]) }}"
                             data-notification-title="{{ $notification->title }}"
                             data-notification-body="{{ $notification->body }}"
                             data-notification-date="{{ $notification->created_at->format('j M Y H:i') }}"
@@ -272,6 +276,17 @@
         outline: none;
     }
 
+    .notification-center__item.is-unread .notification-center__item-title::after {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-inline-start: 7px;
+        border-radius: 50%;
+        background: #e5484d;
+        content: '';
+        vertical-align: middle;
+    }
+
     .notification-center__item-icon {
         width: 34px;
         height: 34px;
@@ -462,6 +477,37 @@
         modal.addEventListener('show.bs.modal', function (event) {
             var trigger = event.relatedTarget;
             if (!trigger) return;
+
+            if (trigger.classList.contains('is-unread')) {
+                var csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                fetch(trigger.getAttribute('data-notification-read-url'), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken || ''
+                    },
+                    body: JSON.stringify({
+                        source: trigger.getAttribute('data-notification-source') || 'feed',
+                        audience: trigger.getAttribute('data-notification-audience') || ''
+                    })
+                }).then(function (response) {
+                    if (!response.ok) throw new Error('Could not mark notification as read.');
+                    trigger.classList.remove('is-unread');
+                    trigger.classList.add('is-read');
+                    var badge = document.querySelector('.notification-center__count');
+                    return response.json().then(function (payload) {
+                    if (badge) {
+                        var count = Math.max(0, parseInt(payload.unread_count, 10) || 0);
+                        if (count === 0) badge.remove();
+                        else badge.textContent = count > 99 ? '99+' : String(count);
+                    }
+                    });
+                }).catch(function (error) {
+                    console.error(error);
+                });
+            }
 
             modal.querySelector('#notificationDetailsTitle').textContent =
                 trigger.getAttribute('data-notification-title') || '';

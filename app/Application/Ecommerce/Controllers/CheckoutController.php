@@ -145,7 +145,7 @@ class CheckoutController extends Controller
             $cart = $user->webCart()->first();
 
             if ($cart) {
-                $cart->update(['promocode' => null, 'promocode_id' => null]);
+                $cart->update(['promocode' => null, 'promocode_id' => null, 'offer_id' => null]);
                 return redirect()->back()->with('coupon_success', __('ecommerce::ecommerce.coupon_removed'));
             }
 

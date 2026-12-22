@@ -3,6 +3,7 @@
 namespace App\Domain\Ecommerce\Actions\Web\Order;
 
 use App\Application\Marketplace\Enums\MerchantOrderStatuses;
+use App\Domain\AppBase\Models\Offer;
 use App\Domain\AppBase\Models\Promocode;
 use App\Domain\AppBase\Models\CashBack;
 use App\Domain\AppBase\Models\GeneralSetting;
@@ -61,35 +62,45 @@ class CreateWebOrderAction
 
         if (!$branch->status) return ["status" => false, "message" => "Error:Restaurantisclosedatthistime!", "data" => null];
 
+        $isOffer = false;
         if (isset($data["promocode"]) || $cart->promocode) {
-            $check = Promocode::query()
+            $couponCode = trim((string) $cart->promocode);
+            if ($couponCode === '' || (isset($data['promocode']) && strtolower(trim((string) $data['promocode'])) !== strtolower($couponCode))) {
+                return ["status" => false, "message" => "Promo Code Is Not Valid"];
+            }
+            $check = $cart->offer_id ? Offer::query()->whereKey($cart->offer_id)->where('status', 'active')
+                ->where('usages_left', '>', 0)
+                ->where(fn ($query) => $query->whereNull('expired_at')->orWhereDate('expired_at', '>=', now()->toDateString()))
+                ->first() : null;
+            if (!$check) {
+                $check = Promocode::query()
                 ->where('status', '=', 'active')
                 ->where('usages_left', '>', 0)
-                ->where('expired_at', '>=', Carbon::now()->format('Y-m-d H:i:s'))
-                ->where('code', '=', $data["promocode"] ?? $cart->promocode)->first();
+                ->where(function ($query) {
+                    $query->whereNull('expired_at')->orWhereDate('expired_at', '>=', now()->toDateString());
+                })
+                ->whereRaw('LOWER(code) = ?', [strtolower($couponCode)])->first();
+            }
+            if (!$check) {
+                $check = Offer::findActiveByCustomerCode($couponCode);
+            }
+            $isOffer = $check instanceof Offer;
 
             if (!$check) return ["status" => false, "message" => "Promo Code Is Not Valid"];
 
-            $totalUsageCount = MerchantOrder::where('promocode_id', $check->id)
-                ->whereNotIn(
-                    'status',
-                    [
-                        MerchantOrderStatuses::CANCELLED->value,
-                        MerchantOrderStatuses::DRAFT->value
-                    ]
-                )
-                ->count();
-
-            $userUsageCount = MerchantOrder::where('promocode_id', $check->id)
-                ->whereNotIn(
-                    'status',
-                    [
-                        MerchantOrderStatuses::CANCELLED->value,
-                        MerchantOrderStatuses::DRAFT->value
-                    ]
-                )
-                ->where('user_id', $cart->user_id)
-                ->count();
+            $couponOrders = MerchantOrder::query();
+            if ($isOffer) {
+                $couponOrders->where('offer_id', $check->id)
+                    ->whereNotIn('status', [MerchantOrderStatuses::CANCELLED->value, MerchantOrderStatuses::EXPIRED->value])
+                    ->where(fn ($query) => $query->whereNull('expired_at')->orWhere('expired_at', '>', now()));
+            } else {
+                $couponOrders->where('promocode_id', $check->id)->whereNotIn('status', [
+                    MerchantOrderStatuses::CANCELLED->value,
+                    MerchantOrderStatuses::DRAFT->value,
+                ]);
+            }
+            $totalUsageCount = (clone $couponOrders)->count();
+            $userUsageCount = (clone $couponOrders)->where('user_id', $cart->user_id)->count();
 
 
             if ($check->usages_left <= $totalUsageCount || $userUsageCount >= $check->limit_per_user) {
@@ -100,7 +111,13 @@ class CreateWebOrderAction
             }
             if ($cart->subtotal < $check->min_order_value)   return ["status" => false, "message" => "Error:minordervalueis", "data" => $check->min_order_value];
 
-            if (!$check->appliesToMerchant($merchantId)) {
+            if (!$isOffer && !$check->appliesToMerchant($merchantId)) {
+                return [
+                    'status' => false,
+                    'message' => 'Error:thepromocodeisnotforthisrestaurant',
+                ];
+            }
+            if ($isOffer && $check->is_custom && $check->merchant_id && (int) $check->merchant_id !== (int) $merchantId) {
                 return [
                     'status' => false,
                     'message' => 'Error:thepromocodeisnotforthisrestaurant',
@@ -182,6 +199,25 @@ class CreateWebOrderAction
 
         try {
             DB::beginTransaction();
+            if ($isOffer) {
+                $lockedOffer = Offer::query()->lockForUpdate()->find($check->id);
+                $valid = $lockedOffer
+                    && $lockedOffer->status?->value === 'active'
+                    && (int) $lockedOffer->usages_left > 0
+                    && (!$lockedOffer->expired_at || $lockedOffer->expired_at->toDateString() >= today()->toDateString());
+                $reservedOrders = $lockedOffer ? MerchantOrder::query()->where('offer_id', $lockedOffer->id)
+                    ->whereNotIn('status', [MerchantOrderStatuses::CANCELLED->value, MerchantOrderStatuses::EXPIRED->value])
+                    ->where(fn ($query) => $query->whereNull('expired_at')->orWhere('expired_at', '>', now())) : MerchantOrder::query()->whereRaw('1 = 0');
+                $reservedCarts = $lockedOffer ? WebCart::query()->where('offer_id', $lockedOffer->id)->where('id', '<>', $cart->id)->whereHas('cartItems') : WebCart::query()->whereRaw('1 = 0');
+                $totalReserved = (clone $reservedOrders)->count() + (clone $reservedCarts)->count();
+                $userReserved = (clone $reservedOrders)->where('user_id', $user->id)->count() + (clone $reservedCarts)->where('user_id', $user->id)->count();
+                if (!$valid || $totalReserved >= $lockedOffer->usages_left || $userReserved >= $lockedOffer->limit_per_user) {
+                    DB::rollBack();
+                    return ['status' => false, 'message' => !$valid || $totalReserved >= ($lockedOffer?->usages_left ?? 0)
+                        ? 'Error:' . __('ecommerce::ecommerce.promo_code_expired')
+                        : 'Error:' . __('ecommerce::ecommerce.promo_code_limit_reached')];
+                }
+            }
             $order = $this->merchantOrderRepository->store($payload);
             foreach ($cart->cartItems as $cartItem) {
                 $orderItem = $order->orderItems()->create([

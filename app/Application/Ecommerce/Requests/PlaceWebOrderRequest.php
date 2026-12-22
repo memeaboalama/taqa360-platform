@@ -27,7 +27,9 @@ class PlaceWebOrderRequest extends FormRequest
             'ask_receipt' => ['nullable', 'required_if:gift,==,1', 'in:1,0'],
             'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:' . date('Y-m-d')],
             'time' => ['nullable', 'required_with:date', 'date_format:h:i A'],
-            'promocode' => ['nullable', 'exists:promocodes,code', 'string'],
+            // The cart/order action validates both merchant promo codes and
+            // platform offers, which are stored in separate tables.
+            'promocode' => ['nullable', 'string', 'max:100'],
             'client_phone' => ['nullable', 'required_if:gift,==,1', 'numeric', 'digits_between:9,10', new IsValidPhone],
             'client_long' => ['nullable'],
             'client_lat' => ['nullable'],

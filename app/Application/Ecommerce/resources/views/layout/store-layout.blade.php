@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="{{ asset('assets/ecommerce/css/font-awesome.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/ecommerce/css/themify.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/ecommerce/css/bootstrap.css') }}" id="bootstrap-css">
+    <link rel="stylesheet" href="{{ asset('assets/vendor/css/visible-scrollbars.css') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

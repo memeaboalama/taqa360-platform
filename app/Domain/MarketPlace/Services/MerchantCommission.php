@@ -2,6 +2,8 @@
 
 namespace App\Domain\MarketPlace\Services;
 
+use App\Domain\AppBase\Models\Promocode;
+
 final class MerchantCommission
 {
     public static function rate($service, $package): float
@@ -20,8 +22,12 @@ final class MerchantCommission
 
     public static function forCart($cart, float $rate): float
     {
-        $owner = $cart->promocode?->merchant_id ?? null;
-        $discount = $owner && (int) $owner === (int) $cart->merchant_id ? (float) $cart->discount : 0.0;
+        $promo = $cart->promocode_id ? Promocode::query()->find($cart->promocode_id) : null;
+        $merchantFunded = $promo
+            && ($promo->source ?? 'Coupon') === 'Coupon'
+            && $promo->merchant_id
+            && (int) $promo->merchant_id === (int) $cart->merchant_id;
+        $discount = $merchantFunded ? (float) $cart->discount : 0.0;
 
         return self::amount((float) $cart->subtotal, $discount, $rate);
     }

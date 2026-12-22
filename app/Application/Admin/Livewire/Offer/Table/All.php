@@ -54,6 +54,9 @@ class All extends DataTableComponent
             Column::make(__('admin::home.Name'), 'name')
                 ->sortable()
                 ->searchable(),
+            Column::make(__('admin::home.Customer offer code'), 'code')
+                ->sortable()
+                ->searchable(),
             // Column::make( __('admin::home.Usage Lift'), 'usages_left')
             //     ->sortable()
             //     ->searchable(),

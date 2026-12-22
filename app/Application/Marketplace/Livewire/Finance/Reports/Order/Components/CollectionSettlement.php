@@ -7,6 +7,7 @@ use App\Domain\MarketPlace\Models\PaymentCorrectionRequest;
 use App\Domain\MarketPlace\Services\OrderPaymentLedger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -70,9 +71,13 @@ class CollectionSettlement extends Component
     private function scopedQuery(): Builder
     {
         $merchantId = $this->merchantId();
+        $relations = ['branch', 'settlement'];
+        if (Schema::hasTable('merchant_payout_items') && Schema::hasTable('merchant_payout_batches')) {
+            $relations[] = 'payoutItems.batch';
+        }
         $query = MerchantOrder::query()
             ->where('merchant_id', $merchantId ?: 0)
-            ->with('branch');
+            ->with($relations);
 
         if (Auth::guard('merchant_employee')->check()) {
             $query->forMerchantEmployee(Auth::guard('merchant_employee')->user());
@@ -165,6 +170,19 @@ class CollectionSettlement extends Component
     {
         $financial = $ledger->forOrder($order);
         $entitlement = $this->merchantEntitlement($order);
+        $payoutItems = Schema::hasTable('merchant_payout_items') ? $order->payoutItems : collect();
+        $paidItem = $payoutItems->first(fn ($item) => $item->batch?->status === 'approved');
+        $reservedItem = $payoutItems->first(fn ($item) => $item->batch?->status === 'pending_approval');
+        $cashMethod = in_array(strtolower((string) $order->payment_method), ['cod', 'cash', 'cash_on_delivery', 'cashondelivery'], true);
+        $payoutBlocked = $order->pendingReturn()->exists()
+            || $order->displayStatus()?->value !== 'completed'
+            || ($entitlement['amount'] ?? 0) <= 0;
+        $payoutStatus = $paidItem
+            ? __('marketplace::home.payout_paid') . ' #' . $paidItem->batch_id
+            : ($reservedItem ? __('marketplace::home.payout_pending_approval') :
+                ($payoutBlocked ? __('marketplace::home.payout_blocked') : (($cashMethod && $order->settlement?->status !== 'approved')
+                    ? __('marketplace::home.payout_waiting_remittance')
+                    : __('marketplace::home.payout_available'))));
 
         return [
             'order' => $order,
@@ -177,7 +195,7 @@ class CollectionSettlement extends Component
             'settlement_number' => $financial['settlement_number'],
             'merchant_due' => $entitlement['amount'] ?? null,
             'deductions' => $entitlement['deductions'] ?? null,
-            'payout_status' => __('marketplace::home.payout_not_recorded'),
+            'payout_status' => $payoutStatus,
         ];
     }
 
@@ -191,6 +209,10 @@ class CollectionSettlement extends Component
             'net_collected' => 0.0,
             'merchant_due' => 0.0,
             'merchant_due_defined' => true,
+            'payout_waiting_remittance' => 0.0,
+            'payout_available' => 0.0,
+            'payout_paid' => 0.0,
+            'payout_blocked' => 0.0,
         ];
 
         $this->scopedQuery()
@@ -210,10 +232,23 @@ class CollectionSettlement extends Component
                     } else {
                         $totals['merchant_due'] += $entitlement['amount'];
                     }
+                    $payoutItems = Schema::hasTable('merchant_payout_items') ? $order->payoutItems : collect();
+                    if ($payoutItems->contains(fn ($item) => $item->batch?->status === 'approved')) {
+                        $totals['payout_paid'] += (float) $payoutItems->first(fn ($item) => $item->batch?->status === 'approved')->amount;
+                    } elseif ($payoutItems->contains(fn ($item) => $item->batch?->status === 'pending_approval')) {
+                        // Reserved in a payout awaiting separate approval.
+                    } elseif ($order->pendingReturn()->exists() || $order->displayStatus()?->value !== 'completed') {
+                        $totals['payout_blocked'] += (float) ($order->merchantReportDue ?? 0);
+                    } elseif (in_array(strtolower((string) $order->payment_method), ['cod', 'cash', 'cash_on_delivery', 'cashondelivery'], true)
+                        && $order->settlement?->status !== 'approved') {
+                        $totals['payout_waiting_remittance'] += (float) ($order->merchantReportDue ?? 0);
+                    } else {
+                        $totals['payout_available'] += (float) ($order->merchantReportDue ?? 0);
+                    }
                 }
             });
 
-        foreach (['gross', 'collected', 'refunded', 'net_collected', 'merchant_due'] as $amount) {
+        foreach (['gross', 'collected', 'refunded', 'net_collected', 'merchant_due', 'payout_waiting_remittance', 'payout_available', 'payout_paid', 'payout_blocked'] as $amount) {
             $totals[$amount] = round($totals[$amount], 2);
         }
 

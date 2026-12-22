@@ -6,6 +6,11 @@
     <div class="row">
         <div class="col-xl-12">
             <div class="card custom-card">
+                @if(auth('admin')->user()?->type === 'employee' && !\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_merchant coupons']))
+                    <div class="alert alert-warning m-3 mb-0" role="alert">
+                        لا تظهر أدوات تعديل كوبونات التجار لأن صلاحية <strong>edit_merchant coupons</strong> غير مضافة لدورك. اطلب من مسؤول المنصة إضافتها من إدارة الأدوار.
+                    </div>
+                @endif
                 <div class="card-header justify-content-between">
                     <div class="card-title">
                         @lang('admin::home.Merchants Promocodes')

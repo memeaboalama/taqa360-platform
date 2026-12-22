@@ -610,12 +610,14 @@
 
 
 .account-nav-tabs {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: #306FAA #e8edf3;
 }
 .account-nav-tabs::-webkit-scrollbar {
-    display: none;
+    height: 7px;
 }
+.account-nav-tabs::-webkit-scrollbar-track { background: #e8edf3; border-radius: 8px; }
+.account-nav-tabs::-webkit-scrollbar-thumb { background: #306FAA; border-radius: 8px; }
 
 [dir="rtl"] .account-dashboard {
     direction: rtl;

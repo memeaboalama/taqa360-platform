@@ -140,11 +140,25 @@
         geocode(request, callback) {
             const point = request.location || request.latLng;
             const position = point ? coordinates(point) : null;
-            const path = position ? `reverse?lat=${position.lat}&lon=${position.lng}` : `api/?q=${encodeURIComponent(request.address)}&limit=5`;
-            const promise = photon(path).then(features => features.map(feature => ({
+            const countryCode = request.componentRestrictions && request.componentRestrictions.country
+                ? String(request.componentRestrictions.country).trim().toLowerCase()
+                : '';
+            const search = new URLSearchParams({ q: request.address || '', limit: '5' });
+            if (countryCode) search.set('countrycode', countryCode);
+            const path = position ? `reverse?lat=${position.lat}&lon=${position.lng}` : `api/?${search.toString()}`;
+            const promise = photon(path).then(features => {
+                if (!position && countryCode) {
+                    features = features.filter(feature => {
+                        const resultCountry = feature.properties && feature.properties.countrycode;
+                        return typeof resultCountry === 'string' && resultCountry.toLowerCase() === countryCode;
+                    });
+                }
+
+                return features.map(feature => ({
                 formatted_address: address(feature),
                 geometry: { location: new LatLng(feature.geometry.coordinates[1], feature.geometry.coordinates[0]) }
-            })));
+                }));
+            });
             return promise.then(results => {
                 // Reverse lookup must not prevent saving a valid pin if no address is available.
                 if (!results.length && position) results = [{ formatted_address: `${position.lat}, ${position.lng}`, geometry: { location: new LatLng(position) } }];

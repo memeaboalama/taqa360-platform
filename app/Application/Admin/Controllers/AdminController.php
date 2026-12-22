@@ -16,9 +16,8 @@ class AdminController extends Controller
     {
         $stats = $statsAction->handle();
         $ordersByMonth = json_encode($stats['ordersByMonth']);
-        $salesByMonth = json_encode($stats['ordersByMonth']);
-        $bestSellers =[];
-        //  $fetchTopSalesMerchantsAction->getTop(10);
+        $salesByMonth = json_encode($stats['salesByMonth']);
+        $bestSellers = $fetchTopSalesMerchantsAction->getTop(10);
         return view('admin::pages.home', get_defined_vars());
     }
 

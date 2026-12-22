@@ -54,6 +54,9 @@ Route::get('/storage/{path}', [StorageFileController::class, 'show'])
     ->where('path', '.*')
     ->name('storage.file');
 
+Route::post('/notification-feed/{notification}/read', [\App\Http\Controllers\NotificationReadController::class, 'store'])
+    ->name('notification-feed.read');
+
 // Every store route lives inside a locale-prefixed group (see
 // app/Application/Ecommerce/routes/web.php), so a bare "/merchants" used to 404.
 // Send it to the same page in the visitor's current locale instead of erroring.

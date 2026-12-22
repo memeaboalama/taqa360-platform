@@ -17,13 +17,29 @@ body {
 /* End::body */
 
 *::-webkit-scrollbar {
-  width: 0.25rem;
-  height: 0.25rem;
+  width: 0.45rem;
+  height: 0.45rem;
   transition: all ease 0.05s;
 }
 
+*::-webkit-scrollbar-track {
+  background: rgba(118, 139, 160, .12);
+  border-radius: 1rem;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(73, 112, 148, .58);
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, .72);
+}
+
 *:hover::-webkit-scrollbar-thumb {
-  background: $light;
+  background: rgba(48, 111, 170, .82);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(73, 112, 148, .58) rgba(118, 139, 160, .12);
 }
 a,button {
   outline: 0 !important;

@@ -882,7 +882,31 @@
                 });
                 select.value = selectedId || '';
                 select.disabled = !items || items.length === 0;
+                var search = form.querySelector('[data-search-select="' + select.id + '"]');
+                if (search) {
+                    search.value = '';
+                    filterLocationOptions(search, select);
+                    search.disabled = select.disabled;
+                }
             }
+
+            function filterLocationOptions(search, select) {
+                var query = search.value.trim().toLocaleLowerCase();
+                Array.prototype.forEach.call(select.options, function (option, index) {
+                    option.hidden = index > 0 && query !== '' && !option.text.toLocaleLowerCase().includes(query);
+                });
+            }
+
+            form.querySelectorAll('[data-search-select]').forEach(function (search) {
+                var select = form.querySelector('#' + search.dataset.searchSelect);
+                if (!select) return;
+                search.disabled = select.disabled;
+                search.addEventListener('input', function () { filterLocationOptions(search, select); });
+                select.addEventListener('change', function () {
+                    search.value = '';
+                    filterLocationOptions(search, select);
+                });
+            });
 
             function populateRegions(selectedId) {
                 populate(regionSelect, config.regionsByCountry[countrySelect.value], config.selectRegion, selectedId);
@@ -1414,9 +1438,6 @@
                             $hasAddressInfo = $savedAddress || !empty($address) || $countryName || $cityName || $streetAddress;
 
                             $statusValue = $order->displayStatus()?->value;
-                            $promoValue = $order->getAttribute('promocode');
-                            $promoCode = is_array($promoValue) ? ($promoValue['code'] ?? '') : ($promoValue ?: '');
-                            $promoCode = is_string($promoCode) ? $promoCode : '';
                             $forbiddenStatuses = [
                                 \App\Application\Marketplace\Enums\MerchantOrderStatuses::READY->value,
                                 \App\Application\Marketplace\Enums\MerchantOrderStatuses::CANCELLED->value,
@@ -1532,7 +1553,7 @@
                                         <div class="order-detail-row"><span class="order-detail-label">@lang('ecommerce::ecommerce.vat')</span><span class="order-detail-value">{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->vat) }}</span></div>
                                     @endif
                                     @if($order->discount > 0)
-                                        <div class="order-detail-row"><span class="order-detail-label">@lang('ecommerce::ecommerce.discount') @if($promoCode)<small>({{ $promoCode }})</small>@endif</span><span class="order-detail-value">-{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->discount) }}</span></div>
+                                        <div class="order-detail-row"><span class="order-detail-label">{{ $order->discountSourceLabel() }}</span><span class="order-detail-value">-{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->discount) }}</span></div>
                                     @endif
                                     <div class="order-detail-row"><strong>@lang('ecommerce::ecommerce.grand_total')</strong><strong class="order-detail-value">{{ \App\Domain\AppBase\Models\Setting\Currency::format($order->total_after_vat ?? $order->total_after_discount ?? $order->merchantGross) }}</strong></div>
                                     <div class="order-detail-row"><span class="order-detail-label">@lang('ecommerce::ecommerce.payment_method')</span><span class="order-detail-value">{{ $order->payment_method }}</span></div>

@@ -7,6 +7,8 @@ use Domain\MarketPlace\Models\Merchant;
 use Domain\SalesAgent\Models\SalesAgent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Schema;
 
 class Promocode extends Model
 {
@@ -36,6 +38,19 @@ class Promocode extends Model
         'Period' => 'integer',
         'status' => PromocodeStatus::class,
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $promocode): void {
+            $promocode->code = strtoupper(trim((string) $promocode->code));
+            if ($promocode->code !== '' && Schema::hasTable('offers') && Offer::query()
+                ->whereRaw('UPPER(code) = ?', [$promocode->code])->exists()) {
+                throw ValidationException::withMessages([
+                    'code' => __('admin::home.discount_code_conflict'),
+                ]);
+            }
+        });
+    }
 
     public function sales_agent(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {

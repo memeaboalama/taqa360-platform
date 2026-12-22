@@ -442,14 +442,7 @@
 
                         @if($order->discount > 0)
                         <div class="summary-row discount">
-                            <span>@lang('ecommerce::ecommerce.discount')
-                                @php
-                                    $code_val = $order->getAttribute('promocode');
-                                    $code_str = is_array($code_val) ? ($code_val['code'] ?? '') : ($code_val ?: '');
-                                    $code_str = is_string($code_str) ? $code_str : '';
-                                @endphp
-                                @if($code_str) <small>({{ $code_str }})</small> @endif
-                            </span>
+                            <span>{{ $order->discountSourceLabel() }}</span>
                             <span>-{{ number_format($order->discount, 2) }}</span>
                         </div>
                         @endif

@@ -20,6 +20,7 @@ class Update extends Component
     public string $offerId = "";
 
     public string $name;
+    public string $code;
     public string $note;
     public int $usages_left;
     public float $min_order_value;
@@ -43,6 +44,7 @@ class Update extends Component
         if ($this->offer) {
             $this->offerId = $this->offer->id;
             $this->name = $this->offer->name;
+            $this->code = $this->offer->customerCode();
             $this->usages_left = $this->offer->usages_left;
             $this->limit_per_user = $this->offer->limit_per_user;
             $this->status = $this->offer->status->value;
@@ -64,12 +66,13 @@ class Update extends Component
     {
         return [
             'name' => 'required|unique:offers,name,'.$this->offer->id,
-            'usages_left' => 'required',
-            'limit_per_user' => 'required',
+            'code' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/', 'unique:offers,code,'.$this->offer->id],
+            'usages_left' => 'required|integer|min:1',
+            'limit_per_user' => 'required|integer|min:1|lte:usages_left',
             'min_order_value' => 'required',
             'max_discount' => 'required',
             'discount_value' => 'required',
-            'period' => 'required',
+            'period' => 'required|integer|min:1',
             'type' => 'required|string|in:flat,percent',
             'expired_at' => 'required',
             'status' => 'required|string|in:active,inactive',
@@ -88,6 +91,10 @@ class Update extends Component
     public function store(UpdateOfferAction $updateOfferAction): void
     {
         $data = $this->validate();
+        $data['code'] = strtoupper(trim($data['code']));
+        if ($data['status'] === 'active' && $this->offer->expired_at && $this->offer->expired_at->toDateString() < today()->toDateString()) {
+            $data['expired_at'] = now()->addDays((int) $data['period'])->endOfDay();
+        }
         DB::beginTransaction();
         $updateOfferAction->handle($this->offer->id ,$data);
         $this->emit('refreshDatatable');

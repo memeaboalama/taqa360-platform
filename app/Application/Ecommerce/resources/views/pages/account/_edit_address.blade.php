@@ -226,6 +226,7 @@
                 <div class="col-md-4">
                     <div class="precise-form-group">
                         <label>@lang('ecommerce::ecommerce.city') <span class="text-danger">*</span></label>
+                        <input type="search" class="location-option-search" data-search-select="address-city" placeholder="@lang('ecommerce::ecommerce.search_city')" autocomplete="off">
                          <select name="city_id" id="address-city" required {{ $selectedRegionId ? '' : 'disabled' }}>
                              <option value="">@lang('ecommerce::ecommerce.select_city')</option>
                             @foreach($citiesByRegion[$selectedRegionId] ?? [] as $city)
@@ -238,6 +239,7 @@
                 <div class="col-md-4">
                     <div class="precise-form-group">
                         <label for="address-district">@lang('ecommerce::ecommerce.district')</label>
+                        <input type="search" class="location-option-search" data-search-select="address-district" placeholder="@lang('ecommerce::ecommerce.search_district')" autocomplete="off">
                         <select name="distract_id" id="address-district" {{ $selectedCityId ? '' : 'disabled' }}>
                             <option value="">@lang('ecommerce::ecommerce.select_district')</option>
                             @foreach($districtsByCity[$selectedCityId] ?? [] as $district)
@@ -324,7 +326,31 @@
                 });
                 select.value = selectedId || '';
                 select.disabled = !items || items.length === 0;
+                var search = form.querySelector('[data-search-select="' + select.id + '"]');
+                if (search) {
+                    search.value = '';
+                    filterLocationOptions(search, select);
+                    search.disabled = select.disabled;
+                }
             }
+
+            function filterLocationOptions(search, select) {
+                var query = search.value.trim().toLocaleLowerCase();
+                Array.prototype.forEach.call(select.options, function (option, index) {
+                    option.hidden = index > 0 && query !== '' && !option.text.toLocaleLowerCase().includes(query);
+                });
+            }
+
+            form.querySelectorAll('[data-search-select]').forEach(function (search) {
+                var select = form.querySelector('#' + search.dataset.searchSelect);
+                if (!select) return;
+                search.disabled = select.disabled;
+                search.addEventListener('input', function () { filterLocationOptions(search, select); });
+                select.addEventListener('change', function () {
+                    search.value = '';
+                    filterLocationOptions(search, select);
+                });
+            });
 
             function populateRegions(selectedId) {
                 populate(regionSelect, config.regionsByCountry[countrySelect.value], config.selectRegion, selectedId);

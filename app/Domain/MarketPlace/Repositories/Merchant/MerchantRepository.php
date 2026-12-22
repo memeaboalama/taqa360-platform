@@ -109,16 +109,28 @@ class MerchantRepository extends EloquentMainRepository
     public function fetchTopSales(int $count)
     {
         return $this->modal
-            ->select(
-                [
-                    DB::raw('merchants.id, merchants.company_name, merchants.status'),
-                    DB::raw('SUM(merchant_order_items.qty) as totalItemsQty'),
-                    DB::raw('SUM(merchant_orders.total_after_discount) as totalPrice'),
-                ]
+            ->select('merchants.id', 'merchants.company_name', 'merchants.status')
+            ->selectSub(
+                DB::table('merchant_orders')
+                    ->selectRaw('COALESCE(SUM(merchant_orders.total_after_discount), 0)')
+                    ->whereColumn('merchant_orders.merchant_id', 'merchants.id')
+                    ->where('merchant_orders.status', 'completed'),
+                'totalPrice'
             )
-            ->join('merchant_orders', 'merchants.id', '=',  'merchant_orders.merchant_id')
-            ->join('merchant_order_items', 'merchants.id', '=',  'merchant_order_items.merchant_id')
-            ->orderBy('totalItemsQty', 'desc')
+            ->selectSub(
+                DB::table('merchant_order_items')
+                    ->join('merchant_orders', 'merchant_orders.id', '=', 'merchant_order_items.order_id')
+                    ->selectRaw('COALESCE(SUM(merchant_order_items.qty), 0)')
+                    ->whereColumn('merchant_orders.merchant_id', 'merchants.id')
+                    ->where('merchant_orders.status', 'completed'),
+                'totalItemsQty'
+            )
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')->from('merchant_orders')
+                    ->whereColumn('merchant_orders.merchant_id', 'merchants.id')
+                    ->where('merchant_orders.status', 'completed');
+            })
+            ->orderByDesc('totalPrice')
             ->take($count)
             ->get();
     }

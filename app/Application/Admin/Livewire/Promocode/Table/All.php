@@ -39,8 +39,8 @@ class All extends DataTableComponent
     }
     public function refreshPromocode(array $filters = [])
     {
-        $this->filters = $filters;
-        $this->builder();
+        $this->filters = array_filter($filters, static fn ($value) => $value !== null && $value !== '');
+        $this->resetPage();
         $this->emit('refreshDatatable');
     }
     public function columns(): array

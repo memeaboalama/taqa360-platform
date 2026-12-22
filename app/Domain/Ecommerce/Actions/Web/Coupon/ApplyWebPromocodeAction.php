@@ -3,10 +3,10 @@
 namespace App\Domain\Ecommerce\Actions\Web\Coupon;
 
 use App\Application\Marketplace\Enums\MerchantOrderStatuses;
+use App\Domain\AppBase\Models\Offer;
 use App\Domain\AppBase\Models\Promocode;
 use App\Domain\Ecommerce\Models\WebCart;
 use App\Domain\MarketPlace\Models\MerchantOrder;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -17,37 +17,54 @@ class ApplyWebPromocodeAction
         DB::beginTransaction();
 
         try {
-            $check = Promocode::query()
+            $code = trim((string) ($data['promocode'] ?? ''));
+            $check = Offer::findActiveByCustomerCode($code);
+            $isOffer = $check !== null;
+            if (!$check) {
+                $check = Promocode::query()
                 ->where('status', '=', 'active')
                 ->where('usages_left', '>', 0)
-                ->where('expired_at', '>=', Carbon::now()->format('Y-m-d H:i:s'))
-                ->where('code', '=', $data["promocode"])
+                ->where(function ($query) {
+                    $query->whereNull('expired_at')->orWhereDate('expired_at', '>=', now()->toDateString());
+                })
+                ->whereRaw('LOWER(code) = ?', [strtolower($code)])
                 ->first();
+            }
+
+            if ($isOffer) {
+                $check = Offer::query()->lockForUpdate()->find($check->id);
+                if (!$check || $check->status?->value !== 'active' || $check->usages_left < 1 || ($check->expired_at && $check->expired_at->toDateString() < today()->toDateString())) {
+                    DB::rollBack();
+                    return ['status' => false, 'message' => __('ecommerce::ecommerce.promo_code_invalid')];
+                }
+            }
 
             if (!$check) {
                 DB::rollBack();
                 return ["status" => false, "message" => __('ecommerce::ecommerce.promo_code_invalid')];
             }
 
-            $totalUsageCount = MerchantOrder::where('promocode_id', $check->id)
-                ->whereNotIn('status', [
+            $orders = MerchantOrder::query();
+            $carts = WebCart::query()->where('id', '<>', $cart->id)->whereHas('cartItems');
+            if ($isOffer) {
+                $customerCode = $check->customerCode();
+                $orders->where('offer_id', $check->id)
+                    ->whereNotIn('status', [MerchantOrderStatuses::CANCELLED->value, MerchantOrderStatuses::EXPIRED->value])
+                    ->where(fn ($query) => $query->whereNull('expired_at')->orWhere('expired_at', '>', now()));
+                $carts->where('offer_id', $check->id);
+            } else {
+                $customerCode = $check->code;
+                $orders->where('promocode_id', $check->id)->whereNotIn('status', [
                     MerchantOrderStatuses::CANCELLED->value,
-                    MerchantOrderStatuses::DRAFT->value
-                ])
-                ->count();
+                    MerchantOrderStatuses::DRAFT->value,
+                ]);
+                $carts->where('promocode_id', $check->id);
+            }
 
-            $userUsageCount = MerchantOrder::where('promocode_id', $check->id)
-                ->whereNotIn('status', [
-                    MerchantOrderStatuses::CANCELLED->value,
-                    MerchantOrderStatuses::DRAFT->value
-                ])
-                ->where('user_id', $cart->user_id)
-                ->count();
-
-            $totalUsageCartCount = WebCart::where('promocode_id', $check->id)->count() + $totalUsageCount;
-            $userUsageCartCount = WebCart::where('promocode_id', $check->id)
-                ->where('user_id', $cart->user_id)
-                ->count() + $userUsageCount;
+            $totalUsageCount = (clone $orders)->count();
+            $userUsageCount = (clone $orders)->where('user_id', $cart->user_id)->count();
+            $totalUsageCartCount = (clone $carts)->count() + $totalUsageCount;
+            $userUsageCartCount = (clone $carts)->where('user_id', $cart->user_id)->count() + $userUsageCount;
 
             if ($check->usages_left <= $totalUsageCount || $userUsageCount >= $check->limit_per_user) {
                 DB::rollBack();
@@ -56,12 +73,6 @@ class ApplyWebPromocodeAction
                     'message' => $check->usages_left <= $totalUsageCount
                         ? __('ecommerce::ecommerce.promo_code_expired')
                         : __('ecommerce::ecommerce.promo_code_limit_reached')
-                ];
-            } else if ($check->usages_left == 1 && $check->limit_per_user == 1 && WebCart::where('promocode_id', $check->id)->count() != 0) {
-                DB::rollBack();
-                return [
-                    'status' => false,
-                    'message' => __('ecommerce::ecommerce.promo_code_expired')
                 ];
             } else if ($check->usages_left <= $totalUsageCartCount || $userUsageCartCount >= $check->limit_per_user) {
                 DB::rollBack();
@@ -81,7 +92,7 @@ class ApplyWebPromocodeAction
                 ];
             }
 
-            if ($check->is_custom) {
+            if (!$isOffer && $check->is_custom) {
                 $merchantIds = $cart->cartItems()
                     ->with('item:id,merchant_id')
                     ->get()
@@ -100,8 +111,9 @@ class ApplyWebPromocodeAction
             }
 
             $cart->update([
-                "promocode" => $check->code,
-                "promocode_id" => $check->id,
+                'promocode' => $customerCode,
+                'promocode_id' => $isOffer ? null : $check->id,
+                'offer_id' => $isOffer ? $check->id : null,
             ]);
 
             DB::commit();

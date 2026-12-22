@@ -105,6 +105,9 @@ class All extends DataTableComponent
                 ->label(fn ($row) => number_format((float) $row->discount - $row->merchantFundedDiscount, 2))
                 ->footer(fn ($rows) => number_format($rows->sum('discount') - $rows->sum('merchantFundedDiscount'), 2)),
 
+            Column::make(__('admin::home.Discount source and code'))
+                ->label(fn ($row) => $row->discountSourceLabel()),
+
             Column::make(__('admin::home.Merchant Discount'))
                 ->label(fn ($row) => number_format($row->merchantFundedDiscount, 2))
                 ->footer(fn ($rows) => number_format($rows->sum('merchantFundedDiscount'), 2)),

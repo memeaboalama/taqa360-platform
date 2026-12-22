@@ -6,6 +6,9 @@ use App\Domain\AppBase\Models\Offer;
 use App\Domain\AppBase\Models\Promocode;
 use App\Domain\AppBase\Models\Setting\Currency;
 use App\Domain\MarketPlace\Models\Favorite;
+use App\Domain\MarketPlace\Models\MerchantOrder;
+use App\Domain\Ecommerce\Models\WebCart;
+use App\Application\Marketplace\Enums\MerchantOrderStatuses;
 use App\Http\Controllers\Controller;
 use Domain\MarketPlace\Models\Catalog\Category;
 use Domain\MarketPlace\Models\Item;
@@ -85,8 +88,7 @@ class OfferController extends Controller
     }
 
     /**
-     * Active promo vouchers – pulled from the `offers` table first,
-     * then `promocodes` as fallback; returns generic cards if both empty.
+     * Active customer vouchers from both platform offers and promo codes.
      */
     private function getActiveVouchers(): array
     {
@@ -97,18 +99,27 @@ class OfferController extends Controller
             if (Schema::hasTable('offers')) {
                 Offer::query()
                     ->where('status', 'active')
+                    ->where('usages_left', '>', 0)
                     ->where(function ($q) {
-                        $q->whereNull('expired_at')->orWhere('expired_at', '>=', now());
+                        $q->whereNull('expired_at')->orWhereDate('expired_at', '>=', today());
                     })
-                    ->take(4)
                     ->get()
                     ->each(function ($offer) use (&$vouchers) {
+                        $used = MerchantOrder::query()->where('offer_id', $offer->id)
+                            ->whereNotIn('status', [MerchantOrderStatuses::CANCELLED->value, MerchantOrderStatuses::EXPIRED->value])
+                            ->where(fn ($query) => $query->whereNull('expired_at')->orWhere('expired_at', '>', now()))
+                            ->count();
+                        $reserved = WebCart::query()->where('offer_id', $offer->id)->whereHas('cartItems')->count();
+                        if ($used + $reserved >= (int) $offer->usages_left || count($vouchers) >= 8) {
+                            return;
+                        }
                         $discountLabel = $offer->type === 'percent'
                             ? $offer->discount_value . '%'
                             : $offer->discount_value . ' ' . Currency::symbol();
 
                         $vouchers[] = [
-                            'code'       => strtoupper(preg_replace('/[^A-Z0-9]/i', '', $offer->name) ?: 'OFFER' . $offer->id),
+                            'code'       => $offer->customerCode(),
+                            'source_label' => __('ecommerce::ecommerce.platform_offer_badge'),
                             'title'      => $offer->name,
                             'subtitle'   => $offer->note ?: ($offer->min_order_value
                                 ? __('ecommerce::ecommerce.min_order') . ' ' . Currency::format($offer->min_order_value)
@@ -116,41 +127,47 @@ class OfferController extends Controller
                             'badge'      => $discountLabel . ' ' . __('ecommerce::ecommerce.off'),
                             'expires_at' => $offer->expired_at?->format('Y-m-d'),
                             'min_order'  => $offer->min_order_value,
+                            'terms'      => __('ecommerce::ecommerce.offer_terms', [
+                                'uses' => max(0, (int) $offer->usages_left - $used - $reserved),
+                                'per_user' => (int) $offer->limit_per_user,
+                                'days' => (int) $offer->period,
+                                'expires' => $offer->expired_at?->format('Y-m-d') ?? '—',
+                            ]),
                         ];
                     });
             }
         } catch (\Throwable) {}
 
         // ── 2. promocodes table ──────────────────────────────────
-        if (empty($vouchers)) {
-            try {
-                if (Schema::hasTable('promocodes')) {
-                    Promocode::query()
-                        ->where('status', 'active')
-                        ->where(function ($q) {
-                            $q->whereNull('expired_at')->orWhere('expired_at', '>=', now());
-                        })
-                        ->take(4)
-                        ->get()
-                        ->each(function ($promo) use (&$vouchers) {
-                            $discountLabel = $promo->type === 'percent'
-                                ? $promo->discount_value . '%'
-                                : $promo->discount_value . ' ' . Currency::symbol();
+        try {
+            if (Schema::hasTable('promocodes')) {
+                Promocode::query()
+                    ->where('status', 'active')
+                    ->where('usages_left', '>', 0)
+                    ->where(function ($q) {
+                        $q->whereNull('expired_at')->orWhereDate('expired_at', '>=', today());
+                    })
+                    ->take(max(0, 8 - count($vouchers)))
+                    ->get()
+                    ->each(function ($promo) use (&$vouchers) {
+                        $discountLabel = $promo->type === 'percent'
+                            ? $promo->discount_value . '%'
+                            : $promo->discount_value . ' ' . Currency::symbol();
 
-                            $vouchers[] = [
-                                'code'       => $promo->code,
-                                'title'      => __('ecommerce::ecommerce.special_offer_badge') . ': ' . $promo->code,
-                                'subtitle'   => $promo->min_order_value
-                                    ? __('ecommerce::ecommerce.min_order') . ' ' . Currency::format($promo->min_order_value)
-                                    : '',
-                                'badge'      => $discountLabel . ' ' . __('ecommerce::ecommerce.off'),
-                                'expires_at' => $promo->expired_at?->format('Y-m-d'),
-                                'min_order'  => $promo->min_order_value,
-                            ];
-                        });
-                }
-            } catch (\Throwable) {}
-        }
+                        $vouchers[] = [
+                            'code'       => $promo->code,
+                            'source_label' => __('ecommerce::ecommerce.store_coupon_badge'),
+                            'title'      => __('ecommerce::ecommerce.special_offer_badge') . ': ' . $promo->code,
+                            'subtitle'   => $promo->min_order_value
+                                ? __('ecommerce::ecommerce.min_order') . ' ' . Currency::format($promo->min_order_value)
+                                : '',
+                            'badge'      => $discountLabel . ' ' . __('ecommerce::ecommerce.off'),
+                            'expires_at' => $promo->expired_at?->format('Y-m-d'),
+                            'min_order'  => $promo->min_order_value,
+                        ];
+                    });
+            }
+        } catch (\Throwable) {}
 
         return $vouchers;
     }

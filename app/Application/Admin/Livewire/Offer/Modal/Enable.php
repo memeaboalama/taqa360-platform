@@ -24,7 +24,7 @@ class Enable extends Component
     public function enable(EnableOfferAction $enableOfferAction): void
     {
         $currentDate = Carbon::now();
-        $expired = $currentDate->addDays($this->period);
+        $expired = $currentDate->addDays(max(1, $this->period))->endOfDay();
         DB::beginTransaction();
         $enableOfferAction->handle($this->element_id, $expired);
         $this->emit('closeModal', '#enableOffer');

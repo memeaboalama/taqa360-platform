@@ -136,6 +136,8 @@ class All extends DataTableComponent
                     return __('admin::home.discount') .' : '. number_format($rows->sum(function($row) { return (float) $row->discount; }), 2).' '. __('admin::home.SARR');
                 })
                 ->searchable(),   
+            Column::make(__('admin::home.Discount source and code'))
+                ->label(fn ($row) => $row->discountSourceLabel()),
             Column::make(__('admin::home.Total after discount'), 'merchant_id')
                 ->sortable()
                 ->format(function ($value, $row, Column $column) {

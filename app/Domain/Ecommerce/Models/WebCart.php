@@ -4,6 +4,7 @@ namespace App\Domain\Ecommerce\Models;
 
 use App\Domain\AppBase\Models\GeneralSetting;
 use App\Domain\AppBase\Models\Promocode;
+use App\Domain\AppBase\Models\Offer;
 use App\Domain\AppBase\Models\CashBack;
 use App\Domain\MarketPlace\Models\ItemPrices;
 use App\Domain\MarketPlace\Models\MerchantOrderItem;
@@ -30,6 +31,7 @@ class WebCart extends Model
         'note',
         'promocode',
         'promocode_id',
+        'offer_id',
         'cash_back',
         'cash_back_id',
         'service_type_id',
@@ -268,11 +270,20 @@ class WebCart extends Model
 
     public function validCoupon()
     {
+        if ($this->offer_id) {
+            return Offer::query()->whereKey($this->offer_id)->where('status', 'active')->where('usages_left', '>', 0)
+                ->where(fn ($query) => $query->whereNull('expired_at')->orWhereDate('expired_at', '>=', now()->toDateString()))->first()
+                ?: false;
+        }
+
         $check = Promocode::query()
             ->where('status', '=', 'active')
             ->where('usages_left', '>', 0)
-            ->where('expired_at', '>=', Carbon::now()->format('Y-m-d H:i:s'))
+            ->where(function ($query) {
+                $query->whereNull('expired_at')->orWhereDate('expired_at', '>=', now()->toDateString());
+            })
             ->where('code', '=', $this->promocode)->first();
+        $check ??= Offer::findActiveByCustomerCode((string) $this->promocode);
         if (!$check) return false;
         if ($this->subtotal < $check->min_order_value) return false;
         return $check;

@@ -25,16 +25,22 @@ class Notifications extends Component
                     'title' => data_get($notification->data, 'title', ''),
                     'body' => data_get($notification->data, 'body', ''),
                     'created_at' => $notification->created_at,
+                    'is_read' => $notification->read_at !== null,
+                    'notification_source' => 'database',
                 ];
             });
 
-        $notifications = app(FetchNotificationFeedAction::class)
-            ->handle(\Domain\Driver\Models\Driver::class)
+        $feedAction = app(FetchNotificationFeedAction::class);
+        $feedNotifications = $feedAction
+            ->handle(\Domain\Driver\Models\Driver::class, $driver);
+        $notifications = $feedNotifications
             ->concat($assignedOrderNotifications)
             ->sortByDesc('created_at')
             ->take(5)
             ->values();
+        $notificationUnreadCount = $feedAction->unreadCount(\Domain\Driver\Models\Driver::class, $driver)
+            + $driver->unreadNotifications()->where('type', OrderAssigned::class)->count();
 
-        return view('driver::livewire.home.notifications', compact('notifications'));
+        return view('driver::livewire.home.notifications', compact('notifications', 'notificationUnreadCount'));
     }
 }

@@ -2,7 +2,6 @@
 
 namespace Application\Admin\Livewire\Promocode\Modal\Merchants;
 
-use App\Domain\AppBase\Actions\Promocode\FetchSinglePromocodeAction;
 use App\Domain\AppBase\Actions\Promocode\UpdatePromocodeAction;
 use App\Domain\AppBase\Models\Promocode;
 use Domain\SalesAgent\Models\SalesAgent;
@@ -24,7 +23,7 @@ class Update extends Component
     public float|null $max_discount;
     public float|null $discount_value;
     public $expired_at;
-    public Promocode $promocode;
+    public ?Promocode $promocode = null;
     public $limit_per_user;
     public $is_custom = 1;
     public $sales_agent_id;
@@ -35,12 +34,12 @@ class Update extends Component
 
     protected $listeners = ['updatePromocodeAdminMerchants','selectSalesAgent'];
 
-    public function updatePromocodeAdminMerchants($id, FetchSinglePromocodeAction $fetchSinglePromocodeAction): void
+    public function updatePromocodeAdminMerchants($id): void
     {
 
         abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_merchant coupons']), 403);
-        \App\Domain\AppBase\Models\Promocode::whereNotNull('merchant_id')->findOrFail($id);
-        $this->promocode = $fetchSinglePromocodeAction->handle($id);
+        $this->resetValidation();
+        $this->promocode = Promocode::whereNotNull('merchant_id')->findOrFail($id);
         if ($this->promocode) {
             $this->code = $this->promocode->code;
             $this->usages_left = $this->promocode->usages_left;
@@ -63,17 +62,26 @@ class Update extends Component
     {
         return [
             'code' => 'required|unique:promocodes,code,'.$this->promocode->id,
-            'usages_left' => 'required',
-            'limit_per_user' => 'required',
-            'min_order_value' => 'required',
-            'max_discount' => 'required',
-            'discount_value' => 'required',
+            'usages_left' => 'bail|required|integer|min:1',
+            'limit_per_user' => 'bail|required|integer|min:1|lte:usages_left',
+            'min_order_value' => 'required|numeric|min:0',
+            'max_discount' => 'required|numeric|min:0',
+            'discount_value' => 'required|numeric|min:0',
             'type' => 'required|string|in:flat,percent',
-            'expired_at' => 'required',
+            'expired_at' => 'required|date',
             'status' => 'required|string|in:active,inactive',
-            'is_custom' => '',
-            'sales_agent_id' => 'nullable',
-            'type_discount' => 'string',
+            'is_custom' => 'required|boolean',
+            'sales_agent_id' => 'nullable|integer|exists:sales_agents,id',
+            'type_discount' => 'required|string|in:order,delivery,total',
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'usages_left.min' => __('marketplace::home.coupon_positive_count'),
+            'limit_per_user.min' => __('marketplace::home.coupon_positive_count'),
+            'limit_per_user.lte' => __('marketplace::home.coupon_user_limit_exceeded'),
         ];
     }
 
@@ -87,12 +95,10 @@ class Update extends Component
         abort_unless(\Illuminate\Support\Facades\Blade::check('AdminHasRole', ['edit_merchant coupons']), 403);
         \App\Domain\AppBase\Models\Promocode::whereNotNull('merchant_id')->findOrFail($this->promocode->id);
         $data = $this->validate();
-        DB::beginTransaction();
-        $updatePromocodeAction->handle($this->promocode->id ,$data);
+        DB::transaction(fn () => $updatePromocodeAction->handle($this->promocode->id, $data));
         $this->emit('refreshDatatable');
         $this->emit('closeModal', '#updatePromocodeAdminMerchants');
-        $this->alert('success', 'Coupon Code Updated Successfully');
-        DB::commit();
+        $this->alert('success', __('admin::home.coupon_code_updated'));
     }
 
     public function customHandle(){

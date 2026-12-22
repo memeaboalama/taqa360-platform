@@ -2,6 +2,12 @@
 @section('title',__('admin::home.admin') . " | "  .__('admin::home.General Settings'))
 
 @section('content')
+    @if(session('invoice_issuer_setup_required'))
+        <div class="alert alert-warning" role="alert">
+            <strong>{{ __('admin::home.invoice_issuer_setup_required_title') }}</strong>
+            <div>{{ __('admin::home.invoice_issuer_setup_required') }}</div>
+        </div>
+    @endif
     <div class="col-xxl-12 col-xl-12">
         <div class="row">
             <div class="col-xl-12">
@@ -124,4 +130,14 @@
             </div>
         </div>
     </div>
+    @push('js')
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (new URLSearchParams(window.location.search).get('tab') !== 'invoice-issuer') return;
+                const tab = document.getElementById('InvoiceIssuer-tab');
+                if (tab && window.bootstrap?.Tab) window.bootstrap.Tab.getOrCreateInstance(tab).show();
+                document.getElementById('InvoiceIssuer-tab-pane')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+            });
+        </script>
+    @endpush
 @endsection

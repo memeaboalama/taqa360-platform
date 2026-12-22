@@ -1,0 +1,47 @@
+/* Keep horizontal overflow discoverable across admin and customer interfaces. */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(73, 112, 148, .62) rgba(118, 139, 160, .14);
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+    background: rgba(118, 139, 160, .14);
+    border-radius: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: rgba(73, 112, 148, .62);
+    border: 1px solid rgba(255, 255, 255, .72);
+    border-radius: 8px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: #306faa;
+}
+
+.location-option-search {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    margin: 0 0 8px;
+    padding: 8px 12px;
+    color: #20252d;
+    background: #fff;
+    border: 1px solid #dce2e8;
+    border-radius: 8px;
+}
+
+.location-option-search:focus {
+    border-color: #306faa;
+    outline: 2px solid rgba(48, 111, 170, .14);
+}
+
+.location-option-search:disabled {
+    background: #f3f5f7;
+    cursor: not-allowed;
+}

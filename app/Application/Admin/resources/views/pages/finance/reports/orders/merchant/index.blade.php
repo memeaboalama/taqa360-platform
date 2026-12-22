@@ -6,6 +6,11 @@
         <div class="col-xl-12">
             <div class="card custom-card">
                 <div class="row mb-0 align-items-center">
+                    @AdminHasRole(['show merchant order report_reports'])
+                    <div class="col-12 text-end p-3 pb-0">
+                        <a class="btn btn-outline-primary" href="{{ route('admin:merchant-payouts.index') }}">صرف مستحقات التجار</a>
+                    </div>
+                    @endAdminHasRole
                     <div class="col-md-8">
                         <livewire:admin::finance.reports.order.merchant.components.filter/>
                     </div>
