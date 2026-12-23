@@ -16,8 +16,8 @@ class FetchHomeSectionsAction
 
     public function handle(): \Illuminate\Support\Collection
     {
-        return Cache::remember('ecommerce_home_product_sections_storefront_v2_' . app()->getLocale(), 1800, function() {
-            $page = AdPage::where('key', 'ecommerce_home')->first();
+        return Cache::remember('ecommerce_home_product_sections_storefront_v2_' . app()->getLocale(), 60, function() {
+            $page = AdPage::where('key', 'home')->first();
 
             if (!$page) {
                 return collect();

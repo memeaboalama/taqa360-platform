@@ -78,10 +78,16 @@ class AdBanner extends Model
         foreach ($locales as $locale) {
             Cache::forget("home_page_data_storefront_v7_{$locale}");
             Cache::forget("home_page_data_{$locale}");
+            Cache::forget("ecommerce_home_product_sections_storefront_v2_{$locale}");
 
             if ($placementKey) {
                 Cache::forget("ecommerce_banners_{$placementKey}_{$locale}");
             }
+        }
+
+        $pageId = AdPlacement::whereKey($placementId)->value('page_id');
+        if ($pageId !== null) {
+            Cache::forget("ecommerce_sections_{$pageId}");
         }
     }
 
@@ -118,7 +124,7 @@ class AdBanner extends Model
         })->where(function ($q) use ($now) {
             $q->where(function ($subQ) use ($now) {
                 $subQ->whereNotNull('end_date')
-                    ->where('end_date', '>=', $now);
+                    ->where('end_date', '>=', $now->copy()->startOfDay());
             })->orWhereNull('end_date');
         });
     }
@@ -130,7 +136,7 @@ class AdBanner extends Model
 
     public function scopePrioritized($query)
     {
-        return $query->orderByDesc('priority')->orderBy('id');
+        return $query->orderBy('priority', 'asc')->orderBy('id', 'asc');
     }
 
     public function getImageUrl(string $device = 'desktop'): ?string

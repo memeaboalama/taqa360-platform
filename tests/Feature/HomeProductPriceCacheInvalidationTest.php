@@ -50,9 +50,41 @@ class HomeProductPriceCacheInvalidationTest extends TestCase
         Cache::shouldReceive('forget')
             ->once()
             ->with('home_page_data_storefront_v4_en');
+        Cache::shouldReceive('forget')
+            ->once()
+            ->with('home_page_data_storefront_v7_ar');
+        Cache::shouldReceive('forget')
+            ->once()
+            ->with('home_page_data_storefront_v7_en');
+        Cache::shouldReceive('forget')
+            ->once()
+            ->with('ecommerce_home_product_sections_storefront_v2_ar');
+        Cache::shouldReceive('forget')
+            ->once()
+            ->with('ecommerce_home_product_sections_storefront_v2_en');
 
         $item = Item::create(['default_price' => 100]);
         $item->default_price = 120;
+        $item->save();
+    }
+
+    public function test_status_changes_invalidate_current_storefront_home_data(): void
+    {
+        Cache::shouldReceive('forget')
+            ->once()
+            ->with('home_page_data_storefront_v7_ar');
+        Cache::shouldReceive('forget')
+            ->once()
+            ->with('home_page_data_storefront_v7_en');
+        Cache::shouldReceive('forget')
+            ->once()
+            ->with('ecommerce_home_product_sections_storefront_v2_ar');
+        Cache::shouldReceive('forget')
+            ->once()
+            ->with('ecommerce_home_product_sections_storefront_v2_en');
+
+        $item = Item::create(['status' => 'active']);
+        $item->status = 'inactive';
         $item->save();
     }
 }

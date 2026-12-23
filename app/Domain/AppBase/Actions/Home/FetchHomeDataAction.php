@@ -5,6 +5,7 @@ namespace App\Domain\AppBase\Actions\Home;
 use App\Domain\AppBase\Models\AdMerchantContent;
 use App\Domain\AppBase\Models\AdPage;
 use App\Domain\AppBase\Models\AdPlacement;
+use App\Domain\AppBase\Models\AdProductContent;
 use App\Domain\AppBase\Models\CustomerTestimonial;
 use App\Domain\AppBase\Repositories\AdPlacementRepository;
 use App\Domain\AppBase\Repositories\AdBannerRepository;
@@ -43,7 +44,7 @@ class FetchHomeDataAction
             Cache::forget('home_page_data_storefront_v7_' . app()->getLocale());
         }
 
-        $data = Cache::remember('home_page_data_storefront_v7_' . app()->getLocale(), 1800, function() {
+        $data = Cache::remember('home_page_data_storefront_v7_' . app()->getLocale(), 60, function() {
             $page = AdPage::where('key', 'home')->first();
 
             if (!$page) {
@@ -85,8 +86,11 @@ class FetchHomeDataAction
                         break;
 
                     case 'home_exclusive_slider':
-                    case 'home_exclusive_collection':
                         $data['exclusiveProducts'] = $products->values();
+                        break;
+
+                    case 'home_exclusive_collection':
+                        $data['exclusiveCollectionProducts'] = $products->values();
                         break;
 
                     case 'sidebar_new_products':
@@ -160,22 +164,18 @@ class FetchHomeDataAction
             'best-sellers' => [
                 'placement_keys' => ['home_product_tabs'],
                 'group_key' => 'best_selling',
-                'fallback_order' => 'random',
             ],
             'featured-products' => [
                 'placement_keys' => ['home_product_tabs'],
                 'group_key' => 'featured',
-                'fallback_order' => 'latest',
             ],
             'new-products' => [
                 'placement_keys' => ['home_product_tabs'],
                 'group_key' => 'latest',
-                'fallback_order' => 'latest',
             ],
             'exclusive-products' => [
-                'placement_keys' => ['home_exclusive_slider', 'home_exclusive_collection'],
+                'placement_keys' => ['home_exclusive_collection'],
                 'group_key' => null,
-                'fallback_order' => 'random',
             ],
         ];
         $definition = $sections[$section] ?? null;
@@ -185,51 +185,63 @@ class FetchHomeDataAction
         }
 
         $homePage = AdPage::query()->where('key', 'home')->first();
-        if ($homePage) {
-            $placements = AdPlacement::query()
-                ->where('page_id', $homePage->id)
-                ->where('status', 'active')
-                ->whereIn('key', $definition['placement_keys'])
-                ->with(['activeProductContents' => function ($query) use ($definition) {
-                    if ($definition['group_key'] !== null) {
-                        $query->where('group_key', $definition['group_key']);
-                    }
-
-                    $query->with(['product' => fn ($productQuery) => $productQuery->withReviewSummary()])
-                        ->orderBy('priority')
-                        ->orderBy('id');
-                }])
-                ->orderBy('sort_order')
-                ->get();
-
-            $products = $placements
-                ->flatMap(fn (AdPlacement $placement) => $placement->activeProductContents->pluck('product'))
-                ->filter()
-                ->unique('id')
-                ->values();
-
-            if ($products->isNotEmpty()) {
-                return $products;
-            }
+        if (!$homePage) {
+            return collect();
         }
 
-        $query = $this->itemRepository
-            ->storefrontQuery(['status' => ActiveEnum::ACTIVE->value])
-            ->with('merchant');
+        $placements = AdPlacement::query()
+            ->where('page_id', $homePage->id)
+            ->where('status', 'active')
+            ->whereIn('key', $definition['placement_keys'])
+            ->with(['activeProductContents' => function ($query) use ($definition) {
+                if ($definition['group_key'] !== null) {
+                    $query->where('group_key', $definition['group_key']);
+                }
 
-        return ($definition['fallback_order'] === 'latest'
-            ? $query->latest()
-            : $query->inRandomOrder())
+                $query->with(['product' => fn ($productQuery) => $productQuery->withReviewSummary()])
+                    ->orderBy('priority')
+                    ->orderBy('id');
+            }])
+            ->orderBy('sort_order')
             ->get();
+
+        return $placements
+            ->flatMap(fn (AdPlacement $placement) => $placement->activeProductContents->pluck('product'))
+            ->filter()
+            ->unique('id')
+            ->values();
     }
 
     private function filterUnavailableCachedProducts(array $data): array
     {
+        $homePage = AdPage::query()->where('key', 'home')->first();
+        $eligibleProductIds = [];
+
+        if ($homePage) {
+            $eligibleProductIds = AdProductContent::query()
+                ->active()
+                ->withinSchedule()
+                ->whereHas('placement', fn ($query) => $query
+                    ->where('page_id', $homePage->id)
+                    ->where('status', 'active'))
+                ->whereHas('product', fn ($query) => $query
+                    ->where('status', ActiveEnum::ACTIVE->value)
+                    ->availableForStorefront())
+                ->with('placement:id,key')
+                ->get(['product_id', 'placement_id', 'group_key'])
+                ->groupBy(fn (AdProductContent $content) => $content->placement?->key === 'home_product_tabs'
+                    ? 'group:' . ($content->group_key ?? '')
+                    : 'placement:' . $content->placement?->key)
+                ->map(fn ($contents) => $contents->pluck('product_id')->map(fn ($id) => (int) $id)->all())
+                ->all();
+        }
+
         $productKeys = [
             'featuredProducts',
             'newProducts',
             'bestSellers',
             'exclusiveProducts',
+            'exclusiveCollectionProducts',
             'newProductsSidebar',
             'recentlyViewed',
             'sectionNewArrivals',
@@ -264,7 +276,22 @@ class FetchHomeDataAction
 
         foreach ($productKeys as $key) {
             if (($data[$key] ?? null) instanceof \Illuminate\Support\Collection) {
+                $contentKey = match ($key) {
+                    'featuredProducts' => 'group:featured',
+                    'newProducts' => 'group:latest',
+                    'bestSellers' => 'group:best_selling',
+                    'exclusiveProducts' => 'placement:home_exclusive_slider',
+                    'exclusiveCollectionProducts' => 'placement:home_exclusive_collection',
+                    'newProductsSidebar' => 'placement:sidebar_new_products',
+                    'recentlyViewed' => 'placement:sidebar_recently_viewed',
+                    'sectionNewArrivals' => 'placement:home_new_arrivals',
+                    default => null,
+                };
+
                 $data[$key] = $data[$key]
+                    ->when($contentKey !== null, fn ($items) => $items->filter(
+                        fn ($product) => in_array((int) $product->id, $eligibleProductIds[$contentKey] ?? [], true)
+                    ))
                     ->map(fn ($product) => $freshProductsById->get($product->id))
                     ->filter()
                     ->values();
@@ -274,6 +301,7 @@ class FetchHomeDataAction
         foreach ($data['tabGroups'] ?? [] as $key => $groupProducts) {
             if ($groupProducts instanceof \Illuminate\Support\Collection) {
                 $data['tabGroups'][$key] = $groupProducts
+                    ->filter(fn ($product) => in_array((int) $product->id, $eligibleProductIds['group:' . $key] ?? [], true))
                     ->map(fn ($product) => $freshProductsById->get($product->id))
                     ->filter()
                     ->values();
@@ -457,41 +485,6 @@ class FetchHomeDataAction
 
     private function fillWithFallbacks($data): array
     {
-        if (!isset($data['featuredProducts']) || $data['featuredProducts']->isEmpty()) {
-            $data['featuredProducts'] = $this->itemRepository->storefrontQuery(['status' => ActiveEnum::ACTIVE->value])
-                ->latest()->take(8)->get();
-        }
-
-        if (!isset($data['newProducts']) || $data['newProducts']->isEmpty()) {
-            $data['newProducts'] = $this->itemRepository->storefrontQuery(['status' => ActiveEnum::ACTIVE->value])
-                ->latest()->take(6)->get();
-        }
-
-        if (!isset($data['bestSellers']) || $data['bestSellers']->isEmpty()) {
-            $data['bestSellers'] = $this->itemRepository->storefrontQuery(['status' => ActiveEnum::ACTIVE->value])
-                ->inRandomOrder()->take(6)->get();
-        }
-
-        if (!isset($data['exclusiveProducts']) || $data['exclusiveProducts']->isEmpty()) {
-            $data['exclusiveProducts'] = $this->itemRepository->storefrontQuery(['status' => ActiveEnum::ACTIVE->value])
-                ->inRandomOrder()->take(6)->get();
-        }
-
-        if (!isset($data['newProductsSidebar']) || $data['newProductsSidebar']->isEmpty()) {
-            $data['newProductsSidebar'] = $this->itemRepository->storefrontQuery(['status' => ActiveEnum::ACTIVE->value])
-                ->latest()->take(9)->get();
-        }
-
-        if (!isset($data['recentlyViewed']) || $data['recentlyViewed']->isEmpty()) {
-            $data['recentlyViewed'] = $this->itemRepository->storefrontQuery(['status' => ActiveEnum::ACTIVE->value])
-                ->inRandomOrder()->take(9)->get();
-        }
-
-        if (!isset($data['sectionNewArrivals']) || $data['sectionNewArrivals']->isEmpty()) {
-            $data['sectionNewArrivals'] = $this->itemRepository->storefrontQuery(['status' => ActiveEnum::ACTIVE->value])
-                ->latest()->take(6)->get();
-        }
-
         $data['suggestedProducts'] = $this->itemRepository->storefrontQuery(['status' => ActiveEnum::ACTIVE->value])
             ->inRandomOrder()->take(6)->get();
 
@@ -506,6 +499,7 @@ class FetchHomeDataAction
         $data['recentNews'] = $data['recentNews'] ?? collect();
         $data['clientBrands'] = $data['clientBrands'] ?? collect();
         $data['merchantSlider'] = $data['merchantSlider'] ?? collect();
+        $data['exclusiveCollectionProducts'] = $data['exclusiveCollectionProducts'] ?? collect();
         $data['testimonials'] = $data['testimonials'] ?? [];
 
         if (!isset($data['mainSlider']) || (is_countable($data['mainSlider']) && count($data['mainSlider']) === 0) || (method_exists($data['mainSlider'], 'isEmpty') && $data['mainSlider']->isEmpty())) {
@@ -625,6 +619,7 @@ class FetchHomeDataAction
             'newProducts' => collect(),
             'bestSellers' => collect(),
             'exclusiveProducts' => collect(),
+            'exclusiveCollectionProducts' => collect(),
             'newProductsSidebar' => collect(),
             'recentlyViewed' => collect(),
             'suggestedProducts' => collect(),

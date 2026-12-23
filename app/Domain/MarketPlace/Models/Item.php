@@ -41,12 +41,20 @@ class Item extends Model
     protected static function booted(): void
     {
         static::updated(static function (Item $item): void {
-            if (! $item->wasChanged(['default_price', 'sale_price', 'is_on_sale', 'sale_expires_at'])) {
+            $storefrontAvailabilityChanged = $item->wasChanged('status');
+            $priceChanged = $item->wasChanged(['default_price', 'sale_price', 'is_on_sale', 'sale_expires_at']);
+
+            if (! $storefrontAvailabilityChanged && ! $priceChanged) {
                 return;
             }
 
             foreach (array_unique(['ar', 'en', app()->getLocale()]) as $locale) {
-                Cache::forget('home_page_data_storefront_v4_' . $locale);
+                Cache::forget('home_page_data_storefront_v7_' . $locale);
+                Cache::forget('ecommerce_home_product_sections_storefront_v2_' . $locale);
+
+                if ($priceChanged) {
+                    Cache::forget('home_page_data_storefront_v4_' . $locale);
+                }
             }
         });
     }

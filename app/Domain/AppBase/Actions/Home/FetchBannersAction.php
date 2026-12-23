@@ -16,7 +16,7 @@ class FetchBannersAction
     public function handle(string $placementKey)
     {
         return Cache::remember("ecommerce_banners_{$placementKey}_" . app()->getLocale(), 1800, function() use ($placementKey) {
-            $placement = $this->adPlacementRepository->getByPageAndKey('ecommerce_home', $placementKey);
+            $placement = $this->adPlacementRepository->getByPageAndKey('home', $placementKey);
 
             if (!$placement) {
                 return collect();

@@ -4,8 +4,6 @@ namespace App\Domain\MarketPlace\Actions\Dashboard\Catalog\Category;
 
 use App\Domain\MarketPlace\Repositories\Catalog\CategoryRepository;
 use App\Support\Services\ImagesServices\ImageService;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class StoreCategoryAction
 {
@@ -20,23 +18,28 @@ class StoreCategoryAction
 
     public function handle(array $data = []): ?\Illuminate\Database\Eloquent\Model
     {
-        DB::beginTransaction();
+        $storedImagePath = null;
+
         try {
             if (isset($data['image']) && is_object($data['image'])) {
                 $file = $data['image'];
                 $image = $this->imageService->storeImage($file, 'upload/catalogs/categories', \App\Support\Enum\FileTypesEnum::LOGO);
-                $data['image'] = $image['path'];
+                $storedImagePath = $image['path'];
+                $data['image'] = $storedImagePath;
             }
 
             $category = $this->categoryRepository->store($data);
+            if ($category === null && $storedImagePath !== null) {
+                $this->imageService->destroyImg($storedImagePath);
+            }
 
-            DB::commit();
             return $category;
+        } catch (\Throwable $exception) {
+            if ($storedImagePath !== null) {
+                $this->imageService->destroyImg($storedImagePath);
+            }
 
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error('Error storing category: ' . $e->getMessage());
-            return null;
+            throw $exception;
         }
     }
 }

@@ -71,7 +71,8 @@ class Reactivate extends Component
             $this->activeBanners = $repo->builder()
                 ->where('placement_id', $placementId)
                 ->where('status', 'active')
-                ->orderBy('priority', $this->contentType === 'product' ? 'asc' : 'desc')
+                ->orderBy('priority', 'asc')
+                ->orderBy('id', 'asc')
                 ->get();
         } else {
             $this->isLimitReached = false;

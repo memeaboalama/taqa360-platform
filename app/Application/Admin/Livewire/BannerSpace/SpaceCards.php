@@ -63,8 +63,8 @@ class SpaceCards extends Component
         $query = $repository->builder()
             ->where('page_id', $this->pageId)
             ->withCount('banners')
-            ->reorder()
-            ->orderByDesc('created_at');
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('id', 'asc');
 
         if ($this->activeTab !== 'all') {
             $query->where(function($q) {

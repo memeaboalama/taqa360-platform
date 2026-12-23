@@ -330,6 +330,11 @@
             color: #EA993E
         }
 
+        .categories--taqa .category-icon {
+            width: 64px;
+            height: 64px;
+        }
+
         .category:nth-child(5n + 1) .category-icon {
             background: #f1efff;
             color: #7665d8
@@ -377,6 +382,10 @@
             object-fit: cover
         }
 
+        .categories--taqa .category-icon img {
+            object-fit: contain;
+        }
+
         .category span {
             display: -webkit-box;
             -webkit-line-clamp: 2;
@@ -391,9 +400,45 @@
 
         .promo-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
             gap: 17px;
             margin-top: 21px
+        }
+
+        .promo-grid--carousel {
+            display: block;
+            overflow: hidden;
+        }
+
+        .promo-grid-track {
+            display: contents;
+        }
+
+        .promo-grid--carousel .promo-grid-track {
+            position: relative;
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: calc((100% - 34px) / 3);
+            gap: 17px;
+            direction: ltr;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .promo-grid--carousel .promo-grid-track::-webkit-scrollbar {
+            display: none;
+        }
+
+        .promo-grid--carousel .promo {
+            scroll-snap-align: start;
+        }
+
+        @media(max-width:1100px) and (min-width:801px) {
+            .promo-grid--carousel .promo-grid-track {
+                grid-auto-columns: calc((100% - 17px) / 2);
+            }
         }
 
         .promo {
@@ -402,7 +447,7 @@
             border-radius: 8px;
             overflow: hidden;
             position: relative;
-            padding: 22px 19px;
+            padding: 14px 16px;
         }
 
         a.promo {
@@ -412,40 +457,62 @@
             background-position: center
         }
 
-        @media (min-width: 801px) {
-            .promo.ad-responsive-bg {
-                background-size: contain;
-                background-position: center;
-                background-repeat: no-repeat;
-                background-color: #f5f6f8;
-            }
+        .promo.ad-responsive-bg {
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
         }
 
         .promo-content {
             position: relative;
             z-index: 1;
+            display: flex;
+            height: 100%;
+            flex-direction: column;
             width: 55%;
             color: #111;
             text-shadow: none
         }
 
+        .promo-content--taqa {
+            color: #fff;
+        }
+
         .promo h3 {
-            margin: 0 0 7px;
+            display: -webkit-box;
+            margin: 0 0 4px;
+            overflow: hidden;
             font-size: 13px;
-            line-height: 1.6
+            line-height: 1.25;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
         }
 
         .promo p {
-            margin: 0 0 10px;
-            font-size: 12px
+            display: -webkit-box;
+            margin: 0 0 5px;
+            overflow: hidden;
+            font-size: 12px;
+            line-height: 1.25;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
         }
 
         .small-btn {
+            display: inline-flex;
+            min-height: 26px;
+            width: max-content;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            margin-top: auto;
             background: #fff;
             color: #306faa;
-            padding: 7px 15px;
+            padding: 5px 12px;
             border-radius: 15px;
             font-size: 10px;
+            line-height: 1;
+            white-space: nowrap;
             text-decoration: none !important;
             text-shadow: none
         }
@@ -1385,6 +1452,13 @@
         }
 
         @media(max-width:800px) {
+            .categories--taqa .category-icon {
+                width: 50px;
+                height: 50px;
+            }
+        }
+
+        @media(max-width:800px) {
             .category span {
                 font-size: 10px
             }
@@ -1394,6 +1468,11 @@
             .promo-grid {
                 grid-template-columns: 1fr;
                 gap: 10px
+            }
+
+            .promo-grid--carousel .promo-grid-track {
+                grid-auto-columns: 100%;
+                gap: 10px;
             }
         }
 
@@ -1693,7 +1772,7 @@
                 @endforeach
             </section>
         @endif
-        <section id="categories" class="categories">
+        <section id="categories" class="categories {{ config('app.brand') === 'taqa360' ? 'categories--taqa' : '' }}">
             @foreach (collect($categories ?? []) as $category)
                 <a class="category" href="{{ route('categories.index', ['main_category' => $category->id]) }}"><i
                         class="category-icon {{ $category->image ? 'has-image' : '' }}">
@@ -1707,30 +1786,48 @@
                     </i><span>{{ $localized($category->title ?? ($category->name ?? null), __('ecommerce::ecommerce.home_category_fallback')) }}</span></a>
             @endforeach
         </section>
-        <section id="offers" class="promo-grid">
-            @foreach (collect($productBanners ?? [])->take(3) as $banner)
-                @php $bannerButtonText = data_get($banner, "click_action.button_text.{$currentLocale}"); @endphp
-                @if($banner->click_url)
-                    <a class="promo ad-responsive-bg" href="{{ $banner->click_url }}" target="{{ $banner->target ?? '_self' }}"
-                        @if(($banner->target ?? '_self') === '_blank') rel="noopener noreferrer" @endif
-                        style="{{ $bannerBackgroundStyle($banner) }}">
-                @else
-                    <article class="promo ad-responsive-bg" style="{{ $bannerBackgroundStyle($banner) }}">
-                @endif
-                    <div class="promo-content">
-                        <h3>{{ $localized($banner->localized_title ?? ($banner->title ?? null), __('ecommerce::ecommerce.home_banner_fallback')) }}
-                        </h3>
-                        <p>{{ $localized($banner->localized_subtitle ?? ($banner->subtitle ?? null)) }}</p>
-                        @if($banner->click_url)
-                            <span class="small-btn">{{ $bannerButtonText ?: __('ecommerce::ecommerce.shop_now', [], $currentLocale) }}</span>
-                        @endif
-                    </div>
-                @if($banner->click_url)
-                    </a>
-                @else
-                    </article>
-                @endif
-            @endforeach
+        @php
+            $offerBanners = collect($productBanners ?? []);
+            $hasOfferCarousel = $offerBanners->count() > 3;
+        @endphp
+        <section id="offers" class="promo-grid {{ $hasOfferCarousel ? 'promo-grid--carousel' : '' }}"
+            @if($hasOfferCarousel) data-promo-carousel @endif>
+            <div class="promo-grid-track" @if($hasOfferCarousel) data-promo-track @endif>
+                @foreach ($offerBanners as $banner)
+                    @php $bannerButtonText = data_get($banner, "click_action.button_text.{$currentLocale}"); @endphp
+                    @if($banner->click_url)
+                        <a class="promo ad-responsive-bg" dir="{{ $isRTL ? 'rtl' : 'ltr' }}"
+                            href="{{ $banner->click_url }}" target="{{ $banner->target ?? '_self' }}"
+                            @if(($banner->target ?? '_self') === '_blank') rel="noopener noreferrer" @endif
+                            style="{{ $bannerBackgroundStyle($banner) }}">
+                    @else
+                        <article class="promo ad-responsive-bg" dir="{{ $isRTL ? 'rtl' : 'ltr' }}"
+                            style="{{ $bannerBackgroundStyle($banner) }}">
+                    @endif
+                        <div class="promo-content {{ config('app.brand') === 'taqa360' ? 'promo-content--taqa' : '' }}">
+                            <h3>{{ $localized($banner->localized_title ?? ($banner->title ?? null), __('ecommerce::ecommerce.home_banner_fallback')) }}
+                            </h3>
+                            <p>{{ $localized($banner->localized_subtitle ?? ($banner->subtitle ?? null)) }}</p>
+                            @if($banner->click_url)
+                                <span class="small-btn">{{ $bannerButtonText ?: __('ecommerce::ecommerce.shop_now', [], $currentLocale) }}</span>
+                            @endif
+                        </div>
+                    @if($banner->click_url)
+                        </a>
+                    @else
+                        </article>
+                    @endif
+                @endforeach
+            </div>
+            @if($hasOfferCarousel)
+                <div class="products-carousel-controls promo-carousel-controls">
+                    <button type="button" data-promo-previous
+                        aria-label="{{ __('ecommerce::ecommerce.previous') }}">{{ $isRTL ? '→' : '←' }}</button>
+                    <span class="products-carousel-status" data-promo-status dir="ltr" aria-live="polite">1 / {{ $offerBanners->count() }}</span>
+                    <button type="button" data-promo-next
+                        aria-label="{{ __('ecommerce::ecommerce.next') }}">{{ $isRTL ? '←' : '→' }}</button>
+                </div>
+            @endif
         </section>
         @php
             $productSections = collect([
@@ -1753,7 +1850,7 @@
                     'collection' => 'new-products',
                 ],
                 [
-                    'products' => $exclusiveProducts ?? [],
+                    'products' => $exclusiveCollectionProducts ?? [],
                     'title' => __('ecommerce::ecommerce.exclusive_collections'),
                     'id' => 'exclusive-products',
                     'collection' => 'exclusive-products',
@@ -2108,6 +2205,77 @@
 
 @section('scripts')
     <script>
+        document.querySelectorAll('[data-promo-carousel]').forEach(function(carousel) {
+            if (carousel.dataset.promoCarouselInitialized) return;
+            carousel.dataset.promoCarouselInitialized = 'true';
+
+            const track = carousel.querySelector('[data-promo-track]');
+            const banners = Array.from(track.querySelectorAll('.promo'));
+            const status = carousel.querySelector('[data-promo-status]');
+            const previous = carousel.querySelector('[data-promo-previous]');
+            const next = carousel.querySelector('[data-promo-next]');
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let activeIndex = 0;
+            let autoplayTimer;
+
+            function lastStartIndex() {
+                const gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
+                const bannerWidth = banners[0].getBoundingClientRect().width;
+                const visibleCount = Math.max(1, Math.floor((track.clientWidth + gap) / (bannerWidth + gap)));
+                return Math.max(0, banners.length - visibleCount);
+            }
+
+            function goTo(index, smooth) {
+                const lastIndex = lastStartIndex();
+                activeIndex = index < 0 ? lastIndex : index > lastIndex ? 0 : index;
+                track.scrollTo({
+                    left: banners[activeIndex].offsetLeft - track.offsetLeft,
+                    behavior: smooth && !prefersReducedMotion ? 'smooth' : 'auto',
+                });
+                status.textContent = (activeIndex + 1) + ' / ' + (lastIndex + 1);
+            }
+
+            function stopAutoplay() {
+                window.clearInterval(autoplayTimer);
+                autoplayTimer = null;
+            }
+
+            function startAutoplay() {
+                stopAutoplay();
+                if (lastStartIndex() < 1 || prefersReducedMotion || document.hidden ||
+                    carousel.matches(':hover') || carousel.contains(document.activeElement)) {
+                    return;
+                }
+
+                autoplayTimer = window.setInterval(function() {
+                    goTo(activeIndex + 1, true);
+                }, 5000);
+            }
+
+            previous.addEventListener('click', function() {
+                goTo(activeIndex - 1, true);
+                startAutoplay();
+            });
+            next.addEventListener('click', function() {
+                goTo(activeIndex + 1, true);
+                startAutoplay();
+            });
+            carousel.addEventListener('mouseenter', stopAutoplay);
+            carousel.addEventListener('mouseleave', startAutoplay);
+            carousel.addEventListener('focusin', stopAutoplay);
+            carousel.addEventListener('focusout', function(event) {
+                if (!carousel.contains(event.relatedTarget)) startAutoplay();
+            });
+            document.addEventListener('visibilitychange', startAutoplay);
+            window.addEventListener('resize', function() {
+                goTo(activeIndex, false);
+                startAutoplay();
+            });
+
+            goTo(0, false);
+            startAutoplay();
+        });
+
         document.querySelectorAll('[data-testimonials-slider]').forEach(function(slider) {
             const track = slider.querySelector('[data-testimonials-track]');
             const cards = Array.from(track.querySelectorAll('.testimonial-card'));

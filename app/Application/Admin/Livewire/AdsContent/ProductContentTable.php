@@ -96,6 +96,7 @@ class ProductContentTable extends Component
             }
 
             DB::commit();
+            AdProductContent::forgetStorefrontCachesForPlacement((int) $this->placementId);
 
             $this->productContents = $this->productContents->map(function($content) use ($order) {
                 foreach ($order as $item) {

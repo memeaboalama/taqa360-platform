@@ -233,6 +233,10 @@ class CreateSpace extends Component
         $action->handle($data);
         \Illuminate\Support\Facades\Cache::forget('home_page_data_en');
         \Illuminate\Support\Facades\Cache::forget('home_page_data_ar');
+        \Illuminate\Support\Facades\Cache::forget('home_page_data_storefront_v7_en');
+        \Illuminate\Support\Facades\Cache::forget('home_page_data_storefront_v7_ar');
+        \Illuminate\Support\Facades\Cache::forget('ecommerce_home_product_sections_storefront_v2_en');
+        \Illuminate\Support\Facades\Cache::forget('ecommerce_home_product_sections_storefront_v2_ar');
         
         $this->emit('refreshSpaces');
         $this->emit('closeModal', '#createSpaceModal');

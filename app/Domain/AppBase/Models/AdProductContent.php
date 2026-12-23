@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class AdProductContent extends Model
 {
@@ -33,6 +34,38 @@ class AdProductContent extends Model
         'end_date' => 'datetime',
         'priority' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        $forgetStorefrontCaches = static function (AdProductContent $content): void {
+            $placementIds = array_filter([
+                $content->getOriginal('placement_id'),
+                $content->placement_id,
+            ]);
+
+            foreach (array_unique($placementIds) as $placementId) {
+                self::forgetStorefrontCachesForPlacement((int) $placementId);
+            }
+        };
+
+        static::saved($forgetStorefrontCaches);
+        static::deleted($forgetStorefrontCaches);
+        static::restored($forgetStorefrontCaches);
+    }
+
+    public static function forgetStorefrontCachesForPlacement(int $placementId): void
+    {
+        foreach (array_unique(['ar', 'en', app()->getLocale()]) as $locale) {
+            Cache::forget("home_page_data_{$locale}");
+            Cache::forget("home_page_data_storefront_v7_{$locale}");
+            Cache::forget("ecommerce_home_product_sections_storefront_v2_{$locale}");
+        }
+
+        $pageId = AdPlacement::query()->whereKey($placementId)->value('page_id');
+        if ($pageId !== null) {
+            Cache::forget("ecommerce_sections_{$pageId}");
+        }
+    }
 
     public function placement(): BelongsTo
     {
@@ -66,7 +99,7 @@ class AdProductContent extends Model
         })->where(function ($q) use ($now) {
             $q->where(function ($subQ) use ($now) {
                 $subQ->whereNotNull('end_date')
-                    ->where('end_date', '>=', $now);
+                    ->where('end_date', '>=', $now->copy()->startOfDay());
             })->orWhereNull('end_date');
         });
     }

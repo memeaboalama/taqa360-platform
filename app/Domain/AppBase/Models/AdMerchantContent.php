@@ -66,7 +66,7 @@ class AdMerchantContent extends Model
         })->where(function ($q) use ($now) {
             $q->where(function ($subQ) use ($now) {
                 $subQ->whereNotNull('end_date')
-                    ->where('end_date', '>=', $now);
+                    ->where('end_date', '>=', $now->copy()->startOfDay());
             })->orWhereNull('end_date');
         });
     }

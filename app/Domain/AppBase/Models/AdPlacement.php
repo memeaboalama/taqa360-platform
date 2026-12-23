@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Spatie\Translatable\HasTranslations;
 
 class AdPlacement extends Model
@@ -43,6 +44,44 @@ class AdPlacement extends Model
         'sort_order' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        $forgetStorefrontCaches = static function (AdPlacement $placement): void {
+            $placementIds = array_filter([
+                $placement->getOriginal('id'),
+                $placement->id,
+            ]);
+
+            foreach (array_unique($placementIds) as $placementId) {
+                self::forgetStorefrontCaches((int) $placementId);
+            }
+        };
+
+        static::saved($forgetStorefrontCaches);
+        static::deleted($forgetStorefrontCaches);
+        static::restored($forgetStorefrontCaches);
+    }
+
+    public static function forgetStorefrontCaches(int $placementId): void
+    {
+        $placement = self::withTrashed()->find($placementId);
+        $locales = array_unique(['ar', 'en', app()->getLocale()]);
+
+        foreach ($locales as $locale) {
+            Cache::forget("home_page_data_{$locale}");
+            Cache::forget("home_page_data_storefront_v7_{$locale}");
+            Cache::forget("ecommerce_home_product_sections_storefront_v2_{$locale}");
+
+            if ($placement?->key) {
+                Cache::forget("ecommerce_banners_{$placement->key}_{$locale}");
+            }
+        }
+
+        if ($placement?->page_id) {
+            Cache::forget("ecommerce_sections_{$placement->page_id}");
+        }
+    }
+
     public function page(): BelongsTo
     {
         return $this->belongsTo(AdPage::class, 'page_id');
@@ -51,7 +90,7 @@ class AdPlacement extends Model
     public function banners(): HasMany
     {
         return $this->hasMany(AdBanner::class, 'placement_id')
-            ->orderByDesc('priority')
+            ->orderBy('priority', 'asc')
             ->orderBy('id');
     }
 

@@ -7,7 +7,6 @@ use App\Domain\AppBase\Models\AdProductContent;
 use App\Domain\AppBase\Repositories\AdProductContentRepository;
 use App\Support\Enum\PlacementTypeEnum;
 use App\Support\Enum\ProductContentStatusEnum;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Component;
@@ -106,12 +105,6 @@ class UpdateProductContent extends Component
 
         try {
             $action->handle($this->productContentId, $data);
-
-            if ($this->placement) {
-                Cache::forget("ecommerce_sections_{$this->placement->page_id}");
-                Cache::forget('home_page_data_en');
-                Cache::forget('home_page_data_ar');
-            }
 
             $this->emit('product-content-updated');
             $this->emit('closeModal', '#updateProductContentModal');

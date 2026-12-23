@@ -5,6 +5,7 @@ namespace Application\Admin\Livewire\Catalog\Category\Modal;
 use App\Domain\MarketPlace\Actions\Dashboard\Catalog\Category\StoreCategoryAction;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -78,17 +79,26 @@ class Create extends Component
 
         DB::beginTransaction();
         try {
-            $storeCategoryAction->handle($data);
+            $category = $storeCategoryAction->handle($data);
+            if ($category === null) {
+                throw new \RuntimeException('Category creation returned no model.');
+            }
+
+            DB::commit();
             $this->emit('refreshDatatable');
             $this->emit('closeModal', '#createCatalogCategory');
             $this->alert('success', __('admin::catalog.messages.category_created'));
             $this->reset('title', 'description', 'slug', 'is_active', 'image', 'imagePreview');
-            DB::commit();
 
             Cache::forget('home_page_data_ar');
             Cache::forget('home_page_data_en');
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $exception) {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            Log::error('Failed to create catalog category.', [
+                'exception' => $exception,
+            ]);
             $this->alert('error', __('admin::main.messages.something_went_wrong'));
         }
     }

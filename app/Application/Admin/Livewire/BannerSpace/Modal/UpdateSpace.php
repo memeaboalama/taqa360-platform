@@ -207,6 +207,10 @@ class UpdateSpace extends Component
 
         Cache::forget('home_page_data_en');
         Cache::forget('home_page_data_ar');
+        Cache::forget('home_page_data_storefront_v7_en');
+        Cache::forget('home_page_data_storefront_v7_ar');
+        Cache::forget('ecommerce_home_product_sections_storefront_v2_en');
+        Cache::forget('ecommerce_home_product_sections_storefront_v2_ar');
 
         $this->emit('refreshSpaces');
         $this->emit('closeModal', '#updateSpaceModal');
