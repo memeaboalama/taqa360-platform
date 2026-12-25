@@ -27,7 +27,7 @@ class TaskDetailResource extends JsonResource
             'canSubmitCompletion' => $this->status === \App\Application\Project\Enums\ProjectStatus::IN_PROGRESS
                 && ($this->completion_review_status ?? 'not_requested') !== 'pending',
             'budget' => $this->budget ? (float) $this->budget : null,
-            'deadline' => $this->deadline?->isValid() && $this->deadline->year > 0 ? $this->deadline->toDateString() : null,
+            'deadline' => $this->resource->normalizedDeadline(),
             'progress' => $progress,
             'subTasks' => $this->whenLoaded('subTasks', function () {
                 return SubTaskResource::collection($this->subTasks->load('attachments'));

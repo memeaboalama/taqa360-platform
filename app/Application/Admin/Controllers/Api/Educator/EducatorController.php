@@ -459,7 +459,8 @@ class EducatorController extends Controller
             ]);
 
             $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
-            $registrationUrl = rtrim($frontendUrl, '/') . '/educator/register?token=' . $invitation->token;
+            $frontendRolePath = config('app.brand') === 'taqa360' ? 'specialist' : 'educator';
+            $registrationUrl = rtrim($frontendUrl, '/') . '/' . $frontendRolePath . '/register?token=' . $invitation->token;
 
             try {
                 Mail::to($email)->send(new InviteEducatorMail($registrationUrl));

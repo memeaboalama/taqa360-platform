@@ -3,6 +3,7 @@
 namespace Domain\Project\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class AssignmentFinanceService
@@ -31,6 +32,7 @@ class AssignmentFinanceService
                 'assignments.id',
                 'assignments.uuid',
                 'assignments.amount',
+                'tasks.budget as expected_budget',
                 'tasks.title as task_title',
                 'projects.title as project_title',
                 'educators.name as educator_name',
@@ -40,6 +42,7 @@ class AssignmentFinanceService
                 'id' => (int) $assignment->id,
                 'uuid' => (string) $assignment->uuid,
                 'amount' => (string) $assignment->amount,
+                'expected_budget' => $assignment->expected_budget === null ? null : (string) $assignment->expected_budget,
                 'task_title' => (string) $assignment->task_title,
                 'project_title' => (string) $assignment->project_title,
                 'educator_name' => (string) ($assignment->educator_name ?? ''),
@@ -132,6 +135,150 @@ class AssignmentFinanceService
         ];
     }
 
+    public function requestOverview(int $requestId): array
+    {
+        if (
+            !Schema::hasTable('finance_agreements')
+            || !Schema::hasTable('finance_stages')
+            || !Schema::hasTable('finance_payments')
+        ) {
+            return ['agreements' => [], 'summary' => null];
+        }
+
+        $hasServiceAgreements = Schema::hasTable('service_agreements');
+        $agreementsQuery = DB::table('finance_agreements')
+            ->join('assignments', 'assignments.id', '=', 'finance_agreements.assignment_id')
+            ->join('tasks', 'tasks.id', '=', 'assignments.task_id')
+            ->join('projects', 'projects.id', '=', 'tasks.project_id')
+            ->leftJoin('educators', 'educators.id', '=', 'finance_agreements.educator_id')
+            ->where('projects.educational_request_id', $requestId);
+
+        if ($hasServiceAgreements) {
+            $agreementsQuery->leftJoin('service_agreements', 'service_agreements.finance_agreement_id', '=', 'finance_agreements.id');
+        }
+
+        $agreements = $agreementsQuery
+            ->orderBy('finance_agreements.id')
+            ->get([
+                'finance_agreements.id',
+                'finance_agreements.assignment_id',
+                'finance_agreements.amount_cents',
+                'finance_agreements.commission_bps',
+                'finance_agreements.status',
+                'finance_agreements.acceptance_reference',
+                'finance_agreements.accepted_at',
+                'finance_agreements.scope as legacy_scope',
+                'tasks.title as task_title',
+                'educators.name as educator_name',
+                ...($hasServiceAgreements ? [
+                    'service_agreements.scope',
+                    'service_agreements.deliverables',
+                    'service_agreements.deadline',
+                    'service_agreements.exclusions',
+                ] : []),
+            ]);
+
+        if ($agreements->isEmpty()) {
+            return ['agreements' => [], 'summary' => null];
+        }
+
+        $agreementIds = $agreements->pluck('id');
+        $stages = DB::table('finance_stages')
+            ->whereIn('agreement_id', $agreementIds)
+            ->orderBy('position')
+            ->get();
+        $payments = DB::table('finance_payments')
+            ->whereIn('stage_id', $stages->pluck('id'))
+            ->get(['stage_id', 'amount_cents', 'status'])
+            ->groupBy('stage_id');
+
+        $stagesByAgreement = $stages->groupBy('agreement_id');
+        $confirmedByAgreement = [];
+        $requestAgreements = $agreements->map(function (object $agreement) use ($payments, $stagesByAgreement, &$confirmedByAgreement): array {
+            $agreementStages = $stagesByAgreement->get($agreement->id, collect())
+                ->map(function (object $stage) use ($agreement, $payments, &$confirmedByAgreement): array {
+                    $stagePayments = $payments->get($stage->id, collect());
+                    $confirmedCents = (int) $stagePayments->where('status', 'confirmed')->sum('amount_cents');
+                    $pendingCents = (int) $stagePayments->where('status', 'pending')->sum('amount_cents');
+                    $commissionCents = intdiv(((int) $stage->amount_cents * (int) $agreement->commission_bps) + 5000, 10000);
+                    $confirmedByAgreement[$agreement->id] = ($confirmedByAgreement[$agreement->id] ?? 0) + $confirmedCents;
+
+                    return [
+                        'id' => (int) $stage->id,
+                        'title' => (string) $stage->title,
+                        'amountCents' => (int) $stage->amount_cents,
+                        'amount' => $this->money($stage->amount_cents),
+                        'commissionCents' => $commissionCents,
+                        'commission' => $this->money($commissionCents),
+                        'providerNetCents' => (int) $stage->amount_cents - $commissionCents,
+                        'providerNet' => $this->money((int) $stage->amount_cents - $commissionCents),
+                        'confirmedCents' => $confirmedCents,
+                        'confirmed' => $this->money($confirmedCents),
+                        'pending' => $this->money($pendingCents),
+                        'remainingCents' => max(0, (int) $stage->amount_cents - $confirmedCents),
+                        'remaining' => $this->money(max(0, (int) $stage->amount_cents - $confirmedCents)),
+                        'dueDate' => $stage->due_date,
+                        'workStatus' => (string) $stage->work_status,
+                    ];
+                })
+                ->values()
+                ->all();
+            $agreementCommissionCents = array_sum(array_column($agreementStages, 'commissionCents'));
+            $agreementProviderNetCents = array_sum(array_column($agreementStages, 'providerNetCents'));
+            $agreementDeadline = $agreement->deadline ?: collect($agreementStages)
+                ->pluck('dueDate')
+                ->filter()
+                ->sort()
+                ->last();
+
+            return [
+                'id' => (int) $agreement->id,
+                'assignmentId' => (int) $agreement->assignment_id,
+                'taskTitle' => (string) $agreement->task_title,
+                'educatorName' => (string) ($agreement->educator_name ?? ''),
+                'amountCents' => (int) $agreement->amount_cents,
+                'amount' => $this->money($agreement->amount_cents),
+                'commissionAmountCents' => $agreementCommissionCents,
+                'commissionAmount' => $this->money($agreementCommissionCents),
+                'providerNetCents' => $agreementProviderNetCents,
+                'providerNet' => $this->money($agreementProviderNetCents),
+                'commissionBps' => (int) $agreement->commission_bps,
+                'commissionRate' => number_format(((int) $agreement->commission_bps) / 100, 2, '.', ''),
+                'status' => (string) $agreement->status,
+                'acceptanceReference' => $agreement->acceptance_reference,
+                'acceptedAt' => $agreement->accepted_at,
+                'scope' => (string) ($agreement->scope ?? $agreement->legacy_scope),
+                'deliverables' => $agreement->deliverables ?? null,
+                'deadline' => $agreementDeadline,
+                'deadlinePast' => $agreementDeadline !== null && $agreementDeadline < now()->toDateString(),
+                'exclusions' => $agreement->exclusions ?? null,
+                'stages' => $agreementStages,
+            ];
+        })->all();
+
+        $acceptedAgreements = $agreements->where('status', 'accepted');
+        if ($acceptedAgreements->isEmpty()) {
+            return ['agreements' => $requestAgreements, 'summary' => null];
+        }
+
+        $agreedCents = (int) $acceptedAgreements->sum('amount_cents');
+        $confirmedCents = (int) $acceptedAgreements->sum(
+            fn (object $agreement): int => $confirmedByAgreement[$agreement->id] ?? 0
+        );
+
+        return [
+            'agreements' => $requestAgreements,
+            'summary' => [
+                'agreed' => $this->money($agreedCents),
+                'confirmed' => $this->money($confirmedCents),
+                'remaining' => $this->money(max(0, $agreedCents - $confirmedCents)),
+                'paymentStatus' => $confirmedCents >= $agreedCents
+                    ? 'paid'
+                    : ($confirmedCents > 0 ? 'partially_paid' : 'unpaid'),
+            ],
+        ];
+    }
+
     public function createAgreement(array $data, int $adminId): array
     {
         return DB::transaction(function () use ($data, $adminId): array {
@@ -162,6 +309,16 @@ class AssignmentFinanceService
                 'commission_bps' => (int) $data['commission_bps'],
                 'scope' => trim($data['scope']),
                 'status' => 'pending_acceptance',
+                'created_by' => $adminId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            DB::table('service_agreements')->insert([
+                'finance_agreement_id' => $agreementId,
+                'scope' => trim($data['scope']),
+                'deliverables' => trim($data['deliverables']),
+                'deadline' => $data['due_date'],
+                'exclusions' => trim($data['exclusions']),
                 'created_by' => $adminId,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -206,6 +363,7 @@ class AssignmentFinanceService
                 'accepted_at' => now(),
                 'updated_at' => now(),
             ]);
+            $this->syncRequestPaymentSummary((int) $agreement->assignment_id);
 
             return $this->agreementData((object) ['id' => $agreementId]);
         });
@@ -265,6 +423,13 @@ class AssignmentFinanceService
             ]);
             if ($decision === 'confirmed') {
                 $this->accrueIfEligible((int) $payment->stage_id);
+                $stage = DB::table('finance_stages')->where('id', $payment->stage_id)->first();
+                if ($stage) {
+                    $agreement = DB::table('finance_agreements')->where('id', $stage->agreement_id)->first();
+                    if ($agreement) {
+                        $this->syncRequestPaymentSummary((int) $agreement->assignment_id);
+                    }
+                }
             }
 
             return ['id' => $paymentId, 'status' => $decision];
@@ -476,6 +641,9 @@ class AssignmentFinanceService
         if (!$agreement) {
             abort(404);
         }
+        $serviceAgreement = DB::table('service_agreements')
+            ->where('finance_agreement_id', $agreement->id)
+            ->first();
 
         $stages = DB::table('finance_stages')
             ->where('agreement_id', $agreement->id)
@@ -503,7 +671,12 @@ class AssignmentFinanceService
             'amount' => $this->money($agreement->amount_cents),
             'commission_bps' => (int) $agreement->commission_bps,
             'commission_rate' => number_format(((int) $agreement->commission_bps) / 100, 2, '.', ''),
-            'scope' => (string) $agreement->scope,
+            'scope' => (string) ($serviceAgreement->scope ?? $agreement->scope),
+            'deliverables' => $serviceAgreement->deliverables ?? null,
+            'deadline' => $serviceAgreement->deadline ?? null,
+            'deadline_past' => $serviceAgreement->deadline !== null
+                && $serviceAgreement->deadline < now()->toDateString(),
+            'exclusions' => $serviceAgreement->exclusions ?? null,
             'status' => (string) $agreement->status,
             'acceptance_reference' => $agreement->acceptance_reference,
             'accepted_at' => $agreement->accepted_at,
@@ -545,7 +718,8 @@ class AssignmentFinanceService
             'net_cents' => $netCents,
             'confirmed' => $this->money($confirmedCents),
             'pending' => $this->money($pendingCents),
-            'remaining' => $this->money(max(0, (int) $stage->amount_cents - $confirmedCents - $pendingCents)),
+            'remaining' => $this->money(max(0, (int) $stage->amount_cents - $confirmedCents)),
+            'recordable' => $this->money(max(0, (int) $stage->amount_cents - $confirmedCents - $pendingCents)),
             'eligible' => $eligible,
             'available' => $this->money(max(0, $eligibleCents - $reservedCents - $transferredCents)),
             'available_cents' => max(0, $eligibleCents - $reservedCents - $transferredCents),
@@ -609,6 +783,48 @@ class AssignmentFinanceService
             'debit_cents' => 0,
             'description' => 'استحقاق صافي المرحلة: ' . $stage->title,
             'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function syncRequestPaymentSummary(int $assignmentId): void
+    {
+        $requestId = DB::table('assignments')
+            ->join('tasks', 'tasks.id', '=', 'assignments.task_id')
+            ->join('projects', 'projects.id', '=', 'tasks.project_id')
+            ->where('assignments.id', $assignmentId)
+            ->value('projects.educational_request_id');
+
+        if (!$requestId) {
+            return;
+        }
+
+        $agreements = DB::table('finance_agreements')
+            ->join('assignments', 'assignments.id', '=', 'finance_agreements.assignment_id')
+            ->join('tasks', 'tasks.id', '=', 'assignments.task_id')
+            ->join('projects', 'projects.id', '=', 'tasks.project_id')
+            ->where('projects.educational_request_id', $requestId)
+            ->where('finance_agreements.status', 'accepted')
+            ->get(['finance_agreements.id', 'finance_agreements.amount_cents']);
+
+        if ($agreements->isEmpty()) {
+            return;
+        }
+
+        $agreementIds = $agreements->pluck('id');
+        $agreedCents = (int) $agreements->sum('amount_cents');
+        $confirmedCents = (int) DB::table('finance_payments')
+            ->join('finance_stages', 'finance_stages.id', '=', 'finance_payments.stage_id')
+            ->whereIn('finance_stages.agreement_id', $agreementIds)
+            ->where('finance_payments.status', 'confirmed')
+            ->sum('finance_payments.amount_cents');
+        $paymentStatus = $confirmedCents >= $agreedCents
+            ? 'paid'
+            : ($confirmedCents > 0 ? 'partially_paid' : 'unpaid');
+
+        DB::table('educational_requests')->where('id', $requestId)->update([
+            'agreed_amount' => number_format($agreedCents / 100, 2, '.', ''),
+            'payment_status' => $paymentStatus,
             'updated_at' => now(),
         ]);
     }

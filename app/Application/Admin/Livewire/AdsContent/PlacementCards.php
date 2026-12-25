@@ -57,6 +57,22 @@ class PlacementCards extends Component
         $query = $repository->builder()
             ->where('page_id', $this->pageId)
             ->where('status', 'active')
+            // Keep these placements stored and available for direct management,
+            // but hide their cards from the ads-content placement catalog.
+            ->whereNotIn('key', [
+                'sidebar_banner',
+                'sidebar_banner_2',
+                'sidebar_recently_viewed',
+                'home_new_arrivals',
+                'home_exclusive_slider',
+                'sidebar_new_products',
+                'home_categories_carousel',
+                'sidebar_services',
+                'best_sellers',
+                'hero-video',
+                'hero_video',
+                'home_brands_carousel',
+            ])
             ->withCount(['banners', 'productContents', 'merchantContents', 'categoryContents'])
             ->orderBy('sort_order');
 

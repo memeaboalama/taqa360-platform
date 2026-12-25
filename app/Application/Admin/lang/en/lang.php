@@ -590,6 +590,7 @@ return [
     'Expert mode allows complex queries with multiple condition groups' => 'Expert mode allows complex queries with multiple condition groups',
     'Add Group' => 'Add Group',
     'Group' => 'Group',
+    'Product Category' => 'Product Category',
     'Add Condition' => 'Add Condition',
     'Preview Results' => 'Preview Results',
     'Preview' => 'Preview',

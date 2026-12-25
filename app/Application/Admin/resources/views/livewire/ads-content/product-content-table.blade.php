@@ -1,4 +1,27 @@
 <div>
+    @php
+        $groupLabel = static function (?string $groupKey) use ($placement) {
+            if (!$groupKey) {
+                return app()->getLocale() === 'ar' ? 'غير محدد' : 'Not specified';
+            }
+
+            $group = collect($placement->settings['groups'] ?? [])
+                ->firstWhere('key', $groupKey);
+            if ($group) {
+                return $group['title'][app()->getLocale()]
+                    ?? $group['title']['en']
+                    ?? $groupKey;
+            }
+
+            return match ($groupKey) {
+                'latest' => app()->getLocale() === 'ar' ? 'وصل حديثاً' : 'New Arrivals',
+                'best_selling' => app()->getLocale() === 'ar' ? 'الأكثر مبيعاً' : 'Best Selling',
+                'featured' => app()->getLocale() === 'ar' ? 'منتج مميز' : 'Featured Product',
+                'on_sale' => app()->getLocale() === 'ar' ? 'تخفيضات' : 'On Sale',
+                default => $groupKey,
+            };
+        };
+    @endphp
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div class="d-flex gap-2">
             <select class="form-select form-select-sm" wire:model="statusFilter" style="width: auto;">
@@ -44,7 +67,7 @@
                             <th style="width: 50px;">#</th>
                             <th>{{ __('admin::lang.Product') }}</th>
                             @if($placement->type->value === 'product_tabs')
-                                <th>{{ __('admin::lang.Group') }}</th>
+                                <th>{{ __('admin::lang.Product Category') }}</th>
                             @endif
                             <th>{{ __('admin::lang.Status') }}</th>
                             <th>{{ __('admin::lang.Priority') }}</th>
@@ -73,18 +96,9 @@
                                 </td>
                                 @if($placement->type->value === 'product_tabs')
                                     <td>
-                                        @if($content->group_key)
-                                            @php
-                                                $group = collect($this->groups)->firstWhere('key', $content->group_key);
-                                            @endphp
-                                            @if($group)
-                                                <span class="badge bg-primary-transparent text-primary">
-                                                    {{ $group['title'][app()->getLocale()] ?? $group['title']['en'] }}
-                                                </span>
-                                            @else
-                                                <span class="badge bg-secondary">{{ $content->group_key }}</span>
-                                            @endif
-                                        @endif
+                                        <span class="{{ $content->group_key ? 'badge bg-primary-transparent text-primary' : 'badge bg-secondary' }}">
+                                            {{ $groupLabel($content->group_key) }}
+                                        </span>
                                     </td>
                                 @endif
                                 <td>
@@ -156,6 +170,14 @@
                                     </small>
                                     <small class="text-muted">P: {{ $content->priority }}</small>
                                 </div>
+                                @if($placement->type->value === 'product_tabs')
+                                    <div class="mb-2">
+                                        <small class="text-muted d-block">{{ __('admin::lang.Product Category') }}</small>
+                                        <span class="badge {{ $content->group_key ? 'bg-primary-transparent text-primary' : 'bg-secondary' }}">
+                                            {{ $groupLabel($content->group_key) }}
+                                        </span>
+                                    </div>
+                                @endif
                                 <div class="btn-group w-100" role="group">
                                     <button class="btn btn-sm btn-outline-info" wire:click="openUpdateModal({{ $content->id }})"
                                         data-edit-loading>

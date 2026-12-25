@@ -61,7 +61,7 @@ class ProjectOpportunityResource extends JsonResource
                     'title' => $task->title,
                     'description' => $task->description,
                     'budget'=> $task->budget ?? null,
-                    'deadline' => $task->deadline?->toDateString(),
+                    'deadline' => $task->normalizedDeadline(),
                     'isPublic' => $task->is_public,
                     'biddingStatus' => $task->bidding_status,
                     'createdAt' => $task->created_at,

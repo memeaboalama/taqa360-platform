@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Domain\AppBase\Models\AdProductContent;
+use App\Domain\AppBase\Models\AdPlacement;
+use App\Support\Enum\PlacementTypeEnum;
+use Application\Admin\Livewire\AdsContent\ProductContentTable;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -88,5 +91,39 @@ class AdProductContentScheduleTest extends TestCase
         Cache::shouldReceive('forget')->once()->with('ecommerce_sections_9');
 
         AdProductContent::forgetStorefrontCachesForPlacement(1);
+    }
+
+    public function test_customer_home_template_consumes_new_arrivals_and_sidebar_placements(): void
+    {
+        $template = file_get_contents(
+            base_path('app/Application/Ecommerce/resources/views/ecommerce.blade.php')
+        );
+
+        $this->assertStringContainsString('$newProducts', $template);
+        $this->assertStringContainsString('$sidebarBanner', $template);
+        $this->assertStringContainsString('$sidebarBanner2', $template);
+        $this->assertStringContainsString('$newProductsSidebar', $template);
+        $this->assertStringContainsString('$recentlyViewed', $template);
+    }
+
+    public function test_product_content_table_labels_product_category_groups(): void
+    {
+        app()->setLocale('ar');
+
+        $placement = new AdPlacement();
+        $placement->type = PlacementTypeEnum::PRODUCT_TABS;
+        $placement->settings = [
+            'groups' => [
+                ['key' => 'featured', 'title' => ['ar' => 'منتج مميز', 'en' => 'Featured Product']],
+            ],
+        ];
+
+        $table = new ProductContentTable();
+        $table->placement = $placement;
+
+        $this->assertSame('وصل حديثاً', $table->groupLabel('latest'));
+        $this->assertSame('الأكثر مبيعاً', $table->groupLabel('best_selling'));
+        $this->assertSame('منتج مميز', $table->groupLabel('featured'));
+        $this->assertSame('غير محدد', $table->groupLabel(null));
     }
 }

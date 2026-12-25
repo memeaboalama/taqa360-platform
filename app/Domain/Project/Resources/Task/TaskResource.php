@@ -29,7 +29,7 @@ class TaskResource extends JsonResource
             'completionReviewStatus' => $this->completion_review_status ?? 'not_requested',
             'completionRequestedAt' => $this->completion_requested_at?->format('Y-m-d H:i:s'),
             'budget' => $this->budget ? (float) $this->budget : null,
-            'deadline' => $this->deadline?->isValid() ? $this->deadline->toDateString() : null,
+            'deadline' => $this->resource->normalizedDeadline(),
             'isPublic' => $this->is_public,
             'biddingStatus' => $this->bidding_status,
             'creationBy' => $this->whenLoaded('createdBy', function () {

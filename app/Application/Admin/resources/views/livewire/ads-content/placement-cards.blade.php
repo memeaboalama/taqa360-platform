@@ -1,4 +1,22 @@
 <div>
+    @php
+        $hiddenPlacementKeys = [
+            'sidebar_banner',
+            'sidebar_banner_2',
+            'sidebar_recently_viewed',
+            'home_new_arrivals',
+            'home_exclusive_slider',
+            'sidebar_new_products',
+            'home_categories_carousel',
+            'sidebar_services',
+            'best_sellers',
+            'bestsellers',
+            'hero-video',
+            'hero_video',
+            'home_brands_carousel',
+            'client_brands',
+        ];
+    @endphp
     <div class="d-flex justify-content-between align-items-center mb-4">
         <ul class="nav nav-tabs border-0" role="tablist">
             <li class="nav-item" role="presentation">
@@ -45,6 +63,7 @@
         @if($viewMode === 'grid')
             <div class="row g-3">
                 @foreach($placements as $placement)
+                    @continue(in_array($placement->key, $hiddenPlacementKeys, true))
                     <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
                         <div class="card border-0 shadow-sm hover-content-card" wire:click="goToPlacement({{ $placement->id }})" style="cursor: pointer; min-height: 300px;">
                             <div class="card-body p-4 d-flex flex-column">
@@ -124,6 +143,7 @@
                     </thead>
                     <tbody>
                         @foreach($placements as $placement)
+                            @continue(in_array($placement->key, $hiddenPlacementKeys, true))
                             <tr style="cursor: pointer;" wire:click="goToPlacement({{ $placement->id }})">
                                 <td>{{ $placement->getTranslation('name', app()->getLocale()) }}</td>
                                 <td><code>{{ $placement->key }}</code></td>

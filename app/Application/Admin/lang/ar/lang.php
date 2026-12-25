@@ -575,6 +575,7 @@ return [
     'Expert mode allows complex queries with multiple condition groups' => 'الوضع الاحترافي يسمح باستعلامات معقدة مع مجموعات شروط متعددة',
     'Add Group' => 'إضافة مجموعة',
     'Group' => 'مجموعة',
+    'Product Category' => 'فئة المنتج',
     'Add Condition' => 'إضافة شرط',
     'Preview Results' => 'معاينة النتائج',
     'Preview' => 'معاينة',

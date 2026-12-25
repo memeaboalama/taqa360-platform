@@ -33,7 +33,7 @@ class AssignmentResource extends JsonResource
                     'status' => $taskStatus,
                     'tags' => $this->task?->tags,
                     'description' => $this->task?->description,
-                    'deadline' => $this->task?->deadline && $this->task->deadline->isValid() && $this->task->deadline->year > 0 ? $this->task->deadline->toDateString() : null,
+                    'deadline' => $this->task?->normalizedDeadline(),
                 ];
             }),
         ];

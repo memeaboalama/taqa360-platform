@@ -31,6 +31,7 @@ use Domain\Project\Actions\Task\UpdateTaskAction;
 use Domain\Project\Models\Assignment;
 use Domain\Project\Models\Task;
 use Domain\Project\Models\TaskNote;
+use Domain\Project\Services\RequestExecutionStatusSynchronizer;
 use Domain\Project\Resources\Task\AssignmentResource;
 use Domain\Project\Resources\Task\SubTaskResource;
 use Domain\Project\Resources\Task\TaskDetailResource;
@@ -41,7 +42,12 @@ class TaskController extends Controller
 {
     use ApiResponseTrait;
 
-    public function store(StoreTaskRequest $request, CreateTaskAction $createTaskAction, LogProjectActivityAction $logActivity): JsonResponse
+    public function store(
+        StoreTaskRequest $request,
+        CreateTaskAction $createTaskAction,
+        LogProjectActivityAction $logActivity,
+        RequestExecutionStatusSynchronizer $requestStatusSynchronizer
+    ): JsonResponse
     {
         $taskData = $request->validated();
         $task = $createTaskAction->handle($taskData);
@@ -49,6 +55,7 @@ class TaskController extends Controller
         $logActivity->forTask($task, LogProjectActivityAction::TASK_CREATED, [
             'title' => $task->title,
         ]);
+        $requestStatusSynchronizer->syncForProject((int) $task->project_id);
 
         return $this->responseData(data: [
             'task' => new TaskDetailResource($task->load(['assignments.educator']))
@@ -75,14 +82,21 @@ class TaskController extends Controller
         }
     }
 
-    public function destroy(Task $task, DeleteTaskAction $deleteTaskAction, LogProjectActivityAction $logActivity): JsonResponse
+    public function destroy(
+        Task $task,
+        DeleteTaskAction $deleteTaskAction,
+        LogProjectActivityAction $logActivity,
+        RequestExecutionStatusSynchronizer $requestStatusSynchronizer
+    ): JsonResponse
     {
         try {
             // log before deleting: the row cascades away with the task
             $logActivity->forTask($task, LogProjectActivityAction::TASK_DELETED, [
                 'title' => $task->title,
             ]);
+            $projectId = (int) $task->project_id;
             $deleteTaskAction->handle($task);
+            $requestStatusSynchronizer->syncForProject($projectId);
             return $this->responseData(data: [],msg:"Task Deleted successfully" , code: 200);
         } catch (\Exception $e) {
             return $this->responseError(data: ['error' => $e->getMessage()], msg: "Failed to delete task", code: 500);
@@ -90,7 +104,13 @@ class TaskController extends Controller
     }
 
 
-    public function changeStatus(ChangeProjectStatusRequest $request, Task $task, TaskChangeStatusAction $taskChangeStatusAction, LogProjectActivityAction $logActivity): JsonResponse
+    public function changeStatus(
+        ChangeProjectStatusRequest $request,
+        Task $task,
+        TaskChangeStatusAction $taskChangeStatusAction,
+        LogProjectActivityAction $logActivity,
+        RequestExecutionStatusSynchronizer $requestStatusSynchronizer
+    ): JsonResponse
     {
         try {
             $requestedStatus = $request->validated()['status'] ?? null;
@@ -147,6 +167,7 @@ class TaskController extends Controller
                 'title' => $task->title,
                 'reason' => $request->input('reason'),
             ]);
+            $requestStatusSynchronizer->syncForProject((int) $task->project_id);
 
             return $this->responseData(data: [
                 'task' => new TaskDetailResource($updatedTask->load(['assignments.educator']))

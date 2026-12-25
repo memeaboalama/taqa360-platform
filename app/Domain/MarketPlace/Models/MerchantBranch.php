@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Translatable\HasTranslations;
 use tiagomichaelsousa\LaravelFilters\Traits\Filterable;
@@ -23,6 +24,21 @@ use tiagomichaelsousa\LaravelFilters\Traits\Filterable;
 class MerchantBranch extends Model
 {
     use HasFactory, MerchantRelation, BelongsToMerchant, HasTranslations, SoftDeletes, Filterable;
+
+    protected static function booted(): void
+    {
+        $clearStorefrontCache = static function (): void {
+            foreach (array_unique(['ar', 'en', app()->getLocale()]) as $locale) {
+                Cache::forget("home_page_data_storefront_v7_{$locale}");
+                Cache::forget("home_page_data_{$locale}");
+                Cache::forget("ecommerce_home_product_sections_storefront_v2_{$locale}");
+            }
+        };
+
+        static::saved($clearStorefrontCache);
+        static::deleted($clearStorefrontCache);
+        static::restored($clearStorefrontCache);
+    }
 
     public array $translatable = ['title', 'description', 'address_name'];
     protected $fillable = [
@@ -155,7 +171,36 @@ class MerchantBranch extends Model
 
     public function getCoverAttribute()
     {
-        return ($this->cover_image) ? Storage::disk('fileDisk')->url($this?->cover_image) : "";
+        $path = trim((string) ($this->cover_image ?? ''));
+        if ($path === '') {
+            return '';
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        $cleanPath = ltrim($path, '/');
+        try {
+            if (Storage::disk('fileDisk')->exists($cleanPath)) {
+                return Storage::disk('fileDisk')->url($cleanPath);
+            }
+
+            if (Storage::disk('fileDisk')->exists($path)) {
+                return Storage::disk('fileDisk')->url($path);
+            }
+        } catch (\Throwable) {
+        }
+
+        if (file_exists(public_path('storage/'.$cleanPath))) {
+            return asset('storage/'.$cleanPath);
+        }
+
+        if (file_exists(public_path($cleanPath))) {
+            return asset($cleanPath);
+        }
+
+        return '';
     }
 
     public function scopeJoining($query): void

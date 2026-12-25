@@ -17,13 +17,6 @@ class TaskResource extends JsonResource
         $progress = $totalSubTasks > 0
             ? (int) round(($completedSubTasks / $totalSubTasks) * 100)
             : (strtoupper((string) $statusValue) === 'COMPLETED' ? 100 : 0);
-        $deadline = null;
-        if ($this->deadline) {
-            $deadline = $this->deadline instanceof \DateTimeInterface
-                ? $this->deadline->format('Y-m-d')
-                : substr((string) $this->deadline, 0, 10);
-        }
-
         return [
             'id' => (string) $this->uuid,
             'title' => $this->title,
@@ -31,7 +24,7 @@ class TaskResource extends JsonResource
             'status' => $statusValue,
             'completionReviewStatus' => $this->completion_review_status ?? 'not_requested',
             'budget' => $this->budget !== null ? (float) $this->budget : null,
-            'deadline' => $deadline,
+            'deadline' => $this->resource->normalizedDeadline(),
             'createdAt' => $this->created_at?->format('Y-m-d H:i:s'),
             'created_at' => $this->created_at?->toIso8601String(),
             'progress' => $progress,

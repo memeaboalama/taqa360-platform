@@ -88,6 +88,9 @@ class EducationalRequestResource extends JsonResource
             }),
 
             'finalAgreement' => $this->final_agreement,
+            'financialAgreements' => $this->resource->getAttribute('request_financial_agreements') ?? [],
+            'financialSummary' => $this->resource->getAttribute('request_financial_summary'),
+            'hasManagedProjectTasks' => (bool) $this->resource->getAttribute('request_has_project_tasks'),
             'additionalNotes' => $this->additional_notes,
 
             'activityLog' => $this->whenLoaded('activityLog', fn () => $this->activityLog

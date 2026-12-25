@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\AppBase\Models\AdBanner;
+use Domain\MarketPlace\Models\MerchantBranch;
 use App\Support\Enum\FileTypesEnum;
 use App\Support\Services\ImagesServices\ImageService;
 use Illuminate\Support\Facades\Storage;
@@ -84,6 +85,20 @@ class AdBannerRenderingTest extends TestCase
         app()->setLocale('en');
         $this->assertSame('English title', $banner->localized_title);
         $this->assertSame('English description', $banner->localized_subtitle);
+    }
+
+    public function test_merchant_branch_cover_resolves_to_a_public_file_url(): void
+    {
+        Storage::fake('fileDisk');
+        Storage::disk('fileDisk')->put('upload/demo/stores/store-1.jpg', 'image');
+
+        $branch = new MerchantBranch();
+        $branch->cover_image = 'upload/demo/stores/store-1.jpg';
+
+        $this->assertSame(
+            Storage::disk('fileDisk')->url('upload/demo/stores/store-1.jpg'),
+            $branch->cover
+        );
     }
 
     public function test_banner_upload_rejects_non_image_files(): void

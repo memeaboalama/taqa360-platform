@@ -17,7 +17,7 @@ class UpdateTaskRequest extends FormRequest
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'budget' => 'nullable|numeric|min:0',
-            'deadline' => 'required|date|after:today',
+            'deadline' => ['required', 'date_format:Y-m-d', 'after:today'],
             'is_public' => 'required|boolean'
         ];
     }
@@ -33,7 +33,7 @@ class UpdateTaskRequest extends FormRequest
             'budget.numeric' => 'الميزانية يجب أن تكون رقم',
             'budget.min' => 'الميزانية يجب أن تكون أكبر من أو تساوي صفر',
             'deadline.required' => 'الموعد النهائي مطلوب',
-            'deadline.date' => 'الموعد النهائي يجب أن يكون تاريخ صحيح',
+            'deadline.date_format' => 'الموعد النهائي يجب أن يكون بصيغة تاريخ صحيحة',
             'deadline.after' => 'الموعد النهائي يجب أن يكون بعد اليوم',
             'is_public.required' => 'حالة النشر مطلوبة',
             'is_public.boolean' => 'حالة النشر يجب أن تكون صحيح أو خطأ'

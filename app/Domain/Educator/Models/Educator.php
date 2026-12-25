@@ -214,6 +214,7 @@ class Educator extends Authenticatable
     public function overdueTasks(): HasManyThrough
     {
         return $this->activeTasks()
+            ->where('tasks.deadline', '>', '1900-01-01')
             ->where('tasks.deadline', '<', now()->toDateString());
     }
 

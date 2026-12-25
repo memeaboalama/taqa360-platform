@@ -66,6 +66,18 @@ class Task extends Model
         return $this->created_at->format('Y-m-d H:i:s');
     }
 
+    public function normalizedDeadline(): ?string
+    {
+        $deadline = $this->getAttributes()['deadline'] ?? null;
+        if (!is_string($deadline) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $deadline) || $deadline <= '1900-01-01') {
+            return null;
+        }
+
+        $parsedDeadline = \DateTimeImmutable::createFromFormat('!Y-m-d', $deadline);
+
+        return $parsedDeadline && $parsedDeadline->format('Y-m-d') === $deadline ? $deadline : null;
+    }
+
     public function project()
     {
         return $this->belongsTo(Project::class);
@@ -175,7 +187,9 @@ class Task extends Model
      */
     public function scopeOverdue(Builder $query): Builder
     {
-        return $query->active()->where('deadline', '<', now()->toDateString());
+        return $query->active()
+            ->where('deadline', '>', '1900-01-01')
+            ->where('deadline', '<', now()->toDateString());
     }
 
     /**

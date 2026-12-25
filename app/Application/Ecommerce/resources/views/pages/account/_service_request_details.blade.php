@@ -227,21 +227,26 @@
     $executionStatusValue = $executionStatus instanceof \UnitEnum
         ? $executionStatus->value
         : (string) $executionStatus;
+    $hasFinanceSummary = !is_null($serviceRequest->finance_agreed_amount);
     $paymentStatus = $serviceRequest->payment_status;
-    $paymentStatusValue = $paymentStatus instanceof \UnitEnum
-        ? $paymentStatus->value
-        : (string) $paymentStatus;
-    $agreedAmount = $serviceRequest->agreed_amount;
-    $paidAmount = match ($paymentStatusValue) {
-        'paid' => $agreedAmount,
-        'unpaid' => 0,
-        default => null,
-    };
-    $remainingAmount = match ($paymentStatusValue) {
-        'paid' => 0,
-        'unpaid' => $agreedAmount,
-        default => null,
-    };
+    $paymentStatusValue = $hasFinanceSummary
+        ? $serviceRequest->finance_payment_status
+        : ($paymentStatus instanceof \UnitEnum ? $paymentStatus->value : (string) $paymentStatus);
+    $agreedAmount = $hasFinanceSummary ? $serviceRequest->finance_agreed_amount : $serviceRequest->agreed_amount;
+    $paidAmount = $hasFinanceSummary
+        ? $serviceRequest->finance_paid_amount
+        : match ($paymentStatusValue) {
+            'paid' => $agreedAmount,
+            'unpaid' => 0,
+            default => null,
+        };
+    $remainingAmount = $hasFinanceSummary
+        ? $serviceRequest->finance_remaining_amount
+        : match ($paymentStatusValue) {
+            'paid' => 0,
+            'unpaid' => $agreedAmount,
+            default => null,
+        };
 
     $educationLevels = [
         'Elementary' => __('ecommerce::ecommerce.level_elementary'),
@@ -386,10 +391,10 @@
                             : number_format($serviceRequest->budget ?? 0, 2) . ' SAR' }}
                     </div>
                 </div>
-                @if(!is_null($serviceRequest->agreed_amount))
+                @if(!is_null($agreedAmount))
                     <div class="info-item">
                         <div class="label">@lang('ecommerce::ecommerce.agreed_amount')</div>
-                        <div class="value">{{ number_format($serviceRequest->agreed_amount, 2) }} SAR</div>
+                        <div class="value">{{ number_format($agreedAmount, 2) }} SAR</div>
                     </div>
                 @endif
                 <div class="info-item">
@@ -505,6 +510,52 @@
                                                 <small class="text-muted d-block mt-1">
                                                     @lang('ecommerce::ecommerce.service_provider'): {{ $assignment->educator->name }}
                                                 </small>
+                                            @endif
+                                        @endforeach
+                                        @foreach($task->assignments as $assignment)
+                                            @if($assignment->finalAgreement)
+                                                @php($finalAgreement = $assignment->finalAgreement)
+                                                <div class="mt-3 rounded border p-3">
+                                                    <strong>@lang('ecommerce::ecommerce.final_agreement')</strong>
+                                                    <small class="d-block mt-1 text-muted">
+                                                        @lang('ecommerce::ecommerce.final_agreement_status'):
+                                                        @if($finalAgreement->status === 'accepted')
+                                                            @lang('ecommerce::ecommerce.agreement_accepted')
+                                                        @else
+                                                            @lang('ecommerce::ecommerce.agreement_pending_acceptance')
+                                                        @endif
+                                                    </small>
+                                                    @if($finalAgreement->status === 'accepted')
+                                                        @if($finalAgreement->acceptance_reference)
+                                                            <p class="mb-1 mt-2"><strong>@lang('ecommerce::ecommerce.agreement_acceptance_reference'):</strong> {{ $finalAgreement->acceptance_reference }}</p>
+                                                        @endif
+                                                        @if($finalAgreement->accepted_at)
+                                                            <p class="mb-1"><strong>@lang('ecommerce::ecommerce.agreement_accepted_on'):</strong> {{ \Illuminate\Support\Carbon::parse($finalAgreement->accepted_at)->locale(app()->getLocale())->translatedFormat('d F Y') }}</p>
+                                                        @endif
+                                                    @endif
+                                                    <p class="mb-1 mt-2"><strong>@lang('ecommerce::ecommerce.agreement_scope'):</strong> {{ $finalAgreement->scope }}</p>
+                                                    <p class="mb-1"><strong>@lang('ecommerce::ecommerce.agreement_deliverables'):</strong> {{ $finalAgreement->deliverables ?: __('ecommerce::ecommerce.agreement_legacy_not_recorded') }}</p>
+                                                    <p class="mb-1"><strong>@lang('ecommerce::ecommerce.deadline'):</strong> {{ $finalAgreement->deadline ? \Illuminate\Support\Carbon::parse($finalAgreement->deadline)->locale(app()->getLocale())->translatedFormat('d F Y') : __('ecommerce::ecommerce.agreement_legacy_not_recorded') }} @if($finalAgreement->deadline_past)<span class="text-danger">(@lang('ecommerce::ecommerce.agreement_deadline_passed'))</span>@endif</p>
+                                                    <p class="mb-1"><strong>@lang('ecommerce::ecommerce.agreement_exclusions'):</strong> {{ $finalAgreement->exclusions ?: __('ecommerce::ecommerce.agreement_legacy_not_recorded') }}</p>
+                                                    <p class="mb-0"><strong>@lang('ecommerce::ecommerce.agreement_price'):</strong> {{ number_format($finalAgreement->amount_cents / 100, 2) }} @lang('ecommerce::ecommerce.currency_sar')</p>
+                                                    <p class="mb-1"><strong>@lang('ecommerce::ecommerce.agreement_commission'):</strong> {{ number_format($finalAgreement->commission_amount_cents / 100, 2) }} @lang('ecommerce::ecommerce.currency_sar') ({{ number_format($finalAgreement->commission_rate, 2) }}%)</p>
+                                                    <p class="mb-0"><strong>@lang('ecommerce::ecommerce.agreement_provider_net'):</strong> {{ number_format($finalAgreement->provider_net_cents / 100, 2) }} @lang('ecommerce::ecommerce.currency_sar')</p>
+                                                    @if($finalAgreement->stages->isNotEmpty())
+                                                        <div class="mt-2">
+                                                            <strong>@lang('ecommerce::ecommerce.agreement_payment_stages'):</strong>
+                                                            @foreach($finalAgreement->stages as $stage)
+                                                                <small class="d-block">
+                                                                    {{ $stage->title }}: {{ number_format($stage->amount_cents / 100, 2) }} @lang('ecommerce::ecommerce.currency_sar')
+                                                                    · @lang('ecommerce::ecommerce.agreement_collected'): {{ number_format($stage->confirmed_cents / 100, 2) }} @lang('ecommerce::ecommerce.currency_sar')
+                                                                    · @lang('ecommerce::ecommerce.agreement_remaining'): {{ number_format($stage->remaining_cents / 100, 2) }} @lang('ecommerce::ecommerce.currency_sar')
+                                                                    · @lang('ecommerce::ecommerce.agreement_commission'): {{ number_format($stage->commission_cents / 100, 2) }} @lang('ecommerce::ecommerce.currency_sar')
+                                                                    · @lang('ecommerce::ecommerce.agreement_provider_net'): {{ number_format($stage->provider_net_cents / 100, 2) }} @lang('ecommerce::ecommerce.currency_sar')
+                                                                    @if($stage->due_date) — {{ $stage->due_date }}@endif
+                                                                </small>
+                                                            @endforeach
+                                                        </div>
+                                                    @endif
+                                                </div>
                                             @endif
                                         @endforeach
                                     </div>

@@ -139,6 +139,28 @@ class ProductContentTable extends Component
         return $this->placement->settings['groups'] ?? [];
     }
 
+    public function groupLabel(?string $groupKey): string
+    {
+        if (!$groupKey) {
+            return app()->getLocale() === 'ar' ? 'غير محدد' : 'Not specified';
+        }
+
+        $group = collect($this->groups)->firstWhere('key', $groupKey);
+        if ($group) {
+            return $group['title'][app()->getLocale()]
+                ?? $group['title']['en']
+                ?? $groupKey;
+        }
+
+        return match ($groupKey) {
+            'latest' => app()->getLocale() === 'ar' ? 'وصل حديثاً' : 'New Arrivals',
+            'best_selling' => app()->getLocale() === 'ar' ? 'الأكثر مبيعاً' : 'Best Selling',
+            'featured' => app()->getLocale() === 'ar' ? 'منتج مميز' : 'Featured Product',
+            'on_sale' => app()->getLocale() === 'ar' ? 'تخفيضات' : 'On Sale',
+            default => $groupKey,
+        };
+    }
+
     public function render()
     {
         return view('admin::livewire.ads-content.product-content-table');

@@ -15,10 +15,12 @@ use App\Support\Traits\Api\ApiResponseTrait;
 use Domain\EducationalRequest\Models\EducationalRequest;
 use Domain\EducationalRequest\Models\RequestActivityLog;
 use Domain\EducationalRequest\Repositories\EducationalRequestRepository;
+use Domain\Project\Services\AssignmentFinanceService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class EducationalController extends Controller
 {
@@ -77,13 +79,16 @@ class EducationalController extends Controller
         } catch (\Exception $e) {
             return $this->responseError(data: ['error' => $e->getMessage()], msg: "Failed to create EducationalRequest", code: 500);
         }
+
     }
 
     public function show(EducationalRequest $educationalRequest)
     {
         return $this->responseData(data: [
             'educationalRequest' => new EducationalRequestResource(
-                $educationalRequest->load($this->requestRelations(['requester', 'project', 'attachments', 'activityLog']))
+                $this->attachFinanceOverview(
+                    $educationalRequest->load($this->requestRelations(['requester', 'project', 'attachments', 'activityLog']))
+                )
             ),
         ]);
     }
@@ -112,6 +117,22 @@ class EducationalController extends Controller
                 'expectedDeliveryDate' => ['sometimes', 'nullable', 'date'],
                 'expected_delivery_date' => ['sometimes', 'nullable', 'date'],
             ], $brandRules));
+
+            if (
+                ($request->has('finalAgreement') || $request->has('final_agreement'))
+                && Schema::hasTable('finance_agreements')
+                && DB::table('finance_agreements')
+                    ->join('assignments', 'assignments.id', '=', 'finance_agreements.assignment_id')
+                    ->join('tasks', 'tasks.id', '=', 'assignments.task_id')
+                    ->join('projects', 'projects.id', '=', 'tasks.project_id')
+                    ->where('projects.educational_request_id', $educationalRequest->id)
+                    ->exists()
+            ) {
+                return $this->responseError(
+                    msg: 'الاتفاق النهائي لهذا الطلب يُدار من الاتفاق المالي المعتمد؛ لا تعدّل النص القديم من شاشة الطلب.',
+                    code: 422
+                );
+            }
 
             $mapped = [];
             if ($request->has('title'))                  $mapped['title'] = $request->input('title');
@@ -254,7 +275,9 @@ class EducationalController extends Controller
 
             return $this->responseData(
                 data: ['educationalRequest' => new EducationalRequestResource(
-                    $educationalRequest->fresh()->load($this->requestRelations(['requester', 'project', 'attachments', 'activityLog']))
+                    $this->attachFinanceOverview(
+                        $educationalRequest->fresh()->load($this->requestRelations(['requester', 'project', 'attachments', 'activityLog']))
+                    )
                 )],
                 msg: 'تم تحديث الطلب بنجاح'
             );
@@ -276,6 +299,22 @@ class EducationalController extends Controller
         }
 
         return $relations;
+    }
+
+    private function attachFinanceOverview(EducationalRequest $educationalRequest): EducationalRequest
+    {
+        $financeOverview = app(AssignmentFinanceService::class)->requestOverview((int) $educationalRequest->id);
+
+        return $educationalRequest
+            ->setAttribute('request_financial_agreements', $financeOverview['agreements'])
+            ->setAttribute('request_financial_summary', $financeOverview['summary'])
+            ->setAttribute(
+                'request_has_project_tasks',
+                DB::table('projects')
+                    ->join('tasks', 'tasks.project_id', '=', 'projects.id')
+                    ->where('projects.educational_request_id', $educationalRequest->id)
+                    ->exists()
+            );
     }
 
     public function changeStatus(Request $request, EducationalRequest $educationalRequest)
@@ -302,6 +341,35 @@ class EducationalController extends Controller
                     default => 'الطلب',
                 };
                 return $this->responseError(msg: "حالة {$label} غير صالحة: {$rawStatus}", code: 422);
+            }
+
+            if (
+                $type === 'payment'
+                && Schema::hasTable('finance_agreements')
+                && DB::table('finance_agreements')
+                    ->join('assignments', 'assignments.id', '=', 'finance_agreements.assignment_id')
+                    ->join('tasks', 'tasks.id', '=', 'assignments.task_id')
+                    ->join('projects', 'projects.id', '=', 'tasks.project_id')
+                    ->where('projects.educational_request_id', $educationalRequest->id)
+                    ->exists()
+            ) {
+                return $this->responseError(
+                    msg: 'حالة دفع هذا الطلب تُحدّث تلقائيًا من التحصيل المالي المؤكد؛ سجّل الدفعة وأكّدها من إدارة المالية.',
+                    code: 422
+                );
+            }
+
+            if (
+                $type === 'fulfillment'
+                && DB::table('projects')
+                    ->join('tasks', 'tasks.project_id', '=', 'projects.id')
+                    ->where('projects.educational_request_id', $educationalRequest->id)
+                    ->exists()
+            ) {
+                return $this->responseError(
+                    msg: 'حالة التنفيذ لهذا الطلب تُحدّث تلقائيًا من حالات مهام المشروع؛ حدّث حالة المهمة من شاشة المشروع.',
+                    code: 422
+                );
             }
 
             $statusField = match ($type) {
@@ -337,7 +405,9 @@ class EducationalController extends Controller
             });
 
             return $this->responseData(
-                data: ['educationalRequest' => new EducationalRequestResource($educationalRequest->fresh()->load('requester', 'project', 'attachments', 'activityLog'))],
+                data: ['educationalRequest' => new EducationalRequestResource(
+                    $this->attachFinanceOverview($educationalRequest->fresh()->load('requester', 'project', 'attachments', 'activityLog'))
+                )],
                 msg: 'تم تغيير الحالة بنجاح'
             );
         } catch (\Throwable $e) {

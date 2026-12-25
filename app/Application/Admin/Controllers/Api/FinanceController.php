@@ -29,7 +29,9 @@ class FinanceController extends Controller
             'commission_bps' => ['required', 'integer', 'between:0,10000'],
             'stage_count' => ['required', 'integer', 'in:1,2'],
             'scope' => ['required', 'string', 'min:5', 'max:1500'],
-            'due_date' => ['nullable', 'date'],
+            'deliverables' => ['required', 'string', 'min:5', 'max:1500'],
+            'exclusions' => ['required', 'string', 'min:3', 'max:1500'],
+            'due_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
         ]);
 
         return $this->responseData([
@@ -40,7 +42,7 @@ class FinanceController extends Controller
     public function acceptAgreement(Request $request, int $agreementId): JsonResponse
     {
         $data = $request->validate([
-            'acceptance_reference' => ['required', 'string', 'min:3', 'max:120'],
+            'acceptance_reference' => ['required', 'string', 'min:5', 'max:120'],
         ]);
 
         return $this->responseData([

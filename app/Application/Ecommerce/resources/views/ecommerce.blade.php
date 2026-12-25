@@ -1599,6 +1599,70 @@
                 background-image: var(--ad-image-mobile, var(--ad-image-desktop));
             }
         }
+        .home-side-widgets {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin: 18px 0;
+        }
+        .home-side-banner {
+            min-height: 150px;
+            border-radius: 12px;
+            background-position: center;
+            background-size: cover;
+            overflow: hidden;
+        }
+        .home-side-banner-link {
+            display: block;
+            width: 100%;
+            min-height: 150px;
+        }
+        .home-side-products {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .home-side-product-card {
+            border: 1px solid #e5e8eb;
+            border-radius: 12px;
+            background: #fff;
+            padding: 14px;
+        }
+        .home-side-product-card h3 {
+            margin: 0 0 10px;
+            font-size: 15px;
+        }
+        .home-side-product-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .home-side-product-grid article {
+            min-width: 0;
+        }
+        .home-side-product-grid img {
+            width: 100%;
+            height: 96px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        .home-side-product-grid h4 {
+            margin: 7px 0 3px;
+            overflow: hidden;
+            font-size: 12px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        @media(max-width:800px) {
+            .home-side-widgets,
+            .home-side-products {
+                grid-template-columns: 1fr;
+            }
+            .home-side-product-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
     </style>
 @endsection
 
@@ -1830,6 +1894,70 @@
             @endif
         </section>
         @php
+            $sidebarBannerItems = collect([$sidebarBanner ?? null, $sidebarBanner2 ?? null])
+                ->filter(fn($item) => $item instanceof \Illuminate\Support\Collection ? $item->isNotEmpty() : filled($item))
+                ->flatMap(fn($item) => $item instanceof \Illuminate\Support\Collection ? $item : collect([$item]))
+                ->filter();
+            $newProductsSidebarItems = $products($newProductsSidebar ?? []);
+            $recentlyViewedItems = $products($recentlyViewed ?? []);
+        @endphp
+        @if($sidebarBannerItems->isNotEmpty() || $newProductsSidebarItems->isNotEmpty() || $recentlyViewedItems->isNotEmpty())
+            <section class="home-side-widgets">
+                @foreach($sidebarBannerItems as $sidebarBannerItem)
+                    @if($sidebarBannerItem->click_url)
+                        <a class="home-side-banner ad-responsive-bg" href="{{ $sidebarBannerItem->click_url }}"
+                            target="{{ $sidebarBannerItem->target ?? '_self' }}"
+                            @if(($sidebarBannerItem->target ?? '_self') === '_blank') rel="noopener noreferrer" @endif
+                            style="{{ $bannerBackgroundStyle($sidebarBannerItem) }}"
+                            aria-label="{{ $localized($sidebarBannerItem->localized_title ?? ($sidebarBannerItem->title ?? null)) }}"></a>
+                    @else
+                        <article class="home-side-banner ad-responsive-bg"
+                            style="{{ $bannerBackgroundStyle($sidebarBannerItem) }}"></article>
+                    @endif
+                @endforeach
+
+                @if($newProductsSidebarItems->isNotEmpty() || $recentlyViewedItems->isNotEmpty())
+                    <div class="home-side-products">
+                        @if($newProductsSidebarItems->isNotEmpty())
+                            <article class="home-side-product-card">
+                                <h3>@lang('ecommerce::ecommerce.sidebar.new_products')</h3>
+                                <div class="home-side-product-grid">
+                                    @foreach($newProductsSidebarItems->take(6) as $sidebarProduct)
+                                        @php $sidebarCard = $renderProduct($sidebarProduct); @endphp
+                                        <article>
+                                            <a href="{{ route('product.static', $sidebarProduct->id) }}">
+                                                <img src="{{ $sidebarCard['productImage'] }}" alt="{{ $sidebarCard['title'] }}" loading="lazy">
+                                            </a>
+                                            <h4><a href="{{ route('product.static', $sidebarProduct->id) }}" style="color:inherit;text-decoration:none">{{ $sidebarCard['title'] }}</a></h4>
+                                            <strong>{{ number_format((float) $sidebarCard['price'], 2) }} {{ \App\Domain\AppBase\Models\Setting\Currency::symbol() }}</strong>
+                                        </article>
+                                    @endforeach
+                                </div>
+                            </article>
+                        @endif
+
+                        @if($recentlyViewedItems->isNotEmpty())
+                            <article class="home-side-product-card">
+                                <h3>@lang('ecommerce::ecommerce.sidebar.recently_viewed')</h3>
+                                <div class="home-side-product-grid">
+                                    @foreach($recentlyViewedItems->take(6) as $sidebarProduct)
+                                        @php $sidebarCard = $renderProduct($sidebarProduct); @endphp
+                                        <article>
+                                            <a href="{{ route('product.static', $sidebarProduct->id) }}">
+                                                <img src="{{ $sidebarCard['productImage'] }}" alt="{{ $sidebarCard['title'] }}" loading="lazy">
+                                            </a>
+                                            <h4><a href="{{ route('product.static', $sidebarProduct->id) }}" style="color:inherit;text-decoration:none">{{ $sidebarCard['title'] }}</a></h4>
+                                            <strong>{{ number_format((float) $sidebarCard['price'], 2) }} {{ \App\Domain\AppBase\Models\Setting\Currency::symbol() }}</strong>
+                                        </article>
+                                    @endforeach
+                                </div>
+                            </article>
+                        @endif
+                    </div>
+                @endif
+            </section>
+        @endif
+        @php
             $productSections = collect([
                 [
                     'products' => $bestSellers ?? [],
@@ -1845,7 +1973,7 @@
                 ],
                 [
                     'products' => $newProducts ?? [],
-                    'title' => __('ecommerce::ecommerce.new_products'),
+                    'title' => __('ecommerce::ecommerce.new_arrival'),
                     'id' => 'new-products',
                     'collection' => 'new-products',
                 ],

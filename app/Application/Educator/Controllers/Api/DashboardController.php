@@ -298,14 +298,16 @@ class DashboardController extends Controller
             ->limit(10)
             ->get()
             ->map(function ($task) {
+                $deadline = $task->normalizedDeadline();
+
                 return [
                     'id' => $task->uuid,
                     'title' => $task->title,
                     'description' => $task->description,
-                    'deadline' => $task->deadline?->format('Y-m-d'),
+                    'deadline' => $deadline,
                     'status' => $task->status->value,
                     'project_title' => $task->project->title ?? 'N/A',
-                    'days_remaining' => $task->deadline ? now()->diffInDays($task->deadline, false) : null,
+                    'days_remaining' => $deadline !== null ? now()->diffInDays($task->deadline, false) : null,
                 ];
             });
     }
@@ -322,14 +324,16 @@ class DashboardController extends Controller
             ->limit(10)
             ->get()
             ->map(function ($task) {
+                $deadline = $task->normalizedDeadline();
+
                 return [
                     'id' => $task->uuid,
                     'title' => $task->title,
                     'description' => $task->description,
-                    'deadline' => $task->deadline?->format('Y-m-d'),
+                    'deadline' => $deadline,
                     'status' => $task->status->value,
                     'project_title' => $task->project->title ?? 'N/A',
-                    'days_overdue' => $task->deadline ? abs(now()->diffInDays($task->deadline, false)) : null,
+                    'days_overdue' => $deadline !== null ? abs(now()->diffInDays($task->deadline, false)) : null,
                 ];
             });
     }
@@ -378,14 +382,16 @@ class DashboardController extends Controller
             ->limit(5)
             ->get()
             ->map(function ($task) {
+                $deadline = $task->normalizedDeadline();
+
                 return [
                     'id' => $task->uuid,
                     'title' => $task->title,
                     'description' => $task->description,
-                    'deadline' => $task->deadline?->format('Y-m-d'),
+                    'deadline' => $deadline,
                     'status' => $task->status->value,
                     'project_title' => $task->project->title ?? 'N/A',
-                    'days_remaining' => $task->deadline ? now()->diffInDays($task->deadline, false) : null,
+                    'days_remaining' => $deadline !== null ? now()->diffInDays($task->deadline, false) : null,
                 ];
             });
     }

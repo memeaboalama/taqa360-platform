@@ -18,6 +18,7 @@ use App\Domain\AppBase\Models\Location\City;
 use App\Domain\AppBase\Models\Location\Region;
 use App\Domain\AppBase\Models\Location\Distract;
 use App\Domain\MarketPlace\Models\MerchantOrderHistory;
+use Domain\Project\Services\AssignmentFinanceService;
 use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
@@ -179,6 +180,7 @@ class AccountController extends Controller
                 'attachments',
                 'project.tasks.attachments',
                 'project.tasks.acceptedAssignments.educator',
+                'project.tasks.assignments',
             ];
         if (config('app.brand') === 'taqa360') {
             array_unshift($relations, 'service');
@@ -190,6 +192,50 @@ class AccountController extends Controller
         $serviceRequest = EducationalRequest::where('requester_id', $user->id)
             ->with($relations)
             ->findOrFail($id);
+
+        if ($serviceRequest->project && Schema::hasTable('finance_agreements')) {
+            $financeOverview = app(AssignmentFinanceService::class)->requestOverview((int) $serviceRequest->id);
+            $assignments = $serviceRequest->project->tasks
+                ->flatMap(fn ($task) => $task->assignments)
+                ->values();
+
+            $finalAgreements = collect($financeOverview['agreements'])
+                ->map(function (array $agreement): object {
+                    $agreementObject = (object) $agreement;
+                    $agreementObject->amount_cents = $agreement['amountCents'];
+                    $agreementObject->commission_amount_cents = $agreement['commissionAmountCents'];
+                    $agreementObject->commission_rate = $agreement['commissionRate'];
+                    $agreementObject->provider_net_cents = $agreement['providerNetCents'];
+                    $agreementObject->deadline_past = $agreement['deadlinePast'];
+                    $agreementObject->acceptance_reference = $agreement['acceptanceReference'];
+                    $agreementObject->accepted_at = $agreement['acceptedAt'];
+                    $agreementObject->stages = collect($agreement['stages'])->map(function (array $stage): object {
+                        return (object) [
+                            'title' => $stage['title'],
+                            'amount_cents' => $stage['amountCents'],
+                            'confirmed_cents' => $stage['confirmedCents'],
+                            'remaining_cents' => $stage['remainingCents'],
+                            'commission_cents' => $stage['commissionCents'],
+                            'provider_net_cents' => $stage['providerNetCents'],
+                            'due_date' => $stage['dueDate'],
+                        ];
+                    });
+
+                    return $agreementObject;
+                })
+                ->keyBy('assignmentId');
+
+            foreach ($assignments as $assignment) {
+                $assignment->setAttribute('finalAgreement', $finalAgreements->get((int) $assignment->id));
+            }
+
+            if ($financeOverview['summary']) {
+                $serviceRequest->setAttribute('finance_agreed_amount', (float) $financeOverview['summary']['agreed']);
+                $serviceRequest->setAttribute('finance_paid_amount', (float) $financeOverview['summary']['confirmed']);
+                $serviceRequest->setAttribute('finance_remaining_amount', (float) $financeOverview['summary']['remaining']);
+                $serviceRequest->setAttribute('finance_payment_status', $financeOverview['summary']['paymentStatus']);
+            }
+        }
 
         if (Schema::hasTable('request_activity_logs')) {
             $serviceRequest->load('activityLog');
